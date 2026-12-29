@@ -1,0 +1,358 @@
+#include "storage/DeviceStore.h"
+#include "ui/DevicePanel.h"
+#include "ui/GridView.h"
+#include "ui/LiveView.h"
+#include "ui/LoadPanel.h"
+#include "ui/MainWindow.h"
+#include "ui/SceneBar.h"
+#include "ui/SettingsDialog.h"
+#include "ui/Theme.h"
+
+#include <QAction>
+#include <QApplication>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QContextMenuEvent>
+#include <QFile>
+#include <QInputDialog>
+#include <QLabel>
+#include <QMenu>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QStandardPaths>
+#include <QTabBar>
+#include <QTcpServer>
+#include <QTest>
+#include <QToolButton>
+
+#include <algorithm>
+
+class TestMainWindow : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase() { QStandardPaths::setTestModeEnabled(true); } // not the real settings
+    void init()
+    {
+        removeSettings();
+        DeviceStore store;
+        QVERIFY(store.save({m_device, "u", "p", {{1, "Tor"}, {2, "Hof"}}}));
+        restart();
+    }
+    void cleanup()
+    {
+        m_window.reset();
+        removeSettings();
+    }
+
+    void gridIsRestoredAndStartsByItself()
+    {
+        QTcpServer camera;
+        QVERIFY(camera.listen(QHostAddress::LocalHost));
+        Device device = m_device;
+        device.rtspPort = camera.serverPort();
+        DeviceStore store;
+        QCOMPARE(store.load(), DeviceStore::LoadResult::Ok);
+        QVERIFY(store.save({device, "u", "p", {{1, "Tor"}, {2, "Hof"}}}));
+        restart();
+
+        QTest::keyClick(m_grid, Qt::Key_3, Qt::ControlModifier);
+        QCOMPARE(m_grid->layoutKind(), GridLayout::Nine);
+        m_grid->select(4);
+        QTest::keyClick(m_grid, Qt::Key_PageDown);
+        QTest::keyClick(m_grid, Qt::Key_PageDown);
+        QCOMPARE(m_grid->selectedCamera()->name, "Hof");
+
+        restart();
+        QCOMPARE(m_grid->layoutKind(), GridLayout::Nine);
+        QCOMPARE(m_grid->content().cameras[4]->channel, 2);
+        QTRY_COMPARE(m_grid->view(4)->player().state(), VlcPlayer::State::Connecting);
+    }
+
+    void doubleClickEnlargesAndRestores()
+    {
+        m_grid->setCamera(1, Camera{m_device, 1, "Tor"});
+        QTest::mouseDClick(m_grid->view(1), Qt::LeftButton);
+        QVERIFY(m_grid->isEnlarged());
+        QTRY_VERIFY(m_window->isFullScreen());
+        QTRY_COMPARE(m_grid->view(1)->size(), m_window->size());
+        QTest::keyClick(m_grid, Qt::Key_PageDown);
+        QCOMPARE(m_grid->selectedCamera()->channel, 2);
+        QTest::keyClick(m_grid, Qt::Key_Escape);
+        QTRY_VERIFY(!m_window->isFullScreen());
+        QVERIFY(!m_grid->isEnlarged());
+        QCOMPARE(m_grid->selectedCamera()->channel, 1);
+
+        // From a full screen grid it goes back to the full screen grid.
+        QTest::keyClick(m_grid, Qt::Key_F);
+        QTRY_VERIFY(m_window->isFullScreen());
+        QTest::keyClick(m_grid, Qt::Key_Return);
+        QVERIFY(m_grid->isEnlarged());
+        QTest::keyClick(m_grid, Qt::Key_Return);
+        QVERIFY(!m_grid->isEnlarged());
+        QVERIFY(m_window->isFullScreen());
+        QTest::keyClick(m_grid, Qt::Key_F11);
+        QTRY_VERIFY(!m_window->isFullScreen());
+    }
+
+    void emptyTileIsNotEnlarged()
+    {
+        QTest::mouseDClick(m_grid->view(2), Qt::LeftButton);
+        QVERIFY(!m_grid->isEnlarged());
+        QVERIFY(!m_window->isFullScreen());
+    }
+
+    void keysToggleSoundAndQuality()
+    {
+        QTest::keyClick(m_grid, Qt::Key_M);
+        QVERIFY(!m_grid->view(0)->player().isMuted());
+        QVERIFY(m_grid->usesSubStream());
+        QTest::keyClick(m_grid, Qt::Key_S);
+        QVERIFY(!m_grid->usesSubStream());
+    }
+
+    void scenesAreAddedSwitchedAndRestored()
+    {
+        m_grid->setCamera(0, Camera{m_device, 1, "Tor"});
+        QTest::mouseClick(m_window->findChild<SceneBar *>()->findChild<QToolButton *>("addScene"), Qt::LeftButton);
+        QCOMPARE(tabs()->count(), 2);
+        QCOMPARE(tabs()->currentIndex(), 1);
+        QVERIFY(!m_grid->content().cameras[0]);
+        QTest::keyClick(m_grid, Qt::Key_1, Qt::ControlModifier);
+        m_grid->setCamera(0, Camera{m_device, 2, "Hof"});
+
+        QTest::keyClick(m_grid, Qt::Key_PageDown, Qt::ControlModifier); // wraps around
+        QCOMPARE(tabs()->currentIndex(), 0);
+        QCOMPARE(m_grid->layoutKind(), GridLayout::Four);
+        QCOMPARE(m_grid->content().cameras[0]->name, "Tor");
+        tabs()->setCurrentIndex(1);
+        QCOMPARE(m_grid->layoutKind(), GridLayout::Single);
+
+        // Rename the visible scene and move it to the front.
+        emit tabs()->tabBarDoubleClicked(1);
+        auto *dialog = m_window->findChild<QInputDialog *>();
+        QVERIFY(dialog);
+        dialog->setTextValue("  Hof & Tor ");
+        dialog->accept();
+        QCOMPARE(tabs()->tabText(1), "Hof && Tor");
+        tabs()->moveTab(1, 0);
+        QCOMPARE(m_grid->content().cameras[0]->name, "Hof");
+
+        restart();
+        QCOMPARE(tabs()->count(), 2);
+        QCOMPARE(tabs()->currentIndex(), 0);
+        QCOMPARE(tabs()->tabText(0), "Hof && Tor");
+        QVERIFY(tabs()->height() > 10);
+        QCOMPARE(m_grid->content().cameras[0]->name, "Hof");
+        tabs()->setCurrentIndex(1);
+        QCOMPARE(m_grid->content().cameras[0]->name, "Tor");
+    }
+
+    void scenesAreRemoved()
+    {
+        auto *bar = m_window->findChild<SceneBar *>();
+        m_grid->setCamera(0, Camera{m_device, 1, "Tor"});
+        emit bar->duplicateRequested(0);
+        QCOMPARE(m_grid->content().cameras[0]->name, "Tor");
+        m_grid->setCamera(0, Camera{m_device, 2, "Hof"});
+        emit bar->addRequested();
+        QCOMPARE(tabs()->currentIndex(), 2);
+        const auto remove = [&](int index, QMessageBox::StandardButton answer) {
+            emit bar->removeRequested(index);
+            m_window->findChild<QMessageBox *>()->button(answer)->click();
+            QTRY_VERIFY(!m_window->findChild<QMessageBox *>());
+        };
+        remove(0, QMessageBox::Cancel);
+        QCOMPARE(tabs()->count(), 3);
+        remove(0, QMessageBox::Yes);
+        QCOMPARE(tabs()->currentIndex(), 1);
+        QVERIFY(!m_grid->content().cameras[0]);
+        remove(1, QMessageBox::Yes); // the visible one
+        QCOMPARE(tabs()->count(), 1);
+        QCOMPARE(m_grid->content().cameras[0]->name, "Hof");
+    }
+
+    void scenesChangeByThemselves()
+    {
+        m_grid->setCamera(0, Camera{m_device, 1, "Tor"});
+        emit m_window->findChild<SceneBar *>()->addRequested();
+        m_window->findChild<QTimer *>("cycle")->setInterval(5); // instead of a second
+        QTest::qWait(300);
+        QCOMPARE(tabs()->currentIndex(), 1); // not without the check mark
+        auto *check = m_window->findChild<SceneBar *>()->findChild<QCheckBox *>();
+        check->click();
+        QTRY_COMPARE(tabs()->currentIndex(), 0);
+        QTRY_COMPARE(tabs()->currentIndex(), 1);
+        QTRY_COMPARE(tabs()->currentIndex(), 0);
+
+        // An enlarged camera stays until the user leaves it.
+        m_grid->select(0);
+        QTest::keyClick(m_grid, Qt::Key_Return);
+        QVERIFY(m_grid->isEnlarged());
+        QTest::qWait(400);
+        QVERIFY(m_grid->isEnlarged());
+        QTest::keyClick(m_grid, Qt::Key_Escape);
+        QTRY_COMPARE(tabs()->currentIndex(), 1);
+
+        QTest::keyClick(m_grid, Qt::Key_A);
+        QVERIFY(!check->isChecked());
+        const int index = tabs()->currentIndex();
+        QTest::qWait(300);
+        QCOMPARE(tabs()->currentIndex(), index);
+    }
+
+    void deviceIsRemovedFromEveryScene()
+    {
+        m_grid->setCamera(0, Camera{m_device, 1, "Tor"});
+        emit m_window->findChild<SceneBar *>()->addRequested();
+        m_grid->setCamera(0, Camera{m_device, 2, "Hof"});
+        emit m_window->findChild<DevicePanel *>()->deviceRemoved(m_device);
+        for (const Scene &scene : SceneStore().load().scenes)
+            QVERIFY(!scene.content.cameras[0]);
+    }
+
+    void startsInFullScreenIfWanted()
+    {
+        QAction *settings = nullptr;
+        for (QAction *action : m_window->actions()) {
+            if (action->text() == "Einstellungen")
+                settings = action;
+        }
+        QVERIFY(settings);
+        settings->trigger();
+        auto *dialog = m_window->findChild<SettingsDialog *>();
+        QVERIFY(dialog);
+        dialog->findChild<QCheckBox *>("startFullScreen")->setChecked(true);
+        auto *design = dialog->findChild<QComboBox *>("design");
+        design->setCurrentText("Dunkel");
+        dialog->accept();
+        QCOMPARE(Settings::load().design, Settings::Design::Dark);
+        QVERIFY(Theme::colors().window.lightness() < 60);
+        QVERIFY(m_window->palette().window().color().lightness() < 60);
+        Theme::apply(Settings::Design::Light);
+        QVERIFY(Theme::colors().window.lightness() > 200);
+        QVERIFY(!m_window->isFullScreen()); // only from the next start on
+
+        m_window = std::make_unique<MainWindow>();
+        m_window->start();
+        QVERIFY(m_window->isFullScreen());
+        QVERIFY(QTest::qWaitForWindowActive(m_window.get())); // shortcuts need the focus
+        m_grid = m_window->findChild<GridView *>();
+        QTRY_COMPARE(m_grid->size(), m_window->size());
+        QTest::keyClick(m_grid, Qt::Key_Escape);
+        QTRY_VERIFY(!m_window->isFullScreen());
+        QVERIFY(tabs()->isVisible());
+
+        // Without devices there is something to set up first.
+        QFile::remove(DeviceStore::defaultPath());
+        m_window = std::make_unique<MainWindow>();
+        m_window->start();
+        QVERIFY(!m_window->isFullScreen());
+    }
+
+    void doesNotSearchAtStart()
+    {
+        removeSettings();
+        m_window = std::make_unique<MainWindow>();
+        m_window->start();
+        QTest::qWait(100);
+        const auto buttons = m_window->findChildren<QPushButton *>();
+        QVERIFY(std::ranges::any_of(
+            buttons, [](auto *button) { return button->text() == "Suchen" && button->isEnabled(); }));
+        const auto labels = m_window->findChildren<QLabel *>();
+        QVERIFY(std::ranges::any_of(labels, [](auto *label) {
+            return label->isVisible() && label->text().contains("Noch kein Gerät");
+        }));
+    }
+
+    void otherScenesStayConnectedIfWanted()
+    {
+        m_grid->setCamera(0, Camera{m_device, 1, "Tor"});
+        LiveView *view = m_grid->view(0);
+        auto *bar = m_window->findChild<SceneBar *>();
+        emit bar->addRequested();
+        QVERIFY(m_grid->view(0) != view);
+        tabs()->setCurrentIndex(0);
+        QCOMPARE(m_grid->view(0), view);
+
+        tabs()->setCurrentIndex(1);
+        QTRY_VERIFY(view->player().state() != VlcPlayer::State::Idle);
+        for (QAction *action : m_window->actions()) {
+            if (action->text() == "Einstellungen")
+                action->trigger();
+        }
+        auto *dialog = m_window->findChild<SettingsDialog *>();
+        QVERIFY(dialog);
+        dialog->findChild<QCheckBox *>("keepConnected")->setChecked(false);
+        dialog->accept();
+        QVERIFY(!Settings::load().keepConnected);
+        QCOMPARE(view->player().state(), VlcPlayer::State::Idle);
+    }
+
+    void showsTheLoad()
+    {
+        auto *panel = m_window->findChild<LoadPanel *>();
+        QVERIFY(panel && panel->isVisible());
+        QTRY_VERIFY_WITH_TIMEOUT(panel->findChild<QLabel *>("cpu")->text().endsWith("%"), 15'000);
+        QVERIFY(panel->findChild<QLabel *>("memory")->text().endsWith("B"));
+        auto *streams = panel->findChild<QLabel *>("streams");
+        QCOMPARE(streams->text(), "0");
+        m_grid->setCamera(0, Camera{m_device, 1, "Tor"}); // cannot be reached
+        QVERIFY(streams->toolTip().contains("Noch ohne Bild: 1"));
+        QCOMPARE(streams->text(), "0");
+    }
+
+    void messagesAreVisibleInFullScreen()
+    {
+        QTest::keyClick(m_grid, Qt::Key_F);
+        QTRY_VERIFY(m_window->isFullScreen());
+        QTest::keyClick(m_grid, Qt::Key_5, Qt::KeypadModifier);
+        auto *banner = m_grid->view(0)->findChild<QLabel *>();
+        QVERIFY(banner->isVisible());
+        QVERIFY(banner->text().contains("Zifferntasten"));
+    }
+
+    void menuOffersCameras()
+    {
+        QContextMenuEvent event(QContextMenuEvent::Mouse, {20, 60}, m_grid->mapToGlobal(QPoint(20, 60)));
+        QApplication::sendEvent(m_grid, &event);
+        QMenu *cameras = nullptr;
+        for (QMenu *menu : m_window->findChildren<QMenu *>()) {
+            if (menu->title() == "Kamera wählen")
+                cameras = menu;
+        }
+        QVERIFY(cameras);
+        QMenu *recorder = cameras->actions().first()->menu();
+        QVERIFY(recorder);
+        recorder->actions().at(1)->trigger();
+        QCOMPARE(m_grid->content().cameras[0]->name, "Hof");
+        qobject_cast<QMenu *>(cameras->parentWidget())->close();
+    }
+
+private:
+    static void removeSettings()
+    {
+        QFile::remove(DeviceStore::defaultPath());
+        QFile::remove(SceneStore::defaultPath());
+        QFile::remove(Settings::defaultPath());
+    }
+    QTabBar *tabs() const { return m_window->findChild<QTabBar *>(); }
+    void restart()
+    {
+        m_window.reset();
+        m_window = std::make_unique<MainWindow>();
+        m_window->show();
+        QVERIFY(QTest::qWaitForWindowActive(m_window.get()));
+        m_grid = m_window->findChild<GridView *>();
+        m_grid->setFocus();
+    }
+
+    const Device m_device{.serialNumber = "SERIAL-001", .host = "127.0.0.1", .rtspPort = 1,
+                          .title = "NVR"};
+    std::unique_ptr<MainWindow> m_window;
+    GridView *m_grid = nullptr;
+};
+
+QTEST_MAIN(TestMainWindow)
+#include "tst_mainwindow.moc"

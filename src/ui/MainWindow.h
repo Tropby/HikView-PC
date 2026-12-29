@@ -1,0 +1,102 @@
+#pragma once
+
+#include "storage/SceneStore.h"
+#include "storage/Settings.h"
+
+#include <QMainWindow>
+#include <QTimer>
+
+#include <functional>
+
+class DevicePanel;
+class GridView;
+class LiveView;
+class PlaybackView;
+class SceneBar;
+class QActionGroup;
+class QLabel;
+class QToolBar;
+
+class MainWindow : public QMainWindow
+{
+    Q_OBJECT
+
+public:
+    explicit MainWindow(QWidget *parent = nullptr);
+
+    // Shows the window, in full screen if the user prefers that.
+    void start();
+
+protected:
+    void changeEvent(QEvent *event) override;
+
+private:
+    void createActions();
+    void createToolBar();
+    void connectParts();
+    void showTileMenu(const QPoint &globalPosition);
+    void toggleEnlarged();
+    void leaveFullScreen();
+    void setFullScreen(bool on);
+    void selectionChanged();
+    void updateState();
+    void showNotice(const QString &text);
+    void setPlayback(bool on);
+    bool isPlayback() const;
+    void updateSound();
+    LiveView *activeView() const;
+
+    // Scenes
+    void showScene(int index, bool byUser);
+    void stepScene(int direction, bool byUser);
+    void addScene(const GridContent &content);
+    void renameScene(int index);
+    void removeScene(int index);
+    void moveScene(int from, int to);
+    QList<GridContent> otherScenes() const;
+    void updateSceneBar();
+    void saveScenes();
+    void updateOtherScenes(const std::function<bool(GridContent &)> &change);
+    void setCycling(bool on);
+    void setCycleInterval(int seconds);
+    void restartCountdown();
+    void cycleTick();
+
+    void editSettings();
+    void applySettings(const Settings &settings);
+    void saveSettings();
+
+    SceneStore m_store;
+    SceneList m_scenes;
+    Settings m_settings;
+    QTimer m_cycleTimer{this}; // ticks once per second
+    int m_secondsLeft = 0;
+
+    DevicePanel *m_devices;
+    GridView *m_grid;
+    PlaybackView *m_playback;
+    SceneBar *m_sceneBar = nullptr;
+    QToolBar *m_bar;
+    QLabel *m_stateDot;
+    QLabel *m_title;
+    QActionGroup *m_layouts = nullptr;
+    QAction *m_showDevices = nullptr;
+    QAction *m_showLive = nullptr;
+    QAction *m_showPlayback = nullptr;
+    QAction *m_showRecordings = nullptr;
+    QAction *m_clear = nullptr;
+    QAction *m_reconnect = nullptr;
+    QAction *m_sound = nullptr;
+    QAction *m_search = nullptr;
+    QAction *m_add = nullptr;
+    QAction *m_previous = nullptr;
+    QAction *m_next = nullptr;
+    QAction *m_subStream = nullptr;
+    QAction *m_fullScreen = nullptr;
+    QAction *m_cycle = nullptr;
+    QAction *m_previousScene = nullptr;
+    QAction *m_nextScene = nullptr;
+    QAction *m_editSettings = nullptr;
+    bool m_wasMaximized = false;
+    bool m_fullScreenByEnlarging = false;
+};

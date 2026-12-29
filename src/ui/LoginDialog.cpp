@@ -1,0 +1,106 @@
+#include "ui/LoginDialog.h"
+
+#include <QCheckBox>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QSpinBox>
+
+LoginDialog::LoginDialog(const Device &device, bool isNew, const QString &user, bool remember,
+                         const QString &problem, QWidget *parent)
+    : QDialog(parent)
+    , m_device(device)
+    , m_user(new QLineEdit(user, this))
+    , m_password(new QLineEdit(this))
+    , m_remember(new QCheckBox(tr("Passwort &speichern"), this))
+{
+    setWindowTitle(isNew ? tr("Gerät hinzufügen") : tr("Anmelden"));
+    setMinimumWidth(360);
+    m_password->setEchoMode(QLineEdit::Password);
+    m_remember->setChecked(remember);
+    m_remember->setToolTip(tr("Nötig, damit die Kameras beim nächsten Start von selbst erscheinen. "
+                              "Das Passwort wird verschlüsselt und lässt sich nur mit diesem "
+                              "Windows-Benutzerkonto lesen."));
+
+    const auto label = [this](const QString &text) {
+        auto *result = new QLabel(text, this);
+        result->setTextFormat(Qt::PlainText);
+        result->setWordWrap(true);
+        return result;
+    };
+    auto *layout = new QFormLayout(this);
+    layout->setContentsMargins(20, 20, 20, 16);
+    layout->setSpacing(10);
+    if (device.host.isEmpty()) {
+        const auto port = [this](int value) {
+            auto *box = new QSpinBox(this);
+            box->setRange(1, 65535);
+            box->setValue(value);
+            return box;
+        };
+        m_address = new QLineEdit(this);
+        m_address->setObjectName(QStringLiteral("address"));
+        m_address->setPlaceholderText(tr("z. B. 192.168.1.64"));
+        m_httpPort = port(device.httpPort);
+        m_rtspPort = port(device.rtspPort);
+        QWidget::setTabOrder({m_address, m_httpPort, m_rtspPort, m_user, m_password, m_remember});
+        layout->addRow(tr("&Adresse"), m_address);
+        layout->addRow(tr("&Web-Port"), m_httpPort);
+        layout->addRow(tr("&RTSP-Port"), m_rtspPort);
+    } else {
+        layout->addRow(label(device.title.isEmpty() || device.title == device.host
+                                 ? device.host
+                                 : device.title + QStringLiteral("  (") + device.host + u')'));
+    }
+    if (!problem.isEmpty()) {
+        QLabel *message = label(problem);
+        message->setObjectName(QStringLiteral("problem"));
+        layout->addRow(message);
+    }
+    layout->addRow(tr("&Benutzer"), m_user);
+    layout->addRow(tr("&Passwort"), m_password);
+    layout->addRow(QString(), m_remember);
+
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    QPushButton *ok = buttons->button(QDialogButtonBox::Ok);
+    ok->setText(isNew ? tr("Hinzufügen") : tr("Anmelden"));
+    buttons->button(QDialogButtonBox::Cancel)->setText(tr("Abbrechen"));
+    layout->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+
+    // An empty password would only waste one of the device's login attempts.
+    const auto update = [this, ok] {
+        ok->setEnabled((!m_address || Device::fromAddress(m_address->text()))
+                       && !m_user->text().isEmpty() && !m_password->text().isEmpty());
+    };
+    connect(m_user, &QLineEdit::textChanged, this, update);
+    connect(m_password, &QLineEdit::textChanged, this, update);
+    if (m_address)
+        connect(m_address, &QLineEdit::textChanged, this, update);
+    update();
+    (m_address ? m_address : user.isEmpty() ? m_user : m_password)->setFocus();
+}
+
+Device LoginDialog::device() const
+{
+    if (!m_address)
+        return m_device;
+    Device device = Device::fromAddress(m_address->text()).value_or(Device{});
+    if (device.httpPort == 80) // none given in the address
+        device.httpPort = quint16(m_httpPort->value());
+    device.rtspPort = quint16(m_rtspPort->value());
+    return device;
+}
+
+Credentials LoginDialog::credentials() const
+{
+    return {m_user->text(), m_password->text()};
+}
+
+bool LoginDialog::remember() const
+{
+    return m_remember->isChecked();
+}

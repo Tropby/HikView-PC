@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e5404a"/>
+      <stop offset="1" stop-color="#b3131e"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#g)"/>
+  <!-- wall mount -->
+  <path d="M44 150 V214 M44 186 H92 L116 156" fill="none" stroke="#ffffff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- camera -->
+  <g transform="rotate(14 128 104)">
+    <rect x="42" y="66" width="156" height="76" rx="22" fill="#ffffff"/>
+    <rect x="186" y="78" width="34" height="52" rx="12" fill="#171c25"/>
+    <circle cx="160" cy="104" r="20" fill="#171c25"/>
+    <circle cx="160" cy="104" r="8" fill="#4cc2ff"/>
+  </g>
+</svg>

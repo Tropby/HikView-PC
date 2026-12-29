@@ -1,0 +1,705 @@
+#include "ui/MainWindow.h"
+
+#include "ui/DevicePanel.h"
+#include "ui/GridView.h"
+#include "ui/LiveView.h"
+#include "ui/LoadPanel.h"
+#include "ui/PlaybackView.h"
+#include "ui/SceneBar.h"
+#include "ui/SettingsDialog.h"
+#include "ui/Theme.h"
+
+#include <QAction>
+#include <QActionGroup>
+#include <QApplication>
+#include <QEvent>
+#include <QInputDialog>
+#include <QLabel>
+#include <QMenu>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QShortcut>
+#include <QSplitter>
+#include <QToolBar>
+#include <QToolButton>
+#include <QVBoxLayout>
+
+using Glyph = Theme::Glyph;
+
+namespace {
+
+GridView::AccessLookup accessLookup(const DevicePanel *devices)
+{
+    return [devices](const Device &device) -> std::optional<GridView::Access> {
+        const auto account = devices->account(device);
+        if (!account || !account->credentials)
+            return std::nullopt;
+        return GridView::Access{account->device, *account->credentials, account->channels};
+    };
+}
+
+} // namespace
+
+MainWindow::MainWindow(QWidget *parent)
+    : QMainWindow(parent)
+    , m_scenes(m_store.load())
+    , m_settings(Settings::load())
+    , m_devices(new DevicePanel(this))
+    , m_grid(new GridView(accessLookup(m_devices), this))
+    , m_playback(new PlaybackView(accessLookup(m_devices), this))
+    , m_bar(new QToolBar(this))
+    , m_stateDot(new QLabel(this))
+    , m_title(new QLabel(this))
+{
+    resize(1280, 760);
+    m_cycleTimer.setObjectName(QStringLiteral("cycle"));
+    m_cycleTimer.setInterval(1000);
+    createActions();
+    createToolBar();
+    m_sceneBar = new SceneBar(m_cycle, this);
+    m_sceneBar->setInterval(m_settings.cycleInterval);
+
+    auto *load = new LoadPanel([this] {
+        GridView::StreamCount count = m_grid->streamCount();
+        if (isPlayback()) {
+            const auto state = m_playback->view()->player().state();
+            count.background += count.visible;
+            count.visible = state == VlcPlayer::State::Playing;
+            count.pending += state == VlcPlayer::State::Connecting || state == VlcPlayer::State::Reconnecting;
+        }
+        return count;
+    }, m_devices);
+    connect(m_playback, &PlaybackView::stateChanged, load, &LoadPanel::updateStreams);
+    m_devices->layout()->addWidget(load);
+    connect(m_grid, &GridView::streamsChanged, load, &LoadPanel::updateStreams);
+
+    auto *right = new QWidget(this);
+    auto *column = new QVBoxLayout(right);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(0);
+    column->addWidget(m_sceneBar);
+    column->addWidget(m_grid, 1);
+    column->addWidget(m_playback, 1);
+    m_playback->hide();
+    m_sceneBar->setContentsMargins(4, 8, 4, 4);
+    auto *splitter = new QSplitter(this);
+    splitter->addWidget(m_devices);
+    splitter->addWidget(right);
+    splitter->setChildrenCollapsible(false);
+    splitter->setStretchFactor(1, 1);
+    splitter->setSizes({300, 980});
+    setCentralWidget(splitter);
+
+    connectParts();
+    m_devices->setVisible(m_settings.showDevices);
+    showScene(m_scenes.current, false);
+    setCycling(m_settings.cycleScenes);
+    m_grid->setFocus();
+}
+
+void MainWindow::start()
+{
+    // Without any device there is nothing to see yet, only something to set up.
+    if (m_settings.startFullScreen && !m_devices->accounts().isEmpty()) {
+        m_fullScreen->setChecked(true);
+        showNotice(tr("Esc beendet das Vollbild"));
+    } else {
+        show();
+    }
+}
+
+void MainWindow::connectParts()
+{
+    connect(m_devices, &DevicePanel::cameraChosen, this,
+            [this](const Camera &camera) {
+        if (isPlayback()) {
+            m_playback->setCamera(camera);
+            m_devices->setCurrentCamera(camera);
+            updateState();
+        } else {
+            m_grid->setCamera(m_grid->selected(), camera);
+        }
+    });
+    connect(m_devices, &DevicePanel::fillRequested, this, [this](const QList<Camera> &cameras) {
+        m_showLive->setChecked(true);
+        m_grid->fill(cameras);
+    });
+    connect(m_devices, &DevicePanel::deviceChanged, this, [this](const Device &device) {
+        const auto account = m_devices->account(device);
+        if (!account)
+            return;
+        updateOtherScenes([&](GridContent &content) {
+            return content.updateDevice(account->device, account->channels);
+        });
+        m_grid->refreshDevice(device);
+        m_playback->refreshDevice(device);
+    });
+    connect(m_devices, &DevicePanel::deviceRemoved, this, [this](const Device &device) {
+        updateOtherScenes([&](GridContent &content) { return content.removeDevice(device); });
+        m_grid->removeDevice(device);
+        m_playback->removeDevice(device);
+    });
+    // Without the panel its messages would go unnoticed.
+    connect(m_devices, &DevicePanel::messageShown, this, [this](const QString &text) {
+        if (!m_devices->isVisible())
+            showNotice(text);
+    });
+
+    connect(m_grid, &GridView::selectionChanged, this, &MainWindow::selectionChanged);
+    connect(m_grid, &GridView::selectedStateChanged, this, &MainWindow::updateState);
+    connect(m_grid, &GridView::activated, this, &MainWindow::toggleEnlarged);
+    connect(m_grid, &GridView::menuRequested, this, &MainWindow::showTileMenu);
+    connect(m_grid, &GridView::loginRejected, m_devices, &DevicePanel::rejectLogin);
+    connect(m_playback, &PlaybackView::stateChanged, this, &MainWindow::updateState);
+    connect(m_playback, &PlaybackView::activated, m_fullScreen, &QAction::toggle);
+    connect(m_playback, &PlaybackView::loginRejected, m_devices, &DevicePanel::rejectLogin);
+    connect(m_grid, &GridView::contentChanged, this, [this] {
+        m_scenes.scenes[m_scenes.current].content = m_grid->content();
+        restartCountdown();
+        saveScenes();
+    });
+
+    connect(m_sceneBar, &SceneBar::sceneChosen, this, [this](int index) { showScene(index, true); });
+    connect(m_sceneBar, &SceneBar::sceneMoved, this, &MainWindow::moveScene);
+    connect(m_sceneBar, &SceneBar::addRequested, this,
+            [this] { addScene({.layout = m_grid->layoutKind()}); });
+    connect(m_sceneBar, &SceneBar::duplicateRequested, this,
+            [this](int index) { addScene(m_scenes.scenes.at(index).content); });
+    connect(m_sceneBar, &SceneBar::renameRequested, this, &MainWindow::renameScene);
+    connect(m_sceneBar, &SceneBar::removeRequested, this, &MainWindow::removeScene);
+    connect(m_sceneBar, &SceneBar::intervalChanged, this, [this](int seconds) {
+        setCycleInterval(seconds);
+        saveSettings();
+    });
+    connect(&m_cycleTimer, &QTimer::timeout, this, &MainWindow::cycleTick);
+}
+
+void MainWindow::createActions()
+{
+    const auto add = [this](const QString &text, const QString &toolTip, const QKeySequence &key) {
+        auto *action = new QAction(text, this);
+        action->setToolTip(toolTip);
+        action->setShortcut(key);
+        action->setAutoRepeat(false);
+        // Registered on the window, so shortcuts keep working while the toolbar is hidden.
+        addAction(action);
+        return action;
+    };
+
+    m_showDevices = add(tr("Geräteliste"), tr("Geräteliste ein- und ausblenden (G)"), Qt::Key_G);
+    m_showDevices->setIcon(Theme::icon(Glyph::Menu));
+    m_showDevices->setCheckable(true);
+    m_showDevices->setChecked(m_settings.showDevices);
+    connect(m_showDevices, &QAction::toggled, this, [this](bool on) {
+        m_settings.showDevices = on;
+        m_devices->setVisible(on && !m_fullScreen->isChecked());
+        activeView()->parentWidget()->setFocus();
+        saveSettings();
+    });
+
+    auto *modes = new QActionGroup(this);
+    m_showLive = add(tr("Live"), tr("Livebilder (L)"), Qt::Key_L);
+    m_showPlayback = add(tr("Wiedergabe"), tr("Aufzeichnungen vom Rekorder ansehen (W)"), Qt::Key_W);
+    for (QAction *action : {m_showLive, m_showPlayback}) {
+        action->setCheckable(true);
+        modes->addAction(action);
+    }
+    m_showLive->setChecked(true);
+    connect(m_showPlayback, &QAction::toggled, this, &MainWindow::setPlayback);
+    m_showRecordings = new QAction(tr("Aufzeichnungen ansehen"), this);
+    connect(m_showRecordings, &QAction::triggered, this, [this] { m_showPlayback->setChecked(true); });
+
+    m_layouts = new QActionGroup(this);
+    const std::pair<GridLayout, QString> layouts[] = {
+        {GridLayout::Single, tr("1×1")}, {GridLayout::Four, tr("2×2")},
+        {GridLayout::Nine, tr("3×3")},   {GridLayout::Sixteen, tr("4×4")},
+        {GridLayout::OnePlusSeven, tr("1+7")},
+    };
+    int number = 1;
+    for (const auto &[layout, title] : layouts) {
+        QAction *action = add(title, tr("Raster %1 (Strg+%2)").arg(title).arg(number),
+                              Qt::CTRL | Qt::Key(Qt::Key_0 + number));
+        ++number;
+        action->setCheckable(true);
+        action->setData(int(layout));
+        m_layouts->addAction(action);
+        connect(action, &QAction::triggered, this, [this, layout] { m_grid->setLayout(layout); });
+    }
+
+    m_previous = add(tr("Vorherige Kamera"), tr("Vorherige Kamera im gewählten Feld (Bild auf)"),
+                     Qt::Key_PageUp);
+    m_previous->setIcon(Theme::icon(Glyph::Left));
+    connect(m_previous, &QAction::triggered, this, [this] { m_devices->step(-1); });
+    m_next = add(tr("Nächste Kamera"), tr("Nächste Kamera im gewählten Feld (Bild ab)"),
+                 Qt::Key_PageDown);
+    m_next->setIcon(Theme::icon(Glyph::Right));
+    connect(m_next, &QAction::triggered, this, [this] { m_devices->step(+1); });
+
+    for (int digit = 0; digit <= 9; ++digit) {
+        auto *shortcut = new QShortcut(Qt::Key(Qt::Key_0 + digit), this);
+        shortcut->setAutoRepeat(false);
+        connect(shortcut, &QShortcut::activated, this,
+                [this, digit] { m_devices->enterDigit(digit); });
+    }
+
+    m_subStream = add(tr("Substream"), tr("Kleineres Bild mit weniger Datenverkehr (S)"), Qt::Key_S);
+    m_subStream->setCheckable(true);
+    connect(m_subStream, &QAction::triggered, m_grid, &GridView::setSubStream);
+
+    m_sound = add(tr("Ton"), tr("Ton des gewählten Feldes (M)"), Qt::Key_M);
+    m_sound->setIcon(Theme::icon(Glyph::Mute, Glyph::Volume));
+    m_sound->setCheckable(true);
+    connect(m_sound, &QAction::toggled, this, &MainWindow::updateSound);
+
+    m_fullScreen = add(tr("Vollbild"), tr("Vollbild (F), Esc zurück"), {});
+    m_fullScreen->setIcon(Theme::icon(Glyph::FullScreen));
+    m_fullScreen->setCheckable(true);
+    m_fullScreen->setShortcuts({Qt::Key_F, Qt::Key_F11});
+    connect(m_fullScreen, &QAction::toggled, this, &MainWindow::setFullScreen);
+
+    m_editSettings = add(tr("Einstellungen"), tr("Einstellungen (Strg+Komma)"),
+                         Qt::CTRL | Qt::Key_Comma);
+    m_editSettings->setIcon(Theme::icon(Glyph::Settings));
+    connect(m_editSettings, &QAction::triggered, this, &MainWindow::editSettings);
+
+    m_reconnect = add(tr("Neu verbinden"), {}, Qt::Key_F5);
+    m_reconnect->setIcon(Theme::icon(Glyph::Refresh));
+    connect(m_reconnect, &QAction::triggered, m_grid, &GridView::reconnect);
+    m_search = add(tr("Geräte suchen"), {}, Qt::CTRL | Qt::Key_F);
+    connect(m_search, &QAction::triggered, m_devices, &DevicePanel::search);
+    m_add = add(tr("Gerät hinzufügen"), {}, Qt::CTRL | Qt::Key_N);
+    connect(m_add, &QAction::triggered, m_devices, &DevicePanel::addDevice);
+
+    m_cycle = add(tr("Szenen automatisch wechseln"), {}, Qt::Key_A);
+    m_cycle->setCheckable(true);
+    m_cycle->setChecked(m_settings.cycleScenes);
+    connect(m_cycle, &QAction::toggled, this, [this](bool on) {
+        setCycling(on);
+        saveSettings();
+        if (m_fullScreen->isChecked())
+            showNotice(on ? tr("Automatischer Szenenwechsel an") : tr("Automatischer Szenenwechsel aus"));
+    });
+    m_previousScene = add(tr("Vorherige Szene"), {}, Qt::CTRL | Qt::Key_PageUp);
+    m_previousScene->setShortcuts({Qt::CTRL | Qt::Key_PageUp, Qt::CTRL | Qt::SHIFT | Qt::Key_Tab});
+    connect(m_previousScene, &QAction::triggered, this, [this] { stepScene(-1, true); });
+    m_nextScene = add(tr("Nächste Szene"), {}, Qt::CTRL | Qt::Key_PageDown);
+    m_nextScene->setShortcuts({Qt::CTRL | Qt::Key_PageDown, Qt::CTRL | Qt::Key_Tab});
+    connect(m_nextScene, &QAction::triggered, this, [this] { stepScene(+1, true); });
+
+    m_clear = new QAction(tr("Feld leeren (Entf)"), this);
+    connect(m_clear, &QAction::triggered, this,
+            [this] { m_grid->setCamera(m_grid->selected(), std::nullopt); });
+
+    auto *leave = new QShortcut(Qt::Key_Escape, this);
+    connect(leave, &QShortcut::activated, this, &MainWindow::leaveFullScreen);
+}
+
+void MainWindow::createToolBar()
+{
+    m_bar->setMovable(false);
+    m_bar->toggleViewAction()->setEnabled(false);
+    m_bar->setContextMenuPolicy(Qt::PreventContextMenu);
+    m_bar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_bar->setIconSize(Theme::iconSize);
+    addToolBar(m_bar);
+
+    m_stateDot->setFixedSize(10, 10);
+    m_title->setObjectName(QStringLiteral("title"));
+    m_title->setTextFormat(Qt::PlainText);
+    // Takes the free space and is cut off if there is none.
+    m_title->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    m_title->setMinimumWidth(80);
+    auto *spacer = new QWidget(this);
+    spacer->setFixedWidth(4);
+
+    m_bar->addAction(m_showDevices);
+    m_bar->addActions({m_showLive, m_showPlayback});
+    m_bar->addWidget(spacer);
+    m_bar->addWidget(m_stateDot);
+    m_bar->addWidget(m_title);
+    m_bar->addActions(m_layouts->actions());
+    m_bar->addSeparator();
+    m_bar->addActions({m_previous, m_next, m_subStream, m_sound, m_fullScreen, m_editSettings});
+    for (QAction *action : {m_showDevices, m_previous, m_next}) {
+        if (auto *button = qobject_cast<QToolButton *>(m_bar->widgetForAction(action)))
+            button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    }
+}
+
+void MainWindow::showNotice(const QString &text)
+{
+    if (!text.isEmpty())
+        activeView()->showBanner(text);
+}
+
+void MainWindow::showScene(int index, bool byUser)
+{
+    if (index < 0 || index >= m_scenes.scenes.size())
+        return;
+    if (m_grid->isEnlarged())
+        leaveFullScreen();
+    m_scenes.current = index;
+    const Scene &scene = m_scenes.scenes.at(index);
+    m_grid->setContent(scene.content, otherScenes());
+    for (QAction *action : m_layouts->actions())
+        action->setChecked(action->data().toInt() == int(scene.content.layout));
+    updateSceneBar();
+    restartCountdown();
+    if (!byUser)
+        return;
+    if (m_fullScreen->isChecked())
+        showNotice(scene.name);
+    saveScenes(); // the automatic change would write to the disk all day long
+}
+
+void MainWindow::stepScene(int direction, bool byUser)
+{
+    const int count = int(m_scenes.scenes.size());
+    if (count > 1)
+        showScene((m_scenes.current + direction + count) % count, byUser);
+}
+
+void MainWindow::addScene(const GridContent &content)
+{
+    m_scenes.scenes.append({m_scenes.freeName(), content});
+    showScene(int(m_scenes.scenes.size()) - 1, true);
+}
+
+void MainWindow::renameScene(int index)
+{
+    auto *dialog = new QInputDialog(this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setWindowTitle(tr("Szene umbenennen"));
+    dialog->setLabelText(tr("Name der Szene"));
+    dialog->setTextValue(m_scenes.scenes.at(index).name);
+    dialog->setOkButtonText(tr("Übernehmen"));
+    dialog->setCancelButtonText(tr("Abbrechen"));
+    connect(dialog, &QInputDialog::textValueSelected, this, [this, index](const QString &text) {
+        const QString name = text.simplified().left(40);
+        if (name.isEmpty())
+            return;
+        m_scenes.scenes[index].name = name;
+        updateSceneBar();
+        saveScenes();
+    });
+    dialog->open();
+}
+
+void MainWindow::removeScene(int index)
+{
+    auto *question = new QMessageBox(
+        QMessageBox::Question, tr("Szene löschen"),
+        tr("Szene „%1“ löschen? Die Geräte bleiben erhalten.").arg(m_scenes.scenes.at(index).name),
+        QMessageBox::Yes | QMessageBox::Cancel, this);
+    question->button(QMessageBox::Yes)->setText(tr("Löschen"));
+    question->button(QMessageBox::Cancel)->setText(tr("Abbrechen"));
+    question->setAttribute(Qt::WA_DeleteOnClose);
+    connect(question, &QMessageBox::accepted, this, [this, index] {
+        if (m_scenes.scenes.size() < 2)
+            return;
+        m_scenes.scenes.removeAt(index);
+        const int current = m_scenes.current;
+        if (index == current) {
+            showScene(std::min(index, int(m_scenes.scenes.size()) - 1), true);
+        } else {
+            m_scenes.current = index < current ? current - 1 : current;
+            m_grid->setBackground(otherScenes());
+            updateSceneBar();
+            saveScenes();
+        }
+    });
+    question->open();
+}
+
+// The tab bar has already moved the tab; the visible scene stays the same.
+void MainWindow::moveScene(int from, int to)
+{
+    m_scenes.scenes.move(from, to);
+    int &current = m_scenes.current;
+    if (current == from)
+        current = to;
+    else if (from < current && to >= current)
+        --current;
+    else if (from > current && to <= current)
+        ++current;
+    m_grid->setBackground(otherScenes());
+    saveScenes();
+}
+
+// In the order in which they would follow.
+QList<GridContent> MainWindow::otherScenes() const
+{
+    QList<GridContent> result;
+    const int count = int(m_scenes.scenes.size());
+    for (int i = 1; m_settings.keepConnected && i < count; ++i)
+        result.append(m_scenes.scenes.at((m_scenes.current + i) % count).content);
+    return result;
+}
+
+void MainWindow::updateSceneBar()
+{
+    QStringList names;
+    for (const Scene &scene : std::as_const(m_scenes.scenes))
+        names.append(scene.name);
+    m_sceneBar->setScenes(names, m_scenes.current);
+}
+
+void MainWindow::saveScenes()
+{
+    if (!m_store.save(m_scenes))
+        showNotice(tr("Die Szenen konnten nicht gespeichert werden: %1").arg(m_store.path()));
+}
+
+// The current scene is changed through the grid.
+void MainWindow::updateOtherScenes(const std::function<bool(GridContent &)> &change)
+{
+    bool changed = false;
+    for (int i = 0; i < m_scenes.scenes.size(); ++i) {
+        if (i != m_scenes.current && change(m_scenes.scenes[i].content))
+            changed = true;
+    }
+    if (changed) {
+        m_grid->setBackground(otherScenes());
+        saveScenes();
+    }
+}
+
+void MainWindow::setCycling(bool on)
+{
+    m_settings.cycleScenes = on;
+    if (on)
+        m_cycleTimer.start();
+    else
+        m_cycleTimer.stop();
+    restartCountdown();
+}
+
+void MainWindow::setCycleInterval(int seconds)
+{
+    m_settings.cycleInterval = seconds;
+    m_sceneBar->setInterval(seconds);
+    restartCountdown();
+}
+
+void MainWindow::restartCountdown()
+{
+    m_secondsLeft = m_settings.cycleInterval;
+    const bool cycling = m_settings.cycleScenes && m_scenes.scenes.size() > 1;
+    m_sceneBar->setCountdown(cycling ? tr("noch %1 s").arg(m_secondsLeft) : QString());
+}
+
+void MainWindow::cycleTick()
+{
+    if (m_scenes.scenes.size() < 2)
+        return;
+    // Do not take the scene away from under the user's hands.
+    if (isPlayback() || m_grid->isEnlarged() || isMinimized() || QApplication::activeModalWidget()
+        || QApplication::activePopupWidget() || QApplication::mouseButtons() != Qt::NoButton) {
+        m_sceneBar->setCountdown(tr("angehalten"));
+        return;
+    }
+    if (--m_secondsLeft <= 0)
+        stepScene(+1, false);
+    else
+        m_sceneBar->setCountdown(tr("noch %1 s").arg(m_secondsLeft));
+}
+
+void MainWindow::editSettings()
+{
+    auto *dialog = new SettingsDialog(m_settings, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    connect(dialog, &QDialog::accepted, this, [this, dialog] { applySettings(dialog->settings()); });
+    dialog->open();
+}
+
+void MainWindow::applySettings(const Settings &settings)
+{
+    if (settings.design != m_settings.design)
+        Theme::apply(settings.design);
+    m_settings.design = settings.design;
+    m_settings.startFullScreen = settings.startFullScreen;
+    setCycleInterval(settings.cycleInterval);
+    m_cycle->setChecked(settings.cycleScenes);
+    m_showDevices->setChecked(settings.showDevices);
+    if (settings.keepConnected != m_settings.keepConnected) {
+        m_settings.keepConnected = settings.keepConnected;
+        m_grid->setSuspended(isPlayback() && !m_settings.keepConnected);
+        m_grid->setBackground(otherScenes());
+    }
+    saveSettings();
+}
+
+void MainWindow::saveSettings()
+{
+    if (!m_settings.save())
+        showNotice(tr("Die Einstellungen konnten nicht gespeichert werden: %1")
+                       .arg(Settings::defaultPath()));
+}
+
+void MainWindow::showTileMenu(const QPoint &globalPosition)
+{
+    auto *menu = new QMenu(this);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    QMenu *choose = menu->addMenu(tr("Kamera wählen"));
+    const auto current = m_grid->selectedCamera();
+    const auto accounts = m_devices->accounts();
+    for (const DevicePanel::Account &account : accounts) {
+        const QString title = account.device.title + QStringLiteral("  ") + account.device.host;
+        QMenu *target = account.channels.size() > 1 ? choose->addMenu(title) : choose;
+        for (const Channel &channel : account.channels) {
+            const Camera camera{account.device, channel.number, channel.name};
+            QAction *action = target->addAction(
+                account.channels.size() > 1
+                    ? QStringLiteral("%1  %2").arg(channel.number).arg(channel.name)
+                    : title);
+            action->setCheckable(true);
+            action->setChecked(current && current->isSameAs(camera));
+            connect(action, &QAction::triggered, this,
+                    [this, camera] { m_grid->setCamera(m_grid->selected(), camera); });
+        }
+    }
+    choose->setEnabled(!choose->isEmpty());
+    menu->addActions({m_showRecordings, m_previous, m_next, m_clear});
+    menu->addSeparator();
+    QMenu *scenes = menu->addMenu(tr("Szene"));
+    for (int i = 0; i < m_scenes.scenes.size(); ++i) {
+        QAction *action = scenes->addAction(
+            QString(m_scenes.scenes.at(i).name).replace(u'&', QStringLiteral("&&")));
+        action->setCheckable(true);
+        action->setChecked(i == m_scenes.current);
+        connect(action, &QAction::triggered, this, [this, i] { showScene(i, true); });
+    }
+    scenes->addSeparator();
+    scenes->addActions({m_previousScene, m_nextScene, m_cycle});
+    QMenu *layouts = menu->addMenu(tr("Raster"));
+    layouts->addActions(m_layouts->actions());
+    menu->addActions({m_subStream, m_sound, m_reconnect, m_fullScreen});
+    menu->addSeparator();
+    menu->addAction(m_editSettings);
+    menu->popup(globalPosition);
+}
+
+// Double click: the camera fills the screen, and the next double click brings back the grid.
+void MainWindow::toggleEnlarged()
+{
+    if (m_grid->layoutKind() == GridLayout::Single) {
+        m_fullScreen->toggle();
+    } else if (m_grid->isEnlarged()) {
+        leaveFullScreen();
+    } else if (m_grid->selectedCamera()) {
+        m_grid->setEnlarged(true);
+        m_fullScreenByEnlarging = !m_fullScreen->isChecked();
+        m_fullScreen->setChecked(true);
+    }
+}
+
+void MainWindow::leaveFullScreen()
+{
+    if (m_grid->isEnlarged()) {
+        m_grid->setEnlarged(false);
+        if (m_fullScreenByEnlarging)
+            m_fullScreen->setChecked(false);
+    } else {
+        m_fullScreen->setChecked(false);
+    }
+}
+
+void MainWindow::changeEvent(QEvent *event)
+{
+    QMainWindow::changeEvent(event);
+    // The design has changed.
+    if (event->type() == QEvent::PaletteChange && m_sceneBar) {
+        m_grid->setDark(m_fullScreen->isChecked());
+        updateState();
+    }
+}
+
+void MainWindow::setFullScreen(bool on)
+{
+    m_devices->setVisible(!on && m_settings.showDevices);
+    m_bar->setVisible(!on);
+    m_sceneBar->setVisible(!on && !isPlayback());
+    m_grid->setDark(on);
+    if (on) {
+        m_wasMaximized = isMaximized();
+        activeView()->parentWidget()->setFocus();
+        showFullScreen();
+    } else {
+        m_fullScreenByEnlarging = false;
+        m_grid->setEnlarged(false);
+        if (m_wasMaximized)
+            showMaximized();
+        else
+            showNormal();
+    }
+}
+
+void MainWindow::selectionChanged()
+{
+    if (!isPlayback())
+        m_devices->setCurrentCamera(m_grid->selectedCamera());
+    m_subStream->setChecked(m_grid->usesSubStream());
+    restartCountdown();
+    updateState();
+}
+
+void MainWindow::updateState()
+{
+    const auto camera = isPlayback() ? m_playback->camera() : m_grid->selectedCamera();
+    const QString title = camera ? camera->title() : QString();
+    setWindowTitle(title.isEmpty() ? QStringLiteral("HikView-PC")
+                                   : title + QStringLiteral(" – HikView-PC"));
+    LiveView *view = activeView();
+    const auto state = view->player().state();
+    const QColor color = !camera                             ? Theme::colors().strongBorder
+        : state == VlcPlayer::State::Playing                 ? QColor::fromRgba(Theme::good)
+        : view->player().error() != VlcPlayer::Error::None ? QColor::fromRgba(Theme::bad)
+                                                             : QColor::fromRgba(Theme::busy);
+    m_stateDot->setStyleSheet(QStringLiteral("background: %1; border-radius: 5px")
+                                  .arg(color.name()));
+    m_title->setText(title.isEmpty() ? QStringLiteral("HikView-PC")
+                                      : title + QStringLiteral("  ·  ")
+                                            + (isPlayback() ? tr("Aufzeichnung")
+                                                            : m_grid->qualityText(m_grid->selected())));
+    m_title->setToolTip(camera ? view->statusText() : QString());
+}
+
+bool MainWindow::isPlayback() const { return m_showPlayback->isChecked(); }
+
+LiveView *MainWindow::activeView() const
+{
+    return isPlayback() ? m_playback->view() : m_grid->view(m_grid->selected());
+}
+
+void MainWindow::setPlayback(bool on)
+{
+    // Leave an enlarged tile first, its picture is about to disappear.
+    if (on && m_grid->isEnlarged())
+        leaveFullScreen();
+    const auto camera = m_grid->selectedCamera();
+    m_grid->setVisible(!on);
+    m_playback->setVisible(on);
+    m_sceneBar->setVisible(!on && !m_fullScreen->isChecked());
+    m_grid->setSuspended(on && !m_settings.keepConnected);
+    m_playback->setActive(on);
+    if (on && camera)
+        m_playback->setCamera(camera);
+
+    // What only makes sense for live pictures.
+    QList<QAction *> live = m_layouts->actions();
+    live += {m_subStream, m_reconnect, m_cycle, m_previousScene, m_nextScene, m_clear};
+    for (QAction *action : std::as_const(live)) {
+        action->setEnabled(!on);
+        action->setVisible(!on);
+    }
+    m_devices->setCurrentCamera(on ? m_playback->camera() : camera);
+    updateSound();
+    updateState();
+    activeView()->parentWidget()->setFocus();
+}
+
+void MainWindow::updateSound()
+{
+    m_grid->setSound(m_sound->isChecked() && !isPlayback());
+    m_playback->setSound(m_sound->isChecked() && isPlayback());
+}

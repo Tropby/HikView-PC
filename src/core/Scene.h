@@ -1,0 +1,36 @@
+#pragma once
+
+#include "core/Camera.h"
+#include "core/GridLayout.h"
+
+#include <QList>
+
+#include <optional>
+
+struct GridContent
+{
+    GridLayout layout = GridLayout::Four;
+    // Always maxTiles entries. Tiles beyond the current layout keep their camera.
+    QList<std::optional<Camera>> cameras = QList<std::optional<Camera>>(maxTiles);
+
+    // Takes over a new address or new channel names. Both return whether anything changed.
+    bool updateDevice(const Device &device, const QList<Channel> &channels);
+    bool removeDevice(const Device &device);
+};
+
+// A named arrangement of cameras.
+struct Scene
+{
+    QString name;
+    GridContent content = {};
+};
+
+// All scenes of the user. There is always at least one, and current is always valid.
+struct SceneList
+{
+    QList<Scene> scenes = {{QStringLiteral("Szene 1")}};
+    int current = 0;
+
+    // "Szene 3", or the next number that is not taken.
+    QString freeName() const;
+};
