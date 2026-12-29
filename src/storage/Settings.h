@@ -9,14 +9,18 @@ struct Settings
     static constexpr int maximumInterval = 3600;
 
     enum class Design { System, Light, Dark };
+    enum class Language { System, German, English };
 
     Design design = Design::System;
+    QString accent = defaultAccent(); // "#rrggbb"
     bool startFullScreen = false;
     bool showDevices = true;
     bool cycleScenes = false;
     int cycleInterval = 20; // seconds
     bool keepConnected = true; // cameras of the scenes that are not visible
+    Language language = Language::System;
 
+    static QString defaultAccent() { return QStringLiteral("#d3202b"); }
     static QString defaultPath();
     static Settings load(const QString &path = defaultPath());
     bool save(const QString &path = defaultPath()) const;

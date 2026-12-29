@@ -29,7 +29,8 @@ public:
     void showBanner(const QString &text);
     void hideBanner();
     // Keeps the current picture while the stream is closed or opened again.
-    void holdPicture();
+    void holdPicture() { holdPictures({this}); }
+    static void holdPictures(const QList<LiveView *> &views); // of one window, all at once
     void dropPicture();
 
 protected:

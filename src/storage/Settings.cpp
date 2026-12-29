@@ -1,5 +1,6 @@
 #include "storage/Settings.h"
 
+#include <QRegularExpression>
 #include <QSettings>
 #include <QStandardPaths>
 
@@ -11,6 +12,12 @@ static const std::pair<Settings::Design, QString> designs[] = {
     {Settings::Design::System, QStringLiteral("system")},
     {Settings::Design::Light, QStringLiteral("light")},
     {Settings::Design::Dark, QStringLiteral("dark")},
+};
+
+static const std::pair<Settings::Language, QString> languages[] = {
+    {Settings::Language::System, QStringLiteral("system")},
+    {Settings::Language::German, QStringLiteral("de")},
+    {Settings::Language::English, QStringLiteral("en")},
 };
 
 QString Settings::defaultPath()
@@ -27,6 +34,15 @@ Settings Settings::load(const QString &path)
         if (file.value("design").toString() == name)
             result.design = design;
     }
+    for (const auto &[language, name] : languages) {
+        if (file.value("language").toString() == name)
+            result.language = language;
+    }
+    static const QRegularExpression color(QStringLiteral("^#[0-9a-f]{6}$"),
+                                          QRegularExpression::CaseInsensitiveOption);
+    const QString accent = file.value("accent").toString();
+    if (color.match(accent).hasMatch())
+        result.accent = accent.toLower();
     result.startFullScreen = file.value("startFullScreen", result.startFullScreen).toBool();
     result.showDevices = file.value("showDevices", result.showDevices).toBool();
     result.cycleScenes = file.value("cycleScenes", result.cycleScenes).toBool();
@@ -43,6 +59,11 @@ bool Settings::save(const QString &path) const
         if (value == design)
             file.setValue("design", name);
     }
+    for (const auto &[value, name] : languages) {
+        if (value == language)
+            file.setValue("language", name);
+    }
+    file.setValue("accent", accent);
     file.setValue("startFullScreen", startFullScreen);
     file.setValue("showDevices", showDevices);
     file.setValue("cycleScenes", cycleScenes);

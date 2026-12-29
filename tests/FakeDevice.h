@@ -34,7 +34,49 @@ public:
     QString user = QStringLiteral("viewer");
     QString password = QStringLiteral("p@ ss:\"1");
     QStringList requests; // "GET /path", without those that only fetched the challenge
+    QByteArrayList contents; // what was sent along with requests
+    QByteArrayList answers;  // for the next requests with contents, before the documents
     int badLogins = 0;
+    bool postOnly = false;
+
+    // Recording as recorders keep it on their disks, only with sound: G.711 of value 0x80.
+    static QByteArray programStream(int seconds, int clockStart = 5)
+    {
+        QByteArray result = "IMKH" + QByteArray(36, '1');
+        const QByteArray map("\0\0\1\xBC\0\x0E\xE1\xFF\0\0\0\4\x91\xC0\0\0\0\0\0\0", 20);
+        for (int i = 0; i <= seconds * 25; ++i) {
+            const qint64 t = clockStart * 90000 + i * 3600;
+            const auto c = [](qint64 value) { return char(value); };
+            result += QByteArray("\0\0\1\xBA", 4);
+            for (const char byte : {c(0x44 | (t >> 28 & 3)), c(t >> 20), c((t >> 15 & 31) << 3 | 4 | (t >> 13 & 3)),
+                                    c(t >> 5), c((t & 31) << 3 | 4), c(1), c(1), c(0x89), c(0xC3), c(0xF8)})
+                result += byte;
+            result += map + QByteArray("\0\0\1\xC0\1\x48\x80\x80\5", 9);
+            for (const char byte : {c(0x21), c(t >> 22), c((t >> 15 & 127) << 1 | 1), c(t >> 7), c((t & 127) << 1 | 1)})
+                result += byte;
+            result += QByteArray(320, char(0x80));
+        }
+        return result + QByteArray("\0\0\1\xB9", 4);
+    }
+
+    // Result of a search for recordings; each one is "start end kind".
+    static QByteArray found(const QStringList &recordings, const QByteArray &status = "OK")
+    {
+        QByteArray xml = "<CMSearchResult version=\"2.0\"><responseStatus>true</responseStatus>"
+                         "<responseStatusStrg>" + status + "</responseStatusStrg><matchList>";
+        for (const QString &text : recordings) {
+            const QByteArray start = text.section(u' ', 0, 0).toLatin1();
+            const QByteArray end = text.section(u' ', 1, 1).toLatin1();
+            xml += "<searchMatchItem><trackID>101</trackID><timeSpan><startTime>" + start
+                + "</startTime><endTime>" + end + "</endTime></timeSpan><mediaSegmentDescriptor>"
+                  "<contentType>video</contentType><playbackURI>rtsp://x/Streaming/tracks/101/"
+                  "?starttime=20261228T000000Z&amp;endtime=20261228T010000Z&amp;name=a</playbackURI>"
+                  "</mediaSegmentDescriptor><metadataMatches><metadataDescriptor>recordType.meta."
+                  "hikvision.com/" + text.section(u' ', 2, 2).toLatin1()
+                + "</metadataDescriptor></metadataMatches></searchMatchItem>";
+        }
+        return xml + "</matchList></CMSearchResult>";
+    }
 
 private:
     void read(QTcpSocket *socket)
@@ -44,8 +86,14 @@ private:
         qsizetype end;
         while ((end = buffer.indexOf("\r\n\r\n")) >= 0) {
             const QString request = QString::fromUtf8(buffer.left(end));
-            buffer.remove(0, end + 4);
-            answer(socket, request);
+            static const QRegularExpression length(QStringLiteral("Content-Length: *(\\d+)"),
+                                                   QRegularExpression::CaseInsensitiveOption);
+            const qsizetype size = length.match(request).captured(1).toInt();
+            if (buffer.size() < end + 4 + size)
+                return;
+            const QByteArray content = buffer.mid(end + 4, size);
+            buffer.remove(0, end + 4 + size);
+            answer(socket, request, content);
         }
     }
 
@@ -55,7 +103,7 @@ private:
             .match(text).captured(1);
     }
 
-    void answer(QTcpSocket *socket, const QString &request)
+    void answer(QTcpSocket *socket, const QString &request, const QByteArray &content)
     {
         const QString method = request.section(u' ', 0, 0);
         const QString path = request.section(u' ', 1, 1);
@@ -73,7 +121,14 @@ private:
             if (field(request, "response") == expected) {
                 requests << method + u' ' + path;
                 body = documents.value(path);
+                if (!content.isEmpty()) {
+                    contents << content;
+                    if (!answers.isEmpty())
+                        body = answers.takeFirst();
+                }
                 status = statuses.value(path, body.isEmpty() ? "404 Not Found" : "200 OK");
+                if (postOnly && method != u"POST")
+                    status = "405 Method Not Allowed";
             } else {
                 ++badLogins;
             }

@@ -1,56 +1,98 @@
+<div align="center">
+
+<img src="resources/HikView-PC.svg" width="96" alt="Programmsymbol">
+
 # HikView-PC
 
-Reiner Betrachter für Hikvision-Kameras und -NVRs unter Windows, geschrieben in C++ mit
-Qt 6 und libVLC. Die Software ändert **keine** Einstellungen an Kameras oder NVRs.
+**Reiner Betrachter für Hikvision-Kameras und -Rekorder unter Windows**
 
-## Stand
+![Windows 10 und 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4)
+![C++20](https://img.shields.io/badge/C%2B%2B-20-00599c)
+![Qt 6](https://img.shields.io/badge/Qt-6-41cd52)
+![libVLC 3](https://img.shields.io/badge/libVLC-3-ff8800)
+[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-d3202b)](LICENSE)
 
-Hikvision-Geräte lassen sich im Netz suchen, dauerhaft hinzufügen und in einem frei belegbaren
-Raster mit bis zu 16 Kameras ansehen. Mehrere Raster lassen sich als Szenen speichern und
-automatisch nacheinander zeigen. PTZ-Steuerung und Aufnahmen gibt es nicht.
+🇩🇪 Deutsch · [🇬🇧 English](README.en.md)
 
-## Bauen
+</div>
 
-Benötigt werden Qt 6.10 (MinGW 64-bit) mit MinGW 13.1 und Ninja unter `C:\Qt` sowie
-CMake ab 3.25. Andere Pfade lassen sich in einer eigenen `CMakeUserPresets.json` setzen.
-libVLC wird beim ersten Konfigurieren automatisch heruntergeladen (rund 100 MB).
+![Livebild mit neun Kameras im hellen Design](docs/live.png)
 
-```powershell
-cmake --preset debug
-cmake --build --preset debug
-ctest --preset debug
-```
+> [!IMPORTANT]
+> HikView-PC ändert **keine** Einstellungen an Kameras oder Rekordern. Das Programm schaut nur zu.
 
-Das Programm liegt danach unter `build\debug\bin\HikViewPC.exe`.
+> [!NOTE]
+> 🤖 Diese Software wurde mit KI erzeugt (Claude von Anthropic).
 
-## Benutzung
+## ✨ Funktionen
 
-### Geräte hinzufügen
+- 🔍 **Geräte finden** im Netz per SADP und ONVIF, oder mit der IP-Adresse eintragen
+- 🎥 **Livebild** mit bis zu 16 Kameras, frei belegbar per Drag & Drop
+- 🎬 **Szenen** als Reiter speichern und automatisch nacheinander zeigen
+- ⏪ **Wiedergabe** vom Rekorder, bis zu neun Kameras nach einer gemeinsamen Uhr
+- 💾 **Export** eines Zeitraums als MP4, das Bild ohne Qualitätsverlust
+- 🎨 **Hell oder dunkel** mit eigener Akzentfarbe
+- 🌍 **Deutsch und Englisch**
+- ⌨️ **Maus und Tastatur**: alles Wichtige geht mit beiden
+- 📊 **Auslastung** von CPU, GPU und RAM immer im Blick
 
-„Suchen“ findet Geräte per SADP und ONVIF und zeigt sie unter „Im Netz gefunden“. Von selbst sucht
-das Programm nicht. Hat ein Gerät eine neue IP-Adresse bekommen, genügt einmal „Suchen“.
+PTZ-Steuerung gibt es nicht.
 
-Doppelklick und Anmeldung fügen ein Gerät zu „Meine Geräte“ hinzu. Findet die Suche
-nichts, blockiert meist die Windows-Firewall die Antworten. Über „Hinzufügen“ lässt sich ein Gerät
-auch mit IP-Adresse und Ports eintragen.
+## 📸 Bilder
+
+![Wiedergabe von vier Kameras mit Zeitleiste und Export im dunklen Design](docs/playback.png)
+
+<div align="center">
+
+<img src="docs/settings.png" width="420" alt="Einstellungen mit Design, Akzentfarbe und Sprache">
+
+</div>
+
+Die Kamerabilder sind gezeichnete Beispiele.
+
+## 🚀 Erste Schritte
+
+1. **Suchen** anklicken. Gefundene Geräte erscheinen unter „Im Netz gefunden“.
+2. Das Gerät doppelt anklicken und anmelden. Es steht dann unter „Meine Geräte“.
+3. Kameras aus der Liste in das Raster ziehen. Fertig.
+
+Beim nächsten Start ist alles wieder da. Kameras, deren Passwort gespeichert ist, starten von selbst.
+
+> [!TIP]
+> Empfohlen ist ein eigenes Benutzerkonto auf dem Gerät, das nur Live-Ansicht und Wiedergabe darf.
+
+> [!WARNING]
+> Die Stream-Verschlüsselung muss am Gerät ausgeschaltet sein, sonst bleibt das Bild schwarz.
+
+## 📖 Benutzung
+
+<details>
+<summary><b>🔍 Geräte hinzufügen</b></summary>
+
+Von selbst sucht das Programm nicht. Hat ein Gerät eine neue IP-Adresse bekommen, genügt einmal
+„Suchen“. Findet die Suche nichts, blockiert meist die Windows-Firewall die Antworten. Über
+„Hinzufügen“ lässt sich ein Gerät auch mit IP-Adresse und Ports eintragen.
 
 Darf das Benutzerkonto die Kanalliste eines Rekorders nicht lesen, erscheint nur Kanal 1. Die
 Anzahl der Kanäle lässt sich dann per Rechtsklick auf das Gerät festlegen.
 
-„Meine Geräte“ und alle Szenen sind beim nächsten Start wieder da. Kameras, deren
-Passwort gespeichert ist, starten dann von selbst.
+</details>
 
-### Kameras auf die Felder verteilen
+<details>
+<summary><b>🎥 Kameras auf die Felder verteilen</b></summary>
 
 - Kamera aus der Liste auf ein Feld ziehen. Zieht man ein Feld auf ein anderes, tauschen sie.
 - Rechtsklick auf ein Feld, „Kamera wählen“.
 - Feld anklicken, dann die Kamera in der Liste doppelt anklicken.
 - Rechtsklick auf ein Gerät, „Alle Kanäle ins Raster“.
 
-Kleine Felder zeigen den Substream, große den Hauptstream. Neben dem Kameranamen steht,
-welcher läuft: LQ (Substream) oder HQ (Hauptstream). Zu hören ist nur das gewählte Feld.
+Kleine Felder zeigen den Substream, große den Hauptstream. Neben dem Kameranamen steht, welcher
+läuft: **LQ** (Substream) oder **HQ** (Hauptstream). Zu hören ist nur das gewählte Feld.
 
-### Szenen
+</details>
+
+<details>
+<summary><b>🎬 Szenen</b></summary>
 
 Eine Szene ist ein Raster mit seinen Kameras. Die Reiter über dem Raster wechseln zwischen den
 Szenen, „+“ legt eine neue an. Doppelklick benennt um, Ziehen ändert die Reihenfolge, Rechtsklick
@@ -64,62 +106,177 @@ Die Kameras der übrigen Szenen bleiben im Hintergrund verbunden, damit der Wech
 geht. Das gilt für insgesamt bis zu 32 Streams und kostet Netzlast, Rechenleistung und rund 55 MB
 Arbeitsspeicher pro Stream. Abschalten lässt es sich in den Einstellungen.
 
-### Einstellungen
+</details>
+
+<details>
+<summary><b>⏪ Wiedergabe</b></summary>
+
+„Wiedergabe“ oben in der Leiste zeigt die Aufzeichnungen der gewählten Kamera, „Live“ führt zurück.
+Eine andere Kamera wird in der Liste doppelt angeklickt. Beim Wechsel von Kamera oder Tag bleibt die
+Uhrzeit gleich.
+
+Die Zeitleiste zeigt einen Tag: Blau sind durchgehende Aufnahmen, Orange solche durch Bewegung oder
+Alarm. Ein Klick springt an die Stelle, das Mausrad vergrößert, Ziehen verschiebt den Ausschnitt.
+Lücken werden übersprungen. Alle Zeiten sind die der Uhr des Rekorders.
+
+Mit 2×2 und 3×3 laufen mehrere Kameras nebeneinander nach einer gemeinsamen Uhr. Neue Felder werden
+mit den Kameras des Livebilds gefüllt; belegt und getauscht wird wie dort. Kräftig zeigt die
+Zeitleiste die Aufnahmen des gewählten Felds, blass die der übrigen. Die Bilder können um etwa eine
+Sekunde gegeneinander versetzt sein.
+
+Das Benutzerkonto braucht am Gerät das Recht zur Wiedergabe. Schnelles Abspielen klappt nur, wenn der
+Rekorder es über RTSP unterstützt; sonst schaltet das Programm auf normale Geschwindigkeit zurück.
+Ist „Kameras aller Szenen verbunden halten“ aus, werden die Livebilder währenddessen getrennt.
+
+</details>
+
+<details>
+<summary><b>💾 Export</b></summary>
+
+„Export“ blendet einen Zeitraum ein. Anfang und Ende lassen sich eintippen, in der Zeitleiste ziehen
+oder mit <kbd>I</kbd> und <kbd>O</kbd> auf die aktuelle Stelle setzen. Gespeichert wird die Kamera des
+gewählten Felds als MP4, das Bild unverändert, der Ton umgewandelt.
+
+Der Dateiname besteht aus Kameraname, Datum und Zeitraum nach ISO 8601, mit Bindestrichen statt der in
+Windows verbotenen Doppelpunkte: `Einfahrt 2026-12-29T17-54-35--17-55-35.mp4`. Liegt eine Lücke im
+Zeitraum, entsteht für jeden Teil eine Datei.
+
+Das Programm lädt den Zeitraum so schnell herunter, wie Netz und Rekorder es zulassen. Bietet der
+Rekorder das nicht an, wird in normaler Geschwindigkeit aufgezeichnet; der Export dauert dann so lange
+wie der Zeitraum. Welcher Weg läuft, steht unten links. Mehrere Exporte werden nacheinander erledigt.
+Während des Downloads wird vorübergehend etwa der doppelte Platz auf der Festplatte gebraucht.
+
+</details>
+
+<details>
+<summary><b>⚙️ Einstellungen</b></summary>
 
 - Design: wie Windows, hell oder dunkel
+- Akzentfarbe: acht zur Auswahl oder eine eigene
+- Sprache: wie Windows, Deutsch oder Englisch (gilt ab dem nächsten Start)
 - Im Vollbild starten
 - Geräteliste anzeigen
 - Szenen automatisch wechseln
 - Kameras aller Szenen verbunden halten
 
-### Auslastung
+</details>
+
+<details>
+<summary><b>📊 Auslastung</b></summary>
 
 Unten links steht, was das Programm gerade braucht: CPU, GPU, RAM und die Zahl der Streams mit Bild.
 „16 + 3“ heißt 16 sichtbare und 3 im Hintergrund. Die Werte des ganzen PCs erscheinen, wenn die Maus
 darauf zeigt. CPU und GPU sind wie im Task-Manager auf den ganzen Prozessor bezogen.
 
-### Bedienung
+</details>
+
+## ⌨️ Bedienung
 
 | Aktion | Maus | Tastatur |
-|---|---|---|
-| Geräte suchen | Schaltfläche | Strg+F |
-| Gerät hinzufügen | Schaltfläche | Strg+N |
-| Geräteliste ein- und ausblenden | Schaltfläche | G |
-| Szene wechseln | Reiter | Strg+Bild↑, Strg+Bild↓ oder Strg+Tab |
-| Szenen automatisch wechseln | Haken | A |
-| Gerät oder Kamera öffnen | Doppelklick in der Liste | Pfeiltasten, Enter |
-| Raster wählen (1×1, 2×2, 3×3, 4×4, 1+7) | Schaltflächen | Strg+1 bis Strg+5 |
+| --- | --- | --- |
+| Geräte suchen | Schaltfläche | <kbd>Strg</kbd>+<kbd>F</kbd> |
+| Gerät hinzufügen | Schaltfläche | <kbd>Strg</kbd>+<kbd>N</kbd> |
+| Geräteliste ein- und ausblenden | Schaltfläche | <kbd>G</kbd> |
+| Gerät oder Kamera öffnen | Doppelklick in der Liste | Pfeiltasten, <kbd>Enter</kbd> |
+| Gerät entfernen, andere Anmeldedaten | Rechtsklick aufs Gerät | <kbd>Menü</kbd> |
+| Einstellungen | Schaltfläche | <kbd>Strg</kbd>+<kbd>,</kbd> |
+| Vollbild | Schaltfläche | <kbd>F</kbd> oder <kbd>F11</kbd>, zurück mit <kbd>Esc</kbd> |
+| Live und Wiedergabe | Schaltflächen | <kbd>L</kbd> und <kbd>W</kbd> |
+
+### 🎥 Livebild
+
+| Aktion | Maus | Tastatur |
+| --- | --- | --- |
+| Raster 1×1, 2×2, 3×3, 4×4, 1+7 | Schaltflächen | <kbd>Strg</kbd>+<kbd>1</kbd> bis <kbd>5</kbd> |
+| Szene wechseln | Reiter | <kbd>Strg</kbd>+<kbd>Bild↑</kbd>/<kbd>Bild↓</kbd> oder <kbd>Strg</kbd>+<kbd>Tab</kbd> |
+| Szenen automatisch wechseln | Haken | <kbd>A</kbd> |
 | Feld wählen | Klick | Pfeiltasten |
-| Feld als Vollbild und zurück | Doppelklick | Enter, Esc |
-| Feld leeren | Rechtsklick | Entf |
-| Vorherige oder nächste Kamera im Feld | Schaltflächen | Bild↑, Bild↓ |
+| Feld als Vollbild und zurück | Doppelklick | <kbd>Enter</kbd>, <kbd>Esc</kbd> |
+| Feld leeren | Rechtsklick | <kbd>Entf</kbd> |
+| Vorherige oder nächste Kamera im Feld | Schaltflächen | <kbd>Bild↑</kbd>, <kbd>Bild↓</kbd> |
 | Kanal eines Rekorders | Doppelklick in der Liste | Ziffern, auch zweistellig |
-| Substream an/aus | Schaltfläche | S |
-| Ton an/aus | Schaltfläche | M |
-| Neu verbinden | Rechtsklick aufs Feld | F5 |
-| Vollbild | Schaltfläche | F oder F11, Esc zurück |
-| Einstellungen | Schaltfläche | Strg+Komma |
-| Gerät entfernen, andere Anmeldedaten | Rechtsklick aufs Gerät | Menütaste |
+| Substream an/aus | Schaltfläche | <kbd>S</kbd> |
+| Ton an/aus | Schaltfläche | <kbd>M</kbd> |
+| Neu verbinden | Rechtsklick aufs Feld | <kbd>F5</kbd> |
 
-### Gespeicherte Daten
+### ⏪ Wiedergabe
 
-Alles liegt in `%LOCALAPPDATA%\HikView-PC`: Geräte in `devices.json`, die
-Szenen in `grid.json`, die Einstellungen in `settings.ini`.
-Das Passwort wird nur gespeichert, wenn „Passwort speichern“ angekreuzt ist. Es ist mit Windows
-DPAPI verschlüsselt und nur mit demselben Windows-Benutzerkonto auf demselben PC lesbar.
+| Aktion | Maus | Tastatur |
+| --- | --- | --- |
+| Abspielen und Pause | Schaltfläche | <kbd>Leertaste</kbd> |
+| 10 Sekunden vor und zurück | Schaltflächen | <kbd>←</kbd> <kbd>→</kbd>, mit <kbd>Umschalt</kbd> eine Minute |
+| Geschwindigkeit | Auswahl | <kbd>+</kbd> und <kbd>−</kbd> |
+| Tag wechseln | Schaltflächen, Kalender | <kbd>Strg</kbd>+<kbd>←</kbd>/<kbd>→</kbd> |
+| Feld wählen | Klick | <kbd>Tab</kbd> |
+| Export, Anfang, Ende | Schaltfläche | <kbd>E</kbd>, <kbd>I</kbd>, <kbd>O</kbd> |
 
-### Fehlersuche
+## 🔐 Gespeicherte Daten
 
-Rohdaten ausgeben: `QT_LOGGING_RULES=hikview.*.debug=true`. Sie enthalten Seriennummern, aber
-keine Passwörter.
+Alles liegt in `%LOCALAPPDATA%\HikView-PC`:
 
-### Hinweise zum Gerät
+| Datei | Inhalt |
+| --- | --- |
+| `devices.json` | Geräte |
+| `grid.json` | Szenen |
+| `settings.ini` | Einstellungen |
 
-Empfohlen ist ein eigenes Benutzerkonto auf dem Gerät, das nur die Live-Ansicht darf.
-Die Stream-Verschlüsselung muss am Gerät ausgeschaltet sein.
+Das Passwort wird nur gespeichert, wenn „Passwort speichern“ angekreuzt ist. Es ist mit Windows DPAPI
+verschlüsselt und nur mit demselben Windows-Benutzerkonto auf demselben PC lesbar.
 
-## Lizenz
+## 🛠️ Selbst bauen
 
-MIT, siehe `LICENSE`. Für Qt und libVLC siehe `THIRD_PARTY_NOTICES.md`.
+Benötigt werden Qt 6.10 (MinGW 64-bit) mit MinGW 13.1 und Ninja unter `C:\Qt` sowie CMake ab 3.25.
+Andere Pfade lassen sich in einer eigenen `CMakeUserPresets.json` setzen. libVLC wird beim ersten
+Konfigurieren automatisch heruntergeladen (rund 100 MB).
+
+```powershell
+cmake --preset release
+cmake --build --preset release
+ctest --preset release
+```
+
+Das Programm liegt danach unter `build\release\bin\HikViewPC.exe`.
+
+<details>
+<summary><b>📦 Release erstellen</b></summary>
+
+1. Version in `CMakeLists.txt` anpassen und in beiden Changelogs einen Abschnitt dafür anlegen.
+2. `release.cmd` doppelt anklicken. Es baut, testet und packt alles nach `build\dist\<Version>`.
+3. Auf GitHub ein Release anlegen und die beiden ZIPs und `SHA256SUMS.txt` aus diesem
+   Ordner anhängen. Der Text für die Beschreibung steht in `RELEASE_NOTES.md`.
+
+Hochgeladen wird nichts von selbst.
+
+</details>
+
+<details>
+<summary><b>🌍 Übersetzen</b></summary>
+
+Die Texte im Quellcode sind deutsch, die englischen stehen in `translations/hikview_en.ts`. Nach
+Änderungen am Quellcode bringt dieser Befehl die Datei auf den neuen Stand, danach lässt sie sich mit
+Qt Linguist bearbeiten:
+
+```powershell
+cmake --build --preset debug --target update_translations
+```
+
+</details>
+
+<details>
+<summary><b>🐞 Fehlersuche</b></summary>
+
+Rohdaten ausgeben: `QT_LOGGING_RULES=hikview.*.debug=true`. Sie enthalten Adressen und Seriennummern,
+aber keine Passwörter.
+
+</details>
+
+## 📝 Änderungen
+
+Was in welcher Version dazukam, steht im [Changelog](CHANGELOG.md).
+
+## 📄 Lizenz
+
+[MIT](LICENSE). Für Qt, libVLC und weitere Bibliotheken siehe
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Dieses Projekt steht in keiner Verbindung zu Hikvision.

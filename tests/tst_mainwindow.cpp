@@ -3,7 +3,9 @@
 #include "ui/GridView.h"
 #include "ui/LiveView.h"
 #include "ui/LoadPanel.h"
+#include "ui/Language.h"
 #include "ui/MainWindow.h"
+#include "ui/PlaybackView.h"
 #include "ui/SceneBar.h"
 #include "ui/SettingsDialog.h"
 #include "ui/Theme.h"
@@ -13,7 +15,6 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QContextMenuEvent>
-#include <QFile>
 #include <QInputDialog>
 #include <QLabel>
 #include <QMenu>
@@ -22,6 +23,8 @@
 #include <QStandardPaths>
 #include <QTabBar>
 #include <QTcpServer>
+#include <QFile>
+#include <QRegularExpression>
 #include <QTest>
 #include <QToolButton>
 
@@ -202,6 +205,50 @@ private slots:
         QCOMPARE(tabs()->currentIndex(), index);
     }
 
+    void speaksEnglish()
+    {
+        const auto texts = [&] {
+            QStringList result;
+            for (const QAction *action : m_window->actions())
+                result << action->text();
+            return result;
+        };
+        QVERIFY(texts().contains("Wiedergabe"));
+        Language::apply(Settings::Language::English);
+        restart();
+        QVERIFY(texts().contains("Playback"));
+        QVERIFY(!texts().contains("Wiedergabe"));
+        QCOMPARE(SceneList().scenes.first().name, "Scene 1");
+        Language::apply(Settings::Language::German);
+        restart();
+        QVERIFY(texts().contains("Wiedergabe"));
+    }
+
+    void translationIsComplete()
+    {
+        QFile file(QFINDTESTDATA("../translations/hikview_en.ts"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QString all = QString::fromUtf8(file.readAll());
+        static const QRegularExpression message("<source>(.*?)</source>.*?<translation([^>]*)>(.*?)</translation>",
+                                                QRegularExpression::DotMatchesEverythingOption);
+        static const QRegularExpression placeholder("%\\d");
+        const auto placeholders = [](const QString &text) {
+            QStringList result;
+            for (const auto &match : placeholder.globalMatch(text))
+                result << match.captured();
+            result.sort();
+            return result;
+        };
+        int count = 0;
+        for (const auto &match : message.globalMatch(all)) {
+            ++count;
+            const QByteArray source = match.captured(1).toUtf8();
+            QVERIFY2(match.captured(2).isEmpty() && !match.captured(3).isEmpty(), source);
+            QVERIFY2(placeholders(match.captured(1)) == placeholders(match.captured(3)), source);
+        }
+        QVERIFY(count > 200);
+    }
+
     void deviceIsRemovedFromEveryScene()
     {
         m_grid->setCamera(0, Camera{m_device, 1, "Tor"});
@@ -226,9 +273,18 @@ private slots:
         dialog->findChild<QCheckBox *>("startFullScreen")->setChecked(true);
         auto *design = dialog->findChild<QComboBox *>("design");
         design->setCurrentText("Dunkel");
+        auto *accent = dialog->findChild<QComboBox *>("accent");
+        QCOMPARE(accent->currentText(), "Rot");
+        accent->setCurrentText("Gelb");
+        dialog->findChild<QComboBox *>("language")->setCurrentText("English");
         dialog->accept();
         QCOMPARE(Settings::load().design, Settings::Design::Dark);
         QVERIFY(Theme::colors().window.lightness() < 60);
+        QCOMPARE(Settings::load().accent, "#f2b705");
+        QCOMPARE(Settings::load().language, Settings::Language::English);
+        QCOMPARE(Theme::colors().accent, QColor("#f2b705"));
+        QVERIFY(Theme::colors().onAccent.lightness() < 60); // white would be unreadable
+        QCOMPARE(m_window->palette().highlight().color(), QColor("#f2b705"));
         QVERIFY(m_window->palette().window().color().lightness() < 60);
         Theme::apply(Settings::Design::Light);
         QVERIFY(Theme::colors().window.lightness() > 200);
@@ -301,6 +357,50 @@ private slots:
         m_grid->setCamera(0, Camera{m_device, 1, "Tor"}); // cannot be reached
         QVERIFY(streams->toolTip().contains("Noch ohne Bild: 1"));
         QCOMPARE(streams->text(), "0");
+    }
+
+    void playbackIsAModeOfItsOwn()
+    {
+        m_grid->setCamera(0, Camera{m_device, 1, "Tor"});
+        QTRY_VERIFY(m_grid->view(0)->player().state() != VlcPlayer::State::Idle);
+        auto *playback = m_window->findChild<PlaybackView *>();
+        QVERIFY(!playback->isVisible());
+        QTest::keyClick(m_grid, Qt::Key_W);
+        QVERIFY(playback->isVisible() && !m_grid->isVisible());
+        QVERIFY(playback->hasFocus());
+        QVERIFY(!tabs()->isVisible());
+        QCOMPARE(playback->camera()->name, "Tor");
+        QVERIFY(m_grid->view(0)->player().state() != VlcPlayer::State::Idle); // stays connected
+        QVERIFY(m_grid->view(0)->player().isMuted());
+
+        // The next camera is chosen for the playback, not for the grid.
+        QTest::keyClick(playback, Qt::Key_PageDown);
+        QCOMPARE(playback->camera()->name, "Hof");
+        QCOMPARE(m_grid->content().cameras[0]->name, "Tor");
+        QTest::keyClick(playback, Qt::Key_1, Qt::ControlModifier);
+        QCOMPARE(m_grid->layoutKind(), GridLayout::Four);
+        QTest::keyClick(playback, Qt::Key_2, Qt::ControlModifier); // takes over the live cameras
+        QCOMPARE(playback->layoutKind(), GridLayout::Four);
+        QCOMPARE(playback->findChildren<LiveView *>().size(), 9);
+        QTest::keyClick(playback, Qt::Key_5, Qt::ControlModifier); // not offered here
+        QCOMPARE(playback->layoutKind(), GridLayout::Four);
+        QTest::mouseDClick(playback->view(0), Qt::LeftButton);
+        QVERIFY(playback->isEnlarged());
+        QTRY_VERIFY(m_window->isFullScreen());
+        QTest::keyClick(playback, Qt::Key_Escape);
+        QVERIFY(!playback->isEnlarged());
+        QTRY_VERIFY(!m_window->isFullScreen());
+
+        QTest::keyClick(playback, Qt::Key_F);
+        QTRY_VERIFY(m_window->isFullScreen());
+        QTest::keyClick(playback, Qt::Key_Escape);
+        QTRY_VERIFY(!m_window->isFullScreen());
+        QVERIFY(!tabs()->isVisible());
+        QTest::keyClick(playback, Qt::Key_L);
+        QVERIFY(m_grid->isVisible() && tabs()->isVisible() && !playback->isVisible());
+        QCOMPARE(m_grid->selectedCamera()->name, "Tor");
+        QTest::keyClick(m_grid, Qt::Key_1, Qt::ControlModifier);
+        QCOMPARE(m_grid->layoutKind(), GridLayout::Single);
     }
 
     void messagesAreVisibleInFullScreen()

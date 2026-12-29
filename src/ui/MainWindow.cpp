@@ -1,6 +1,7 @@
 #include "ui/MainWindow.h"
 
 #include "ui/DevicePanel.h"
+#include "ui/ExportList.h"
 #include "ui/GridView.h"
 #include "ui/LiveView.h"
 #include "ui/LoadPanel.h"
@@ -12,6 +13,7 @@
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
+#include <QCloseEvent>
 #include <QEvent>
 #include <QInputDialog>
 #include <QLabel>
@@ -47,6 +49,7 @@ MainWindow::MainWindow(QWidget *parent)
     , m_devices(new DevicePanel(this))
     , m_grid(new GridView(accessLookup(m_devices), this))
     , m_playback(new PlaybackView(accessLookup(m_devices), this))
+    , m_exports(new ExportList(accessLookup(m_devices), this))
     , m_bar(new QToolBar(this))
     , m_stateDot(new QLabel(this))
     , m_title(new QLabel(this))
@@ -62,14 +65,19 @@ MainWindow::MainWindow(QWidget *parent)
     auto *load = new LoadPanel([this] {
         GridView::StreamCount count = m_grid->streamCount();
         if (isPlayback()) {
-            const auto state = m_playback->view()->player().state();
             count.background += count.visible;
-            count.visible = state == VlcPlayer::State::Playing;
-            count.pending += state == VlcPlayer::State::Connecting || state == VlcPlayer::State::Reconnecting;
+            count.visible = 0;
+            for (int i = 0; i < tileCount(m_playback->layoutKind()); ++i) {
+                const auto state = m_playback->view(i)->player().state();
+                count.visible += state == VlcPlayer::State::Playing;
+                count.pending += state == VlcPlayer::State::Connecting
+                    || state == VlcPlayer::State::Reconnecting;
+            }
         }
         return count;
     }, m_devices);
     connect(m_playback, &PlaybackView::stateChanged, load, &LoadPanel::updateStreams);
+    m_devices->layout()->addWidget(m_exports);
     m_devices->layout()->addWidget(load);
     connect(m_grid, &GridView::streamsChanged, load, &LoadPanel::updateStreams);
 
@@ -114,15 +122,16 @@ void MainWindow::connectParts()
             [this](const Camera &camera) {
         if (isPlayback()) {
             m_playback->setCamera(camera);
-            m_devices->setCurrentCamera(camera);
-            updateState();
+            selectionChanged();
         } else {
             m_grid->setCamera(m_grid->selected(), camera);
         }
     });
     connect(m_devices, &DevicePanel::fillRequested, this, [this](const QList<Camera> &cameras) {
-        m_showLive->setChecked(true);
-        m_grid->fill(cameras);
+        if (isPlayback())
+            m_playback->fill(cameras);
+        else
+            m_grid->fill(cameras);
     });
     connect(m_devices, &DevicePanel::deviceChanged, this, [this](const Device &device) {
         const auto account = m_devices->account(device);
@@ -151,7 +160,14 @@ void MainWindow::connectParts()
     connect(m_grid, &GridView::menuRequested, this, &MainWindow::showTileMenu);
     connect(m_grid, &GridView::loginRejected, m_devices, &DevicePanel::rejectLogin);
     connect(m_playback, &PlaybackView::stateChanged, this, &MainWindow::updateState);
-    connect(m_playback, &PlaybackView::activated, m_fullScreen, &QAction::toggle);
+    connect(m_playback, &PlaybackView::selectionChanged, this, &MainWindow::selectionChanged);
+    connect(m_playback, &PlaybackView::activated, this, &MainWindow::toggleEnlarged);
+    connect(m_playback, &PlaybackView::exportRequested, m_exports, &ExportList::add);
+    connect(m_exports, &ExportList::loginRejected, m_devices, &DevicePanel::rejectLogin);
+    connect(m_exports, &ExportList::messageShown, this, [this](const QString &text) {
+        if (!m_exports->isVisible())
+            showNotice(text);
+    });
     connect(m_playback, &PlaybackView::loginRejected, m_devices, &DevicePanel::rejectLogin);
     connect(m_grid, &GridView::contentChanged, this, [this] {
         m_scenes.scenes[m_scenes.current].content = m_grid->content();
@@ -193,7 +209,7 @@ void MainWindow::createActions()
     connect(m_showDevices, &QAction::toggled, this, [this](bool on) {
         m_settings.showDevices = on;
         m_devices->setVisible(on && !m_fullScreen->isChecked());
-        activeView()->parentWidget()->setFocus();
+        activeArea()->setFocus();
         saveSettings();
     });
 
@@ -207,7 +223,12 @@ void MainWindow::createActions()
     m_showLive->setChecked(true);
     connect(m_showPlayback, &QAction::toggled, this, &MainWindow::setPlayback);
     m_showRecordings = new QAction(tr("Aufzeichnungen ansehen"), this);
-    connect(m_showRecordings, &QAction::triggered, this, [this] { m_showPlayback->setChecked(true); });
+    connect(m_showRecordings, &QAction::triggered, this, [this] {
+        const auto camera = m_grid->selectedCamera();
+        m_showPlayback->setChecked(true);
+        if (camera)
+            m_playback->showCamera(*camera);
+    });
 
     m_layouts = new QActionGroup(this);
     const std::pair<GridLayout, QString> layouts[] = {
@@ -223,7 +244,16 @@ void MainWindow::createActions()
         action->setCheckable(true);
         action->setData(int(layout));
         m_layouts->addAction(action);
-        connect(action, &QAction::triggered, this, [this, layout] { m_grid->setLayout(layout); });
+        connect(action, &QAction::triggered, this, [this, layout] {
+            if (!isPlayback())
+                return m_grid->setLayout(layout);
+            QList<Camera> suggestions;
+            for (const auto &camera : m_grid->content().cameras) {
+                if (camera)
+                    suggestions.append(*camera);
+            }
+            m_playback->setLayout(layout, suggestions);
+        });
     }
 
     m_previous = add(tr("Vorherige Kamera"), tr("Vorherige Kamera im gewählten Feld (Bild auf)"),
@@ -514,9 +544,11 @@ void MainWindow::editSettings()
 
 void MainWindow::applySettings(const Settings &settings)
 {
-    if (settings.design != m_settings.design)
-        Theme::apply(settings.design);
+    if (settings.design != m_settings.design || settings.accent != m_settings.accent)
+        Theme::apply(settings.design, settings.accent);
     m_settings.design = settings.design;
+    m_settings.accent = settings.accent;
+    m_settings.language = settings.language;
     m_settings.startFullScreen = settings.startFullScreen;
     setCycleInterval(settings.cycleInterval);
     m_cycle->setChecked(settings.cycleScenes);
@@ -582,6 +614,18 @@ void MainWindow::showTileMenu(const QPoint &globalPosition)
 // Double click: the camera fills the screen, and the next double click brings back the grid.
 void MainWindow::toggleEnlarged()
 {
+    if (isPlayback()) {
+        if (m_playback->isEnlarged()) {
+            leaveFullScreen();
+        } else if (m_playback->layoutKind() == GridLayout::Single) {
+            m_fullScreen->toggle();
+        } else if (m_playback->camera()) {
+            m_playback->setEnlarged(true);
+            m_fullScreenByEnlarging = !m_fullScreen->isChecked();
+            m_fullScreen->setChecked(true);
+        }
+        return;
+    }
     if (m_grid->layoutKind() == GridLayout::Single) {
         m_fullScreen->toggle();
     } else if (m_grid->isEnlarged()) {
@@ -595,8 +639,9 @@ void MainWindow::toggleEnlarged()
 
 void MainWindow::leaveFullScreen()
 {
-    if (m_grid->isEnlarged()) {
+    if (m_grid->isEnlarged() || m_playback->isEnlarged()) {
         m_grid->setEnlarged(false);
+        m_playback->setEnlarged(false);
         if (m_fullScreenByEnlarging)
             m_fullScreen->setChecked(false);
     } else {
@@ -622,11 +667,12 @@ void MainWindow::setFullScreen(bool on)
     m_grid->setDark(on);
     if (on) {
         m_wasMaximized = isMaximized();
-        activeView()->parentWidget()->setFocus();
+        activeArea()->setFocus();
         showFullScreen();
     } else {
         m_fullScreenByEnlarging = false;
         m_grid->setEnlarged(false);
+        m_playback->setEnlarged(false);
         if (m_wasMaximized)
             showMaximized();
         else
@@ -636,8 +682,7 @@ void MainWindow::setFullScreen(bool on)
 
 void MainWindow::selectionChanged()
 {
-    if (!isPlayback())
-        m_devices->setCurrentCamera(m_grid->selectedCamera());
+    m_devices->setCurrentCamera(isPlayback() ? m_playback->camera() : m_grid->selectedCamera());
     m_subStream->setChecked(m_grid->usesSubStream());
     restartCountdown();
     updateState();
@@ -674,7 +719,7 @@ LiveView *MainWindow::activeView() const
 void MainWindow::setPlayback(bool on)
 {
     // Leave an enlarged tile first, its picture is about to disappear.
-    if (on && m_grid->isEnlarged())
+    if (m_grid->isEnlarged() || m_playback->isEnlarged())
         leaveFullScreen();
     const auto camera = m_grid->selectedCamera();
     m_grid->setVisible(!on);
@@ -682,24 +727,58 @@ void MainWindow::setPlayback(bool on)
     m_sceneBar->setVisible(!on && !m_fullScreen->isChecked());
     m_grid->setSuspended(on && !m_settings.keepConnected);
     m_playback->setActive(on);
-    if (on && camera)
-        m_playback->setCamera(camera);
+    // A grid the user has put together stays as it is.
+    if (on && camera && (m_playback->layoutKind() == GridLayout::Single || !m_playback->camera()))
+        m_playback->showCamera(*camera);
+    updateLayoutActions();
 
     // What only makes sense for live pictures.
-    QList<QAction *> live = m_layouts->actions();
-    live += {m_subStream, m_reconnect, m_cycle, m_previousScene, m_nextScene, m_clear};
-    for (QAction *action : std::as_const(live)) {
+    for (QAction *action : {m_subStream, m_reconnect, m_cycle, m_previousScene, m_nextScene, m_clear}) {
         action->setEnabled(!on);
         action->setVisible(!on);
     }
     m_devices->setCurrentCamera(on ? m_playback->camera() : camera);
     updateSound();
     updateState();
-    activeView()->parentWidget()->setFocus();
+    activeArea()->setFocus();
 }
 
 void MainWindow::updateSound()
 {
     m_grid->setSound(m_sound->isChecked() && !isPlayback());
     m_playback->setSound(m_sound->isChecked() && isPlayback());
+}
+
+QWidget *MainWindow::activeArea() const
+{
+    if (isPlayback())
+        return m_playback;
+    return m_grid;
+}
+
+// Recorders can hardly play more than nine recordings at once, so there are fewer grids.
+void MainWindow::updateLayoutActions()
+{
+    const GridLayout current = isPlayback() ? m_playback->layoutKind() : m_grid->layoutKind();
+    for (QAction *action : m_layouts->actions()) {
+        const auto layout = GridLayout(action->data().toInt());
+        const bool offered = !isPlayback() || layout == GridLayout::Single
+            || layout == GridLayout::Four || layout == GridLayout::Nine;
+        action->setEnabled(offered);
+        action->setVisible(offered);
+        action->setChecked(layout == current);
+    }
+}
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    if (m_exports->isBusy()
+        && QMessageBox::question(this, tr("Export läuft"),
+                                 tr("Eine Aufzeichnung wird noch gespeichert. Trotzdem beenden?\n"
+                                    "Die unfertige Datei wird dann gelöscht."))
+            != QMessageBox::Yes) {
+        event->ignore();
+        return;
+    }
+    QMainWindow::closeEvent(event);
 }

@@ -1,20 +1,41 @@
 #include "ui/SettingsDialog.h"
 
 #include <QCheckBox>
+#include <QColorDialog>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QFileInfo>
+#include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QPainter>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QVBoxLayout>
+
+namespace {
+
+QIcon swatch(const QColor &color)
+{
+    QPixmap pixmap(32, 32);
+    pixmap.fill(Qt::transparent);
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(color);
+    painter.drawEllipse(2, 2, 28, 28);
+    return QIcon(pixmap);
+}
+
+} // namespace
 
 SettingsDialog::SettingsDialog(const Settings &settings, QWidget *parent)
     : QDialog(parent)
     , m_settings(settings)
     , m_design(new QComboBox(this))
+    , m_accent(new QComboBox(this))
+    , m_language(new QComboBox(this))
     , m_fullScreen(new QCheckBox(tr("Im &Vollbild starten"), this))
     , m_devices(new QCheckBox(tr("&Geräteliste anzeigen"), this))
     , m_cycle(new QCheckBox(tr("Szenen &automatisch wechseln, alle"), this))
@@ -30,6 +51,24 @@ SettingsDialog::SettingsDialog(const Settings &settings, QWidget *parent)
     m_design->setCurrentIndex(m_design->findData(int(settings.design)));
     auto *designLabel = new QLabel(tr("&Design"), this);
     designLabel->setBuddy(m_design);
+    m_accent->setObjectName(QStringLiteral("accent"));
+    for (const auto &[name, color] : std::initializer_list<std::pair<QString, QString>>{
+             {tr("Rot"), Settings::defaultAccent()}, {tr("Orange"), "#e8710a"},
+             {tr("Gelb"), "#f2b705"}, {tr("Grün"), "#1f9d55"}, {tr("Türkis"), "#0f9b9b"},
+             {tr("Blau"), "#2f6fde"}, {tr("Violett"), "#7c4ddb"}, {tr("Rosa"), "#d6409f"}})
+        m_accent->addItem(swatch(color), name, color);
+    m_accent->addItem(tr("Andere Farbe …"));
+    selectAccent(settings.accent);
+    connect(m_accent, &QComboBox::activated, this, &SettingsDialog::chooseAccent);
+    auto *accentLabel = new QLabel(tr("A&kzentfarbe"), this);
+    accentLabel->setBuddy(m_accent);
+    m_language->setObjectName(QStringLiteral("language"));
+    m_language->addItem(tr("Wie Windows"), int(Settings::Language::System));
+    m_language->addItem(QStringLiteral("Deutsch"), int(Settings::Language::German));
+    m_language->addItem(QStringLiteral("English"), int(Settings::Language::English));
+    m_language->setCurrentIndex(m_language->findData(int(settings.language)));
+    auto *languageLabel = new QLabel(tr("&Sprache"), this);
+    languageLabel->setBuddy(m_language);
     m_fullScreen->setObjectName(QStringLiteral("startFullScreen"));
     m_fullScreen->setChecked(settings.startFullScreen);
     m_devices->setChecked(settings.showDevices);
@@ -61,9 +100,18 @@ SettingsDialog::SettingsDialog(const Settings &settings, QWidget *parent)
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
-    auto *design = new QHBoxLayout;
-    design->addWidget(designLabel);
-    design->addWidget(m_design, 1);
+    auto *design = new QFormLayout;
+    design->setHorizontalSpacing(16);
+    design->addRow(designLabel, m_design);
+    design->addRow(accentLabel, m_accent);
+    design->addRow(languageLabel, m_language);
+    auto *restart = hint(tr("Die neue Sprache gilt ab dem nächsten Programmstart."));
+    restart->setIndent(0);
+    restart->hide();
+    design->addRow(QString(), restart);
+    connect(m_language, &QComboBox::currentIndexChanged, restart, [this, restart] {
+        restart->setVisible(m_language->currentData().toInt() != int(m_settings.language));
+    });
     auto *cycle = new QHBoxLayout;
     cycle->addWidget(m_cycle);
     cycle->addWidget(m_interval);
@@ -89,10 +137,37 @@ Settings SettingsDialog::settings() const
 {
     Settings result = m_settings;
     result.design = Settings::Design(m_design->currentData().toInt());
+    result.language = Settings::Language(m_language->currentData().toInt());
+    result.accent = m_accent->currentData().toString();
     result.startFullScreen = m_fullScreen->isChecked();
     result.showDevices = m_devices->isChecked();
     result.cycleScenes = m_cycle->isChecked();
     result.cycleInterval = m_interval->value();
     result.keepConnected = m_keepConnected->isChecked();
     return result;
+}
+
+// Colours that are not in the list get an entry of their own before the last one.
+void SettingsDialog::selectAccent(const QString &color)
+{
+    int index = m_accent->findData(color);
+    if (index < 0) {
+        index = m_accent->count() - 1;
+        m_accent->insertItem(index, swatch(color), color, color);
+    }
+    m_accent->setCurrentIndex(index);
+    m_lastAccent = index;
+}
+
+void SettingsDialog::chooseAccent(int index)
+{
+    if (index != m_accent->count() - 1) {
+        m_lastAccent = index;
+        return;
+    }
+    m_accent->setCurrentIndex(m_lastAccent);
+    const QColor color = QColorDialog::getColor(m_accent->currentData().toString(), this,
+                                                tr("Akzentfarbe wählen"));
+    if (color.isValid())
+        selectAccent(color.name());
 }

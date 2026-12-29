@@ -28,9 +28,10 @@ struct Scene
 // All scenes of the user. There is always at least one, and current is always valid.
 struct SceneList
 {
-    QList<Scene> scenes = {{QStringLiteral("Szene 1")}};
+    QList<Scene> scenes = {{defaultName(1)}};
     int current = 0;
 
+    static QString defaultName(int number); // "Szene 1"
     // "Szene 3", or the next number that is not taken.
     QString freeName() const;
 };

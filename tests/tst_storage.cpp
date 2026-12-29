@@ -198,18 +198,23 @@ private slots:
         QVERIFY(!settings.startFullScreen && settings.showDevices && !settings.cycleScenes);
         QVERIFY(settings.keepConnected);
         QCOMPARE(settings.design, Settings::Design::System);
+        QCOMPARE(settings.accent, Settings::defaultAccent());
         settings = {.design = Settings::Design::Dark, .startFullScreen = true, .showDevices = false,
                     .cycleScenes = true, .cycleInterval = 45};
         settings.keepConnected = false;
+        settings.accent = "#2f6fde";
         QVERIFY(settings.save(file));
         const Settings loaded = Settings::load(file);
         QVERIFY(loaded.startFullScreen && !loaded.showDevices && loaded.cycleScenes);
         QCOMPARE(loaded.design, Settings::Design::Dark);
         QVERIFY(!loaded.keepConnected);
+        QCOMPARE(loaded.accent, "#2f6fde");
         QCOMPARE(loaded.cycleInterval, 45);
         settings.cycleInterval = 0; // edited by hand
+        settings.accent = "blau; }";
         QVERIFY(settings.save(file));
         QCOMPARE(Settings::load(file).cycleInterval, Settings::minimumInterval);
+        QCOMPARE(Settings::load(file).accent, Settings::defaultAccent());
     }
 
     void tilesCoverTheArea()

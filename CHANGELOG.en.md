@@ -1,0 +1,70 @@
+# Changelog
+
+[🇩🇪 Deutsch](CHANGELOG.md) · 🇬🇧 English
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version numbers follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.7.0] – 2026-12-29
+
+### Added
+
+- Fast export: the period is downloaded from the recorder. If the recorder does not offer that, it is
+  recorded at normal speed as before.
+- Accent colour can be chosen
+- Interface and README in English, language can be chosen in the settings
+- `release.cmd` creates a complete release with license texts and the source code of the libraries
+
+### Fixed
+
+- The CPU display occasionally showed nonsensical values
+
+## [0.6.0] – 2026-12-29
+
+### Added
+
+- Playback of up to nine cameras side by side on a common clock
+- Export of a period as MP4, named after the camera and the period in ISO 8601
+
+## [0.5.0] – 2026-12-29
+
+### Added
+
+- Playback of the recordings of one camera with a timeline
+
+## [0.4.0] – 2026-12-29
+
+### Added
+
+- Display of CPU, GPU, RAM and the number of streams
+
+## [0.3.0] – 2026-12-29
+
+### Added
+
+- Scenes change without delay, because the cameras stay connected
+- LQ or HQ shown next to the camera name
+- Program icon
+
+### Changed
+
+- Devices are no longer searched for automatically at the start
+
+## [0.2.0] – 2026-12-29
+
+### Added
+
+- Scenes that can change automatically
+- Dark design
+- Settings, including starting in full screen
+
+## [0.1.0] – 2026-12-29
+
+### Added
+
+- Live view in a freely arranged grid with up to 16 cameras
+- Search for devices via SADP and ONVIF
+- Devices and logins are saved, passwords encrypted
+- Control by mouse and keyboard

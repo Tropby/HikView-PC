@@ -141,7 +141,6 @@ private:
     void releaseWaiting(const Device &device);
     void updateSound();
     void updateIdleColor(Tile &tile);
-    int captionHeight() const;
 
     AccessLookup m_lookup;
     std::vector<std::unique_ptr<Stream>> m_streams;

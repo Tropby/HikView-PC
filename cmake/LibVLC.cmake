@@ -34,6 +34,7 @@ set(LIBVLC_PLUGINS
     codec/libavcodec
     codec/libdxva2
     codec/libg711
+    codec/liblpcm
     codec/librawvideo
     packetizer/libpacketizer_copy
     packetizer/libpacketizer_h264
@@ -41,6 +42,12 @@ set(LIBVLC_PLUGINS
     packetizer/libpacketizer_mpeg4audio
     packetizer/libpacketizer_mpeg4video
     packetizer/libpacketizer_mpegaudio
+    # Saving recordings as a file
+    access/libfilesystem
+    access_output/libaccess_output_file
+    mux/libmux_mp4
+    stream_out/libstream_out_standard
+    stream_out/libstream_out_transcode
     # Video output
     d3d9/libdirect3d9_filters
     video_chroma/libchain

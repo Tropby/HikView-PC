@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(HikViewPC VERSION 0.5.0 LANGUAGES CXX RC)
+project(HikViewPC VERSION 0.7.0 LANGUAGES CXX RC)
 
 if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "HikView-PC unterstützt nur Windows x64.")
@@ -12,7 +12,7 @@ set(CMAKE_AUTOMOC ON)
 # App, tests and libVLC share one directory, so everything starts without PATH tricks.
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets Network Test)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets Network Test LinguistTools)
 include(cmake/LibVLC.cmake)
 
 add_library(hikview_core STATIC
@@ -49,6 +49,10 @@ add_library(hikview_isapi STATIC
     src/isapi/IsapiMessages.h
     src/isapi/IsapiRequest.cpp
     src/isapi/IsapiRequest.h
+    src/isapi/ProgramStreamFilter.cpp
+    src/isapi/ProgramStreamFilter.h
+    src/isapi/RecordingDownload.cpp
+    src/isapi/RecordingDownload.h
     src/isapi/RecordingSearch.cpp
     src/isapi/RecordingSearch.h
 )
@@ -71,6 +75,8 @@ target_link_libraries(hikview_storage PUBLIC hikview_core PRIVATE crypt32)
 add_library(hikview_player STATIC
     src/player/VlcPlayer.cpp
     src/player/VlcPlayer.h
+    src/player/VlcRecorder.cpp
+    src/player/VlcRecorder.h
     src/player/VlcSession.cpp
     src/player/VlcSession.h
 )
@@ -89,8 +95,14 @@ target_link_libraries(hikview_system PUBLIC Qt6::Core PRIVATE pdh psapi)
 add_library(hikview_ui STATIC
     src/ui/DevicePanel.cpp
     src/ui/DevicePanel.h
+    src/ui/Exporter.cpp
+    src/ui/Exporter.h
+    src/ui/ExportList.cpp
+    src/ui/ExportList.h
     src/ui/GridView.cpp
     src/ui/GridView.h
+    src/ui/Language.cpp
+    src/ui/Language.h
     src/ui/LiveView.cpp
     src/ui/LiveView.h
     src/ui/LoadPanel.cpp
@@ -99,16 +111,22 @@ add_library(hikview_ui STATIC
     src/ui/LoginDialog.h
     src/ui/MainWindow.cpp
     src/ui/MainWindow.h
+    src/ui/PlaybackGrid.cpp
+    src/ui/PlaybackGrid.h
+    src/ui/PlaybackGroup.cpp
+    src/ui/PlaybackGroup.h
     src/ui/PlaybackView.cpp
     src/ui/PlaybackView.h
-    src/ui/RecordingPlayer.cpp
-    src/ui/RecordingPlayer.h
+    src/ui/RecordingTrack.cpp
+    src/ui/RecordingTrack.h
     src/ui/SceneBar.cpp
     src/ui/SceneBar.h
     src/ui/SettingsDialog.cpp
     src/ui/SettingsDialog.h
     src/ui/Theme.cpp
     src/ui/Theme.h
+    src/ui/TileFrame.cpp
+    src/ui/TileFrame.h
     src/ui/Timeline.cpp
     src/ui/Timeline.h
 )
@@ -126,16 +144,32 @@ foreach(target hikview_core hikview_discovery hikview_isapi hikview_player hikvi
         $<$<COMPILE_LANG_AND_ID:CXX,GNU>:-Wextra>)
 endforeach()
 target_compile_definitions(HikViewPC PRIVATE APP_VERSION="${PROJECT_VERSION}")
-add_dependencies(HikViewPC libvlc_runtime)
+add_dependencies(HikViewPC libvlc_runtime translations)
 
 # Copies the Qt DLLs next to the program so it can be started from Explorer.
 get_target_property(qmake_path Qt6::qmake IMPORTED_LOCATION)
 cmake_path(GET qmake_path PARENT_PATH qt_bin_dir)
 add_custom_command(TARGET HikViewPC POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E env --modify "PATH=path_list_prepend:${qt_bin_dir}"
-            "${qt_bin_dir}/windeployqt.exe" --verbose 0 --no-translations
+            "${qt_bin_dir}/windeployqt.exe" --verbose 0 --translations de
             --no-opengl-sw --no-system-d3d-compiler --compiler-runtime
             "$<TARGET_FILE:HikViewPC>"
+    VERBATIM
+)
+
+# The languages besides German. "cmake --build --preset debug --target update_translations" brings
+# the file up to date with the source code; Qt Linguist edits it.
+set(translation "${CMAKE_SOURCE_DIR}/translations/hikview_en.ts")
+set(translated "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/translations/hikview_en.qm")
+add_custom_command(OUTPUT "${translated}"
+    COMMAND Qt6::lrelease -silent "${translation}" -qm "${translated}"
+    DEPENDS "${translation}"
+    VERBATIM
+)
+add_custom_target(translations ALL DEPENDS "${translated}")
+add_custom_target(update_translations
+    COMMAND Qt6::lupdate "${CMAKE_SOURCE_DIR}/src" -no-obsolete -locations none
+            -source-language de -target-language en -ts "${translation}"
     VERBATIM
 )
 

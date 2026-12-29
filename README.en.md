@@ -1,0 +1,280 @@
+<div align="center">
+
+<img src="resources/HikView-PC.svg" width="96" alt="Program icon">
+
+# HikView-PC
+
+**A pure viewer for Hikvision cameras and recorders on Windows**
+
+![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4)
+![C++20](https://img.shields.io/badge/C%2B%2B-20-00599c)
+![Qt 6](https://img.shields.io/badge/Qt-6-41cd52)
+![libVLC 3](https://img.shields.io/badge/libVLC-3-ff8800)
+[![License: MIT](https://img.shields.io/badge/License-MIT-d3202b)](LICENSE)
+
+[🇩🇪 Deutsch](README.md) · 🇬🇧 English
+
+</div>
+
+![Live view with nine cameras in the light design](docs/live-en.png)
+
+> [!IMPORTANT]
+> HikView-PC does **not** change any settings on cameras or recorders. It only watches.
+
+> [!NOTE]
+> 🤖 This software was created with AI (Claude by Anthropic).
+
+## ✨ Features
+
+- 🔍 **Find devices** on the network via SADP and ONVIF, or add them by IP address
+- 🎥 **Live view** with up to 16 cameras, arranged by drag and drop
+- 🎬 **Scenes** saved as tabs and shown one after the other automatically
+- ⏪ **Playback** from the recorder, up to nine cameras on a common clock
+- 💾 **Export** of a period as MP4, with no loss of picture quality
+- 🎨 **Light or dark** with an accent colour of your choice
+- 🌍 **English and German**
+- ⌨️ **Mouse and keyboard**: everything important works with both
+- 📊 **Load** of CPU, GPU and RAM always in view
+
+There is no PTZ control.
+
+## 📸 Pictures
+
+![Playback of four cameras with timeline and export in the dark design](docs/playback-en.png)
+
+<div align="center">
+
+<img src="docs/settings-en.png" width="420" alt="Settings with design, accent colour and language">
+
+</div>
+
+The camera pictures are drawn examples.
+
+## 🚀 Getting started
+
+1. Click **Search**. Devices that were found appear under “Found on the network”.
+2. Double-click the device and log in. It then appears under “My devices”.
+3. Drag cameras from the list into the grid. Done.
+
+Everything is there again at the next start. Cameras whose password is saved start by themselves.
+
+> [!TIP]
+> A separate account on the device that may only use live view and playback is recommended.
+
+> [!WARNING]
+> Stream encryption must be turned off on the device, otherwise the picture stays black.
+
+## 📖 Usage
+
+<details>
+<summary><b>🔍 Adding devices</b></summary>
+
+The program never searches by itself. If a device got a new IP address, clicking “Search” once is
+enough. If nothing is found, the Windows firewall is usually blocking the replies. With “Add” a device
+can also be entered by IP address and ports.
+
+If the account may not read the channel list of a recorder, only channel 1 appears. The number of
+channels can then be set by right-clicking the device.
+
+</details>
+
+<details>
+<summary><b>🎥 Placing cameras in the tiles</b></summary>
+
+- Drag a camera from the list onto a tile. Dragging one tile onto another swaps them.
+- Right-click a tile, “Choose camera”.
+- Click a tile, then double-click the camera in the list.
+- Right-click a device, “Put all channels into the grid”.
+
+Small tiles show the substream, large ones the main stream. Next to the camera name you see which one
+is running: **LQ** (substream) or **HQ** (main stream). Only the selected tile can be heard.
+
+</details>
+
+<details>
+<summary><b>🎬 Scenes</b></summary>
+
+A scene is a grid with its cameras. The tabs above the grid switch between scenes, “+” creates a new
+one. Double-click renames, dragging changes the order, right-click offers duplicating and deleting.
+
+With “Cycle every” ticked, all scenes are shown one after the other, each for the number of seconds
+set beside it (5 to 3600), in full screen as well. Cycling waits while a single camera is enlarged or
+a menu or dialog is open.
+
+The cameras of the other scenes stay connected in the background, so that switching takes no time.
+This applies to up to 32 streams in total and costs network traffic, computing power and about 55 MB
+of memory per stream. It can be turned off in the settings.
+
+</details>
+
+<details>
+<summary><b>⏪ Playback</b></summary>
+
+“Playback” in the bar at the top shows the recordings of the selected camera, “Live” leads back.
+Double-click another camera in the list to change to it. The time stays the same when you change the
+camera or the day.
+
+The timeline shows one day: blue is continuous recording, orange was triggered by motion or an alarm.
+A click jumps to that point, the mouse wheel zooms, dragging moves the visible part. Gaps are skipped.
+All times are those of the recorder's own clock.
+
+With 2×2 and 3×3 several cameras play side by side on a common clock. New tiles are filled with the
+cameras of the live view; they are placed and swapped in the same way. The timeline shows the
+recordings of the selected tile in full colour and those of the others in pale. The pictures can be
+about one second apart.
+
+The account needs the playback permission on the device. Fast playback only works if the recorder
+supports it over RTSP; otherwise the program returns to normal speed. If “Keep the cameras of all
+scenes connected” is off, the live pictures are disconnected meanwhile.
+
+</details>
+
+<details>
+<summary><b>💾 Export</b></summary>
+
+“Export” shows a period. Start and end can be typed in, dragged on the timeline or set to the current
+position with <kbd>I</kbd> and <kbd>O</kbd>. The camera of the selected tile is saved as MP4; the
+picture is unchanged, the sound is converted.
+
+The file name consists of the camera name, the date and the period in ISO 8601, with hyphens in place
+of the colons that Windows forbids: `Driveway 2026-12-29T17-54-35--17-55-35.mp4`. If there is a gap in
+the period, each part gets a file of its own.
+
+The program downloads the period as fast as the network and the recorder allow. If the recorder does
+not offer that, it is recorded at normal speed, and the export takes as long as the period. The bottom
+left shows which way is in use. Several exports are done one after the other. During the download about
+twice the disk space is needed temporarily.
+
+</details>
+
+<details>
+<summary><b>⚙️ Settings</b></summary>
+
+- Design: same as Windows, light or dark
+- Accent colour: eight to choose from, or your own
+- Language: same as Windows, German or English (applies from the next start)
+- Start in full screen
+- Show device list
+- Cycle through scenes
+- Keep the cameras of all scenes connected
+
+</details>
+
+<details>
+<summary><b>📊 Load</b></summary>
+
+The bottom left shows what the program is using: CPU, GPU, RAM and the number of streams with a
+picture. “16 + 3” means 16 visible and 3 in the background. The values of the whole PC appear when you
+point at them. As in the Task Manager, CPU and GPU relate to the whole processor.
+
+</details>
+
+## ⌨️ Controls
+
+| Action | Mouse | Keyboard |
+| --- | --- | --- |
+| Search for devices | Button | <kbd>Ctrl</kbd>+<kbd>F</kbd> |
+| Add device | Button | <kbd>Ctrl</kbd>+<kbd>N</kbd> |
+| Show or hide the device list | Button | <kbd>G</kbd> |
+| Open device or camera | Double-click in the list | Arrow keys, <kbd>Enter</kbd> |
+| Remove device, different login | Right-click the device | <kbd>Menu</kbd> |
+| Settings | Button | <kbd>Ctrl</kbd>+<kbd>,</kbd> |
+| Full screen | Button | <kbd>F</kbd> or <kbd>F11</kbd>, back with <kbd>Esc</kbd> |
+| Live and playback | Buttons | <kbd>L</kbd> and <kbd>W</kbd> |
+
+### 🎥 Live view
+
+| Action | Mouse | Keyboard |
+| --- | --- | --- |
+| Grid 1×1, 2×2, 3×3, 4×4, 1+7 | Buttons | <kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>5</kbd> |
+| Change scene | Tabs | <kbd>Ctrl</kbd>+<kbd>PgUp</kbd>/<kbd>PgDn</kbd> or <kbd>Ctrl</kbd>+<kbd>Tab</kbd> |
+| Cycle through scenes | Check box | <kbd>A</kbd> |
+| Select tile | Click | Arrow keys |
+| Enlarge tile and back | Double-click | <kbd>Enter</kbd>, <kbd>Esc</kbd> |
+| Clear tile | Right-click | <kbd>Del</kbd> |
+| Previous or next camera in the tile | Buttons | <kbd>PgUp</kbd>, <kbd>PgDn</kbd> |
+| Channel of a recorder | Double-click in the list | Digits, also two of them |
+| Substream on/off | Button | <kbd>S</kbd> |
+| Sound on/off | Button | <kbd>M</kbd> |
+| Reconnect | Right-click the tile | <kbd>F5</kbd> |
+
+### ⏪ Playback
+
+| Action | Mouse | Keyboard |
+| --- | --- | --- |
+| Play and pause | Button | <kbd>Space</kbd> |
+| Forward and back 10 seconds | Buttons | <kbd>←</kbd> <kbd>→</kbd>, one minute with <kbd>Shift</kbd> |
+| Speed | Selection | <kbd>+</kbd> and <kbd>−</kbd> |
+| Change day | Buttons, calendar | <kbd>Ctrl</kbd>+<kbd>←</kbd>/<kbd>→</kbd> |
+| Select tile | Click | <kbd>Tab</kbd> |
+| Export, start, end | Button | <kbd>E</kbd>, <kbd>I</kbd>, <kbd>O</kbd> |
+
+## 🔐 Stored data
+
+Everything is in `%LOCALAPPDATA%\HikView-PC`:
+
+| File | Content |
+| --- | --- |
+| `devices.json` | Devices |
+| `grid.json` | Scenes |
+| `settings.ini` | Settings |
+
+The password is only saved if “Save password” is ticked. It is encrypted with Windows DPAPI and can
+only be read with the same Windows account on the same PC.
+
+## 🛠️ Building
+
+You need Qt 6.10 (MinGW 64-bit) with MinGW 13.1 and Ninja in `C:\Qt`, and CMake 3.25 or later. Other
+paths can be set in a `CMakeUserPresets.json` of your own. libVLC is downloaded automatically when you
+configure for the first time (about 100 MB).
+
+```powershell
+cmake --preset release
+cmake --build --preset release
+ctest --preset release
+```
+
+The program is then at `build\release\bin\HikViewPC.exe`.
+
+<details>
+<summary><b>📦 Creating a release</b></summary>
+
+1. Set the version in `CMakeLists.txt` and add a section for it to both changelogs.
+2. Double-click `release.cmd`. It builds, tests and packs everything into `build\dist\<version>`.
+3. Create a release on GitHub and attach the two ZIPs and `SHA256SUMS.txt` from that folder.
+   The text for the description is in `RELEASE_NOTES.md`.
+
+Nothing is uploaded by itself.
+
+</details>
+
+<details>
+<summary><b>🌍 Translating</b></summary>
+
+The texts in the source code are German, the English ones are in `translations/hikview_en.ts`. After
+changes to the source code this command brings the file up to date; then edit it with Qt Linguist:
+
+```powershell
+cmake --build --preset debug --target update_translations
+```
+
+</details>
+
+<details>
+<summary><b>🐞 Troubleshooting</b></summary>
+
+To print raw data: `QT_LOGGING_RULES=hikview.*.debug=true`. It contains addresses and serial numbers,
+but no passwords.
+
+</details>
+
+## 📝 Changes
+
+The [changelog](CHANGELOG.en.md) lists what is new in each version.
+
+## 📄 License
+
+[MIT](LICENSE). For Qt, libVLC and other libraries see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+This project is not affiliated with Hikvision.

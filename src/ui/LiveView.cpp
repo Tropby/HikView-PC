@@ -109,12 +109,17 @@ void LiveView::hideBanner()
     m_banner->hide();
 }
 
-void LiveView::holdPicture()
+void LiveView::holdPictures(const QList<LiveView *> &views)
 {
-    if (m_player->state() != VlcPlayer::State::Playing || !isVisible())
+    QList<LiveView *> playing;
+    for (LiveView *view : views) {
+        if (view->m_player->state() == VlcPlayer::State::Playing && view->isVisible())
+            playing.append(view);
+    }
+    if (playing.isEmpty())
         return;
     // The picture is only in the graphics memory. Windows can copy it from the whole window.
-    QWidget *top = window();
+    QWidget *top = playing.first()->window();
     const auto handle = reinterpret_cast<HWND>(top->winId());
     RECT area;
     if (!GetClientRect(handle, &area) || area.right <= 0 || area.bottom <= 0)
@@ -128,14 +133,16 @@ void LiveView::holdPicture()
     const bool copied = PrintWindow(handle, memory, clientArea | withGraphicsMemory);
     SelectObject(memory, previous);
     if (copied) {
-        const double ratio = devicePixelRatio();
-        const QRect part(mapTo(top, QPoint()) * ratio, size() * ratio);
-        m_picture = QImage::fromHBITMAP(bitmap).copy(part);
+        const double ratio = top->devicePixelRatio();
+        const QImage whole = QImage::fromHBITMAP(bitmap);
+        for (LiveView *view : std::as_const(playing)) {
+            view->m_picture = whole.copy(QRect(view->mapTo(top, QPoint()) * ratio, view->size() * ratio));
+            view->update();
+        }
     }
     DeleteObject(bitmap);
     DeleteDC(memory);
     ReleaseDC(nullptr, screen);
-    update();
 }
 
 void LiveView::dropPicture()

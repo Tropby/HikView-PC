@@ -19,9 +19,13 @@ struct Colors
     QColor strongBorder;
     QColor text;
     QColor mutedText;
-    QColor selected;
-    QColor selectedText;
     QColor emptyTile;
+    // Follow from the colour chosen by the user:
+    QColor accent;
+    QColor onAccent;     // text on it
+    QColor accentHover;
+    QColor selected;     // a touch of it
+    QColor selectedText;
     QColor notice;
     QColor noticeBorder;
     QColor problem;
@@ -29,7 +33,6 @@ struct Colors
 const Colors &colors();
 
 // These are the same in both designs.
-inline constexpr QRgb accent = 0xffd3202b;
 inline constexpr QRgb tile = 0xff171c25;
 inline constexpr QRgb badge = 0xff323b4a;
 inline constexpr QRgb good = 0xff22b45c;
@@ -60,6 +63,6 @@ inline QIcon icon(Glyph glyph) { return icon(glyph, glyph); }
 QIcon whiteIcon(Glyph glyph);
 
 // Can be called again at any time to change the design.
-void apply(Settings::Design design);
+void apply(Settings::Design design, const QColor &accent = Settings::defaultAccent());
 
 } // namespace Theme

@@ -8,21 +8,57 @@
 #include <QStyleHints>
 #include <QStyleOption>
 
+#include <algorithm>
+#include <cmath>
+
 namespace {
 
-const Theme::Colors light{
+Theme::Colors light{
     .window = "#f3f5f8", .surface = "#ffffff", .hover = "#f3f5f8", .pressed = "#e9edf2",
     .border = "#d6dbe4", .strongBorder = "#aab3c2", .text = "#1c222c", .mutedText = "#667085",
-    .selected = "#fdeced", .selectedText = "#a5121c", .emptyTile = "#e9edf2",
-    .notice = "#fff6e5", .noticeBorder = "#f0c36d", .problem = "#b3121d",
+    .emptyTile = "#e9edf2", .accent = {}, .onAccent = {}, .accentHover = {}, .selected = {},
+    .selectedText = {}, .notice = "#fff6e5", .noticeBorder = "#f0c36d", .problem = "#b3121d",
 };
-const Theme::Colors dark{
+Theme::Colors dark{
     .window = "#0f1319", .surface = "#1a202a", .hover = "#242c38", .pressed = "#2c3543",
     .border = "#303a49", .strongBorder = "#4b586c", .text = "#e8ecf2", .mutedText = "#98a3b5",
-    .selected = "#43181d", .selectedText = "#ffb3b8", .emptyTile = "#1a202a",
-    .notice = "#3a2e14", .noticeBorder = "#8a6a24", .problem = "#ff8f95",
+    .emptyTile = "#1a202a", .accent = {}, .onAccent = {}, .accentHover = {}, .selected = {},
+    .selectedText = {}, .notice = "#3a2e14", .noticeBorder = "#8a6a24", .problem = "#ff8f95",
 };
 const Theme::Colors *current = &light;
+
+QColor mixed(const QColor &a, const QColor &b, double share)
+{
+    const auto part = [&](int x, int y) { return qRound(x + (y - x) * share); };
+    return QColor(part(a.red(), b.red()), part(a.green(), b.green()), part(a.blue(), b.blue()));
+}
+
+// How well two colours can be told apart, from 1 to 21 (WCAG 2).
+double contrast(const QColor &a, const QColor &b)
+{
+    const auto luminance = [](const QColor &color) {
+        const auto linear = [](double v) {
+            return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF())
+            + 0.0722 * linear(color.blueF());
+    };
+    const auto [low, high] = std::minmax({luminance(a), luminance(b)});
+    return (high + 0.05) / (low + 0.05);
+}
+
+// Any colour can be chosen, so what is written on it or in it has to adapt.
+void setAccent(Theme::Colors &colors, const QColor &accent, const QColor &strongest)
+{
+    const QColor ink(0x1c, 0x22, 0x2c);
+    colors.accent = accent;
+    colors.onAccent = contrast(accent, Qt::white) >= 3 ? QColor(Qt::white) : ink;
+    colors.accentHover = mixed(accent, colors.onAccent == ink ? Qt::white : Qt::black, 0.14);
+    colors.selected = mixed(colors.surface, accent, strongest == Qt::white ? 0.25 : 0.09);
+    colors.selectedText = accent;
+    for (int i = 0; i < 20 && contrast(colors.selectedText, colors.selected) < 6; ++i)
+        colors.selectedText = mixed(colors.selectedText, strongest, 0.12);
+}
 
 class GlyphEngine : public QIconEngine
 {
@@ -78,7 +114,7 @@ public:
             return;
         }
         const bool on = option->state & State_On;
-        const QColor accent = QColor::fromRgba(Theme::accent);
+        const QColor accent = current->accent;
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing);
         painter->setPen(on || (option->state & State_HasFocus) ? accent : current->strongBorder);
@@ -86,7 +122,7 @@ public:
         const QRectF box = QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5);
         painter->drawRoundedRect(box, 3, 3);
         if (on) {
-            painter->setPen(QPen(Qt::white, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            painter->setPen(QPen(current->onAccent, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
             const auto at = [&](double x, double y) {
                 return QPointF(box.left() + x * box.width(), box.top() + y * box.height());
             };
@@ -115,9 +151,9 @@ QPushButton:focus { border-color: @accent; }
 QToolBar QToolButton:checked { background: @selected; color: @selectedText;
                                border-color: @accent; }
 QPushButton:disabled, QToolBar QToolButton:disabled { color: @strongBorder; }
-QPushButton:default, QPushButton#primary { background: @accent; color: white;
-                                          border-color: #b01620; }
-QPushButton:default:hover, QPushButton#primary:hover { background: #b91a24; }
+QPushButton:default, QPushButton#primary { background: @accent; color: @onAccent;
+                                          border-color: @accentHover; }
+QPushButton:default:hover, QPushButton#primary:hover { background: @accentHover; }
 QPushButton:default:disabled { background: @pressed; color: @mutedText; border-color: @border; }
 
 QTabBar { background: transparent; }
@@ -157,7 +193,8 @@ QString styleSheet(const Theme::Colors &c)
         {"@noticeBorder", c.noticeBorder}, {"@mutedText", c.mutedText},
         {"@selected", c.selected},         {"@surface", c.surface},
         {"@problem", c.problem},           {"@pressed", c.pressed},
-        {"@accent", QColor::fromRgba(Theme::accent)},
+        {"@accentHover", c.accentHover},   {"@accent", c.accent},
+        {"@onAccent", c.onAccent},
         {"@window", c.window},             {"@border", c.border},
         {"@notice", c.notice},             {"@hover", c.hover},
         {"@text", c.text},
@@ -170,7 +207,6 @@ QString styleSheet(const Theme::Colors &c)
 
 QPalette palette(const Theme::Colors &c)
 {
-    const QColor accent = QColor::fromRgba(Theme::accent);
     // Derives the shades for frames and disabled parts from these two.
     QPalette result(c.surface, c.window);
     for (const auto group : {QPalette::Active, QPalette::Inactive}) {
@@ -184,11 +220,11 @@ QPalette palette(const Theme::Colors &c)
     result.setColor(QPalette::AlternateBase, c.window);
     result.setColor(QPalette::ToolTipBase, c.surface);
     result.setColor(QPalette::PlaceholderText, c.mutedText);
-    result.setColor(QPalette::Highlight, accent);
-    result.setColor(QPalette::HighlightedText, Qt::white);
+    result.setColor(QPalette::Highlight, c.accent);
+    result.setColor(QPalette::HighlightedText, c.onAccent);
     result.setColor(QPalette::Link, c.selectedText);
 #if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
-    result.setColor(QPalette::Accent, accent);
+    result.setColor(QPalette::Accent, c.accent);
 #endif
     return result;
 }
@@ -204,16 +240,20 @@ QIcon Theme::icon(Glyph glyph, Glyph checked)
 
 QIcon Theme::whiteIcon(Glyph glyph) { return QIcon(new GlyphEngine(glyph, glyph, true)); }
 
-void Theme::apply(Settings::Design design)
+void Theme::apply(Settings::Design design, const QColor &accent)
 {
     using Design = Settings::Design;
     static Design chosen;
+    static QColor chosenAccent;
     static bool busyApplying = false;
     static bool watching = false;
     if (busyApplying)
         return;
     busyApplying = true;
     chosen = design;
+    chosenAccent = accent;
+    setAccent(light, accent, Qt::black);
+    setAccent(dark, accent, Qt::white);
 
     QStyleHints *hints = QGuiApplication::styleHints();
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
@@ -233,7 +273,7 @@ void Theme::apply(Settings::Design design)
         // Windows switches between light and dark while the program is running.
         QObject::connect(hints, &QStyleHints::colorSchemeChanged, qApp, [] {
             if (chosen == Design::System)
-                apply(chosen);
+                apply(chosen, chosenAccent);
         });
     }
     QApplication::setPalette(palette(*current));

@@ -1,0 +1,1004 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="en" sourcelanguage="de">
+<context>
+    <name>DevicePanel</name>
+    <message>
+        <source>Benutzer oder Passwort ist falsch. Verbleibende Versuche, bevor das Gerät den Zugang sperrt: %1</source>
+        <translation>Wrong user name or password. Attempts left before the device locks the account: %1</translation>
+    </message>
+    <message>
+        <source>Benutzer oder Passwort ist falsch. Nach mehreren Fehlversuchen sperrt das Gerät den Zugang.</source>
+        <translation>Wrong user name or password. After several failed attempts the device locks the account.</translation>
+    </message>
+    <message>
+        <source>Das Gerät hat den Zugang nach zu vielen Fehlversuchen gesperrt. Wieder möglich in etwa %1 Minute(n).</source>
+        <translation>The device has locked the account after too many failed attempts. It can be used again in about %1 minute(s).</translation>
+    </message>
+    <message>
+        <source>Das Gerät hat den Zugang nach zu vielen Fehlversuchen gesperrt. Bitte später erneut versuchen.</source>
+        <translation>The device has locked the account after too many failed attempts. Please try again later.</translation>
+    </message>
+    <message>
+        <source>Das Gerät antwortet nicht auf seinem Web-Port.</source>
+        <translation>The device does not respond on its web port.</translation>
+    </message>
+    <message>
+        <source>Das Gerät verlangt HTTPS. Das wird noch nicht unterstützt.</source>
+        <translation>The device requires HTTPS. This is not supported yet.</translation>
+    </message>
+    <message>
+        <source>Unter dieser Adresse antwortet kein Hikvision-Gerät.</source>
+        <translation>There is no Hikvision device at this address.</translation>
+    </message>
+    <message>
+        <source>Das Gerät meldet einen Fehler (HTTP %1).</source>
+        <translation>The device reports an error (HTTP %1).</translation>
+    </message>
+    <message>
+        <source> – offline</source>
+        <translation> – offline</translation>
+    </message>
+    <message>
+        <source> – Anmeldung …</source>
+        <translation> – logging in …</translation>
+    </message>
+    <message>
+        <source> – nicht aktiviert</source>
+        <translation> – not activated</translation>
+    </message>
+    <message>
+        <source> – Anmeldung nötig</source>
+        <translation> – login required</translation>
+    </message>
+    <message>
+        <source> – nicht gefunden</source>
+        <translation> – not found</translation>
+    </message>
+    <message>
+        <source>Hinzufügen</source>
+        <translation>Add</translation>
+    </message>
+    <message>
+        <source>Geräte und Kanäle</source>
+        <translation>Devices and channels</translation>
+    </message>
+    <message>
+        <source>Meine Geräte</source>
+        <translation>My devices</translation>
+    </message>
+    <message>
+        <source>Im Netz gefunden</source>
+        <translation>Found on the network</translation>
+    </message>
+    <message>
+        <source>Gerät über seine IP-Adresse hinzufügen (Strg+N)</source>
+        <translation>Add a device by its IP address (Ctrl+N)</translation>
+    </message>
+    <message>
+        <source>Hikvision-Geräte im Netz suchen (Strg+F)</source>
+        <translation>Search the network for Hikvision devices (Ctrl+F)</translation>
+    </message>
+    <message>
+        <source>Alle Kanäle ins Raster</source>
+        <translation>Put all channels into the grid</translation>
+    </message>
+    <message>
+        <source>Kanäle neu laden</source>
+        <translation>Reload channels</translation>
+    </message>
+    <message>
+        <source>Andere Anmeldedaten …</source>
+        <translation>Different login …</translation>
+    </message>
+    <message>
+        <source>Kanalanzahl festlegen …</source>
+        <translation>Set number of channels …</translation>
+    </message>
+    <message>
+        <source>Gerät entfernen …</source>
+        <translation>Remove device …</translation>
+    </message>
+    <message>
+        <source>Die gespeicherten Geräte waren nicht lesbar. Die beschädigte Datei wurde als Sicherung aufgehoben: %1</source>
+        <translation>The saved devices could not be read. The damaged file was kept as a backup: %1</translation>
+    </message>
+    <message>
+        <source>Gespeicherte Passwörter lassen sich mit diesem Windows-Benutzerkonto nicht lesen. Bitte neu anmelden.</source>
+        <translation>The saved passwords cannot be read with this Windows account. Please log in again.</translation>
+    </message>
+    <message>
+        <source>Kanalanzahl</source>
+        <translation>Number of channels</translation>
+    </message>
+    <message>
+        <source>Wie viele Kanäle hat %1?</source>
+        <translation>How many channels does %1 have?</translation>
+    </message>
+    <message>
+        <source>Übernehmen</source>
+        <translation>Apply</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Das Gerät konnte nicht gespeichert werden: %1</source>
+        <translation>The device could not be saved: %1</translation>
+    </message>
+    <message>
+        <source>Dieses Gerät hat noch kein Passwort und liefert deshalb kein Bild. Bitte zuerst mit dem SADP-Tool oder im Browser aktivieren. HikView-PC ändert nichts an Geräten.</source>
+        <translation>This device has no password yet and therefore sends no picture. Please activate it with the SADP tool or in the browser first. HikView-PC does not change anything on devices.</translation>
+    </message>
+    <message>
+        <source>Name: %1
+Modell: %2
+Seriennummer: %3</source>
+        <translation>Name: %1
+Model: %2
+Serial number: %3</translation>
+    </message>
+    <message>
+        <source>Angemeldet, aber dieses Konto darf die Kanalliste nicht lesen. Hat das Gerät mehrere Kanäle, lässt sich ihre Anzahl per Rechtsklick auf das Gerät festlegen.</source>
+        <translation>Logged in, but this account may not read the channel list. If the device has several channels, right-click the device to set their number.</translation>
+    </message>
+    <message>
+        <source>Gerät entfernen</source>
+        <translation>Remove device</translation>
+    </message>
+    <message>
+        <source>%1 (%2) aus HikView-PC entfernen?
+
+Die gespeicherten Anmeldedaten und ihre Kameras in allen Szenen werden gelöscht. Am Gerät selbst ändert sich nichts.</source>
+        <translation>Remove %1 (%2) from HikView-PC?
+
+The saved login and its cameras in all scenes will be deleted. Nothing changes on the device itself.</translation>
+    </message>
+    <message>
+        <source>Entfernen</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Die Datei konnte nicht geändert werden: %1</source>
+        <translation>The file could not be changed: %1</translation>
+    </message>
+    <message>
+        <source>Bitte zuerst links ein Gerät öffnen und anmelden.</source>
+        <translation>Please open a device on the left and log in first.</translation>
+    </message>
+    <message>
+        <source>Die Zifferntasten wählen den Kanal eines geöffneten Rekorders.</source>
+        <translation>The number keys choose the channel of an open recorder.</translation>
+    </message>
+    <message>
+        <source>Kanal %1_</source>
+        <translation>Channel %1_</translation>
+    </message>
+    <message>
+        <source>Kanal %1 gibt es auf diesem Gerät nicht.</source>
+        <translation>This device has no channel %1.</translation>
+    </message>
+    <message>
+        <source>Sucht …</source>
+        <translation>Searching …</translation>
+    </message>
+    <message>
+        <source>Suchen</source>
+        <translation>Search</translation>
+    </message>
+    <message>
+        <source>Doppelklick oder Enter fügt ein gefundenes Gerät hinzu.</source>
+        <translation>Double-click or Enter adds a device that was found.</translation>
+    </message>
+    <message>
+        <source>Noch kein Gerät. „Suchen“ findet Hikvision-Geräte im Netz, „Hinzufügen“ nimmt ein Gerät mit seiner IP-Adresse auf.</source>
+        <translation>No devices yet. “Search” finds Hikvision devices on the network, “Add” takes a device by its IP address.</translation>
+    </message>
+    <message>
+        <source>Keine Hikvision-Geräte gefunden. Möglicherweise blockiert die Windows-Firewall die Antworten. Über „Hinzufügen“ lässt sich die IP-Adresse direkt eingeben.</source>
+        <translation>No Hikvision devices found. The Windows firewall may be blocking the replies. With “Add” you can enter the IP address directly.</translation>
+    </message>
+    <message>
+        <source>%1 Gerät(e) anderer Hersteller ausgeblendet.</source>
+        <translation>%1 device(s) of other manufacturers hidden.</translation>
+    </message>
+</context>
+<context>
+    <name>ExportList</name>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Ordner öffnen</source>
+        <translation>Open folder</translation>
+    </message>
+    <message>
+        <source>Schließen</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Export abgebrochen</source>
+        <translation>Export cancelled</translation>
+    </message>
+    <message>
+        <source>Gespeichert: %1</source>
+        <translation>Saved: %1</translation>
+    </message>
+    <message>
+        <source>Unvollständig gespeichert, die Verbindung brach ab: %1</source>
+        <translation>Saved incompletely, the connection was lost: %1</translation>
+    </message>
+    <message>
+        <source>Export nicht möglich: Anmeldung abgelehnt</source>
+        <translation>Export not possible: login rejected</translation>
+    </message>
+    <message>
+        <source>Die Datei konnte nicht geschrieben werden: %1</source>
+        <translation>The file could not be written: %1</translation>
+    </message>
+    <message>
+        <source>Der Rekorder hat für den Export nichts geliefert: %1</source>
+        <translation>The recorder sent nothing for the export: %1</translation>
+    </message>
+    <message>
+        <source>Export: %1
+%2 %</source>
+        <translation>Export: %1
+%2 %</translation>
+    </message>
+    <message>
+        <source> in normaler Geschwindigkeit, der Rekorder bietet keinen Download</source>
+        <translation> at normal speed, the recorder offers no download</translation>
+    </message>
+    <message>
+        <source>, danach noch %1</source>
+        <translation>, %1 more waiting</translation>
+    </message>
+</context>
+<context>
+    <name>GridView</name>
+    <message>
+        <source>Anmeldung nötig.
+Bitte links das Gerät öffnen.</source>
+        <translation>Login required.
+Please open the device on the left.</translation>
+    </message>
+    <message>
+        <source>Kamera hierher ziehen,
+links doppelklicken oder Rechtsklick</source>
+        <translation>Drag a camera here,
+double-click one on the left or right-click</translation>
+    </message>
+    <message>
+        <source>Verbinde …</source>
+        <translation>Connecting …</translation>
+    </message>
+</context>
+<context>
+    <name>LiveView</name>
+    <message>
+        <source>libVLC konnte nicht gestartet werden. Fehlt der Ordner „plugins“?</source>
+        <translation>libVLC could not be started. Is the “plugins” folder missing?</translation>
+    </message>
+    <message>
+        <source>Der Gerätename wurde nicht gefunden.</source>
+        <translation>The device name was not found.</translation>
+    </message>
+    <message>
+        <source>Das Gerät antwortet, aber nicht auf dem RTSP-Port.</source>
+        <translation>The device responds, but not on the RTSP port.</translation>
+    </message>
+    <message>
+        <source>Das Gerät antwortet nicht. Stimmt die Adresse?</source>
+        <translation>The device does not respond. Is the address correct?</translation>
+    </message>
+    <message>
+        <source>Anmeldung abgelehnt. Bitte Benutzer und Passwort prüfen.
+Stimmen sie, am Gerät die RTSP-Authentifizierung ansehen (digest oder digest/basic).
+Es wird nicht automatisch neu verbunden, damit das Gerät den Zugang nicht sperrt.</source>
+        <translation>Login rejected. Please check user name and password.
+If they are correct, look at the RTSP authentication on the device (digest or digest/basic).
+There is no automatic reconnect, so that the device does not lock the account.</translation>
+    </message>
+    <message>
+        <source>Das Gerät liefert diesen Stream nicht. Stimmt die Kanalnummer?</source>
+        <translation>The device does not provide this stream. Is the channel number correct?</translation>
+    </message>
+    <message>
+        <source>Verbunden, aber es kommt kein Bild.
+Ist am Gerät die Stream-Verschlüsselung eingeschaltet?</source>
+        <translation>Connected, but there is no picture.
+Is stream encryption turned on at the device?</translation>
+    </message>
+    <message>
+        <source>Die Verbindung wurde unterbrochen.</source>
+        <translation>The connection was interrupted.</translation>
+    </message>
+    <message>
+        <source>Das Bild ist stehen geblieben.</source>
+        <translation>The picture has frozen.</translation>
+    </message>
+    <message>
+        <source>Verbinde …</source>
+        <translation>Connecting …</translation>
+    </message>
+    <message>
+        <source>Verbunden</source>
+        <translation>Connected</translation>
+    </message>
+    <message>
+        <source>Neuer Versuch folgt …</source>
+        <translation>Trying again …</translation>
+    </message>
+</context>
+<context>
+    <name>LoadPanel</name>
+    <message>
+        <source>CPU</source>
+        <translation>CPU</translation>
+    </message>
+    <message>
+        <source>GPU</source>
+        <translation>GPU</translation>
+    </message>
+    <message>
+        <source>RAM</source>
+        <translation>RAM</translation>
+    </message>
+    <message>
+        <source>Streams</source>
+        <translation>Streams</translation>
+    </message>
+    <message>
+        <source>Dieses Programm: %1
+Ganzer PC: %2</source>
+        <translation>This program: %1
+Whole PC: %2</translation>
+    </message>
+    <message>
+        <source>Dieses Programm: %1
+Ganzer PC: %2 von %3</source>
+        <translation>This program: %1
+Whole PC: %2 of %3</translation>
+    </message>
+    <message>
+        <source>Windows liefert für diese Grafikkarte keine Werte.</source>
+        <translation>Windows provides no values for this graphics card.</translation>
+    </message>
+    <message>
+        <source>Sichtbar: %1
+Im Hintergrund: %2
+Noch ohne Bild: %3</source>
+        <translation>Visible: %1
+In the background: %2
+Still without a picture: %3</translation>
+    </message>
+</context>
+<context>
+    <name>LoginDialog</name>
+    <message>
+        <source>Passwort &amp;speichern</source>
+        <translation>&amp;Save password</translation>
+    </message>
+    <message>
+        <source>Gerät hinzufügen</source>
+        <translation>Add device</translation>
+    </message>
+    <message>
+        <source>Anmelden</source>
+        <translation>Log in</translation>
+    </message>
+    <message>
+        <source>Nötig, damit die Kameras beim nächsten Start von selbst erscheinen. Das Passwort wird verschlüsselt und lässt sich nur mit diesem Windows-Benutzerkonto lesen.</source>
+        <translation>Needed for the cameras to appear by themselves at the next start. The password is encrypted and can only be read with this Windows account.</translation>
+    </message>
+    <message>
+        <source>z. B. 192.168.1.64</source>
+        <translation>e.g. 192.168.1.64</translation>
+    </message>
+    <message>
+        <source>&amp;Adresse</source>
+        <translation>&amp;Address</translation>
+    </message>
+    <message>
+        <source>&amp;Web-Port</source>
+        <translation>&amp;Web port</translation>
+    </message>
+    <message>
+        <source>&amp;RTSP-Port</source>
+        <translation>&amp;RTSP port</translation>
+    </message>
+    <message>
+        <source>&amp;Benutzer</source>
+        <translation>&amp;User</translation>
+    </message>
+    <message>
+        <source>&amp;Passwort</source>
+        <translation>&amp;Password</translation>
+    </message>
+    <message>
+        <source>Hinzufügen</source>
+        <translation>Add</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+</context>
+<context>
+    <name>MainWindow</name>
+    <message>
+        <source>Esc beendet das Vollbild</source>
+        <translation>Esc leaves full screen</translation>
+    </message>
+    <message>
+        <source>Geräteliste</source>
+        <translation>Device list</translation>
+    </message>
+    <message>
+        <source>Geräteliste ein- und ausblenden (G)</source>
+        <translation>Show or hide the device list (G)</translation>
+    </message>
+    <message>
+        <source>Live</source>
+        <translation>Live</translation>
+    </message>
+    <message>
+        <source>Livebilder (L)</source>
+        <translation>Live pictures (L)</translation>
+    </message>
+    <message>
+        <source>Wiedergabe</source>
+        <translation>Playback</translation>
+    </message>
+    <message>
+        <source>Aufzeichnungen vom Rekorder ansehen (W)</source>
+        <translation>Watch recordings from the recorder (W)</translation>
+    </message>
+    <message>
+        <source>Aufzeichnungen ansehen</source>
+        <translation>Watch recordings</translation>
+    </message>
+    <message>
+        <source>1×1</source>
+        <translation>1×1</translation>
+    </message>
+    <message>
+        <source>2×2</source>
+        <translation>2×2</translation>
+    </message>
+    <message>
+        <source>3×3</source>
+        <translation>3×3</translation>
+    </message>
+    <message>
+        <source>4×4</source>
+        <translation>4×4</translation>
+    </message>
+    <message>
+        <source>1+7</source>
+        <translation>1+7</translation>
+    </message>
+    <message>
+        <source>Raster %1 (Strg+%2)</source>
+        <translation>Grid %1 (Ctrl+%2)</translation>
+    </message>
+    <message>
+        <source>Vorherige Kamera</source>
+        <translation>Previous camera</translation>
+    </message>
+    <message>
+        <source>Vorherige Kamera im gewählten Feld (Bild auf)</source>
+        <translation>Previous camera in the selected tile (Page Up)</translation>
+    </message>
+    <message>
+        <source>Nächste Kamera</source>
+        <translation>Next camera</translation>
+    </message>
+    <message>
+        <source>Nächste Kamera im gewählten Feld (Bild ab)</source>
+        <translation>Next camera in the selected tile (Page Down)</translation>
+    </message>
+    <message>
+        <source>Substream</source>
+        <translation>Substream</translation>
+    </message>
+    <message>
+        <source>Kleineres Bild mit weniger Datenverkehr (S)</source>
+        <translation>Smaller picture with less network traffic (S)</translation>
+    </message>
+    <message>
+        <source>Ton</source>
+        <translation>Sound</translation>
+    </message>
+    <message>
+        <source>Ton des gewählten Feldes (M)</source>
+        <translation>Sound of the selected tile (M)</translation>
+    </message>
+    <message>
+        <source>Vollbild</source>
+        <translation>Full screen</translation>
+    </message>
+    <message>
+        <source>Vollbild (F), Esc zurück</source>
+        <translation>Full screen (F), back with Esc</translation>
+    </message>
+    <message>
+        <source>Einstellungen</source>
+        <translation>Settings</translation>
+    </message>
+    <message>
+        <source>Einstellungen (Strg+Komma)</source>
+        <translation>Settings (Ctrl+Comma)</translation>
+    </message>
+    <message>
+        <source>Neu verbinden</source>
+        <translation>Reconnect</translation>
+    </message>
+    <message>
+        <source>Geräte suchen</source>
+        <translation>Search for devices</translation>
+    </message>
+    <message>
+        <source>Gerät hinzufügen</source>
+        <translation>Add device</translation>
+    </message>
+    <message>
+        <source>Szenen automatisch wechseln</source>
+        <translation>Cycle through scenes</translation>
+    </message>
+    <message>
+        <source>Automatischer Szenenwechsel an</source>
+        <translation>Cycling through scenes on</translation>
+    </message>
+    <message>
+        <source>Automatischer Szenenwechsel aus</source>
+        <translation>Cycling through scenes off</translation>
+    </message>
+    <message>
+        <source>Vorherige Szene</source>
+        <translation>Previous scene</translation>
+    </message>
+    <message>
+        <source>Nächste Szene</source>
+        <translation>Next scene</translation>
+    </message>
+    <message>
+        <source>Feld leeren (Entf)</source>
+        <translation>Clear tile (Del)</translation>
+    </message>
+    <message>
+        <source>Szene umbenennen</source>
+        <translation>Rename scene</translation>
+    </message>
+    <message>
+        <source>Name der Szene</source>
+        <translation>Name of the scene</translation>
+    </message>
+    <message>
+        <source>Übernehmen</source>
+        <translation>Apply</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Szene löschen</source>
+        <translation>Delete scene</translation>
+    </message>
+    <message>
+        <source>Szene „%1“ löschen? Die Geräte bleiben erhalten.</source>
+        <translation>Delete scene “%1”? The devices are kept.</translation>
+    </message>
+    <message>
+        <source>Löschen</source>
+        <translation>Delete</translation>
+    </message>
+    <message>
+        <source>Die Szenen konnten nicht gespeichert werden: %1</source>
+        <translation>The scenes could not be saved: %1</translation>
+    </message>
+    <message>
+        <source>noch %1 s</source>
+        <translation>%1 s left</translation>
+    </message>
+    <message>
+        <source>angehalten</source>
+        <translation>paused</translation>
+    </message>
+    <message>
+        <source>Die Einstellungen konnten nicht gespeichert werden: %1</source>
+        <translation>The settings could not be saved: %1</translation>
+    </message>
+    <message>
+        <source>Kamera wählen</source>
+        <translation>Choose camera</translation>
+    </message>
+    <message>
+        <source>Szene</source>
+        <translation>Scene</translation>
+    </message>
+    <message>
+        <source>Raster</source>
+        <translation>Grid</translation>
+    </message>
+    <message>
+        <source>Aufzeichnung</source>
+        <translation>Recording</translation>
+    </message>
+    <message>
+        <source>Export läuft</source>
+        <translation>Export in progress</translation>
+    </message>
+    <message>
+        <source>Eine Aufzeichnung wird noch gespeichert. Trotzdem beenden?
+Die unfertige Datei wird dann gelöscht.</source>
+        <translation>A recording is still being saved. Quit anyway?
+The unfinished file will be deleted.</translation>
+    </message>
+</context>
+<context>
+    <name>PlaybackGroup</name>
+    <message>
+        <source>Anmeldung abgelehnt. Bitte Benutzer und Passwort prüfen.</source>
+        <translation>Login rejected. Please check user name and password.</translation>
+    </message>
+    <message>
+        <source>Lädt …</source>
+        <translation>Loading …</translation>
+    </message>
+    <message>
+        <source>Keine Aufnahme zu dieser Zeit</source>
+        <translation>No recording at this time</translation>
+    </message>
+</context>
+<context>
+    <name>PlaybackView</name>
+    <message>
+        <source>Der Rekorder liefert nur normale Geschwindigkeit</source>
+        <translation>The recorder only provides normal speed</translation>
+    </message>
+    <message>
+        <source>ddd dd.MM.yyyy</source>
+        <comment>date format</comment>
+        <translation>ddd dd MMM yyyy</translation>
+    </message>
+    <message>
+        <source>Tag</source>
+        <translation>Day</translation>
+    </message>
+    <message>
+        <source>Vorheriger Tag (Strg+←)</source>
+        <translation>Previous day (Ctrl+←)</translation>
+    </message>
+    <message>
+        <source>Nächster Tag (Strg+→)</source>
+        <translation>Next day (Ctrl+→)</translation>
+    </message>
+    <message>
+        <source>Abspielen und Pause (Leertaste)</source>
+        <translation>Play and pause (Space)</translation>
+    </message>
+    <message>
+        <source>−10 s</source>
+        <translation>−10 s</translation>
+    </message>
+    <message>
+        <source>10 Sekunden zurück (←), eine Minute zurück (Umschalt+←)</source>
+        <translation>Back 10 seconds (←), back one minute (Shift+←)</translation>
+    </message>
+    <message>
+        <source>+10 s</source>
+        <translation>+10 s</translation>
+    </message>
+    <message>
+        <source>10 Sekunden vor (→), eine Minute vor (Umschalt+→)</source>
+        <translation>Forward 10 seconds (→), forward one minute (Shift+→)</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Export</translation>
+    </message>
+    <message>
+        <source>Einen Zeitraum als Datei speichern (E)</source>
+        <translation>Save a period as a file (E)</translation>
+    </message>
+    <message>
+        <source>Geschwindigkeit (+ und −)</source>
+        <translation>Speed (+ and −)</translation>
+    </message>
+    <message>
+        <source>Geschwindigkeit</source>
+        <translation>Speed</translation>
+    </message>
+    <message>
+        <source>Anfang</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <source>Anfang; I setzt ihn auf die aktuelle Stelle</source>
+        <translation>Start; I sets it to the current position</translation>
+    </message>
+    <message>
+        <source>Ende</source>
+        <translation>End</translation>
+    </message>
+    <message>
+        <source>Ende; O setzt es auf die aktuelle Stelle</source>
+        <translation>End; O sets it to the current position</translation>
+    </message>
+    <message>
+        <source>Speichern …</source>
+        <translation>Save …</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Zeitraum von</source>
+        <translation>Period from</translation>
+    </message>
+    <message>
+        <source>bis</source>
+        <translation>to</translation>
+    </message>
+    <message>
+        <source>Suche Aufnahmen …</source>
+        <translation>Searching for recordings …</translation>
+    </message>
+    <message>
+        <source>Links eine Kamera doppelt anklicken,
+um ihre Aufnahmen zu sehen.</source>
+        <translation>Double-click a camera on the left
+to see its recordings.</translation>
+    </message>
+    <message>
+        <source>Kamera hierher ziehen oder
+links doppelklicken</source>
+        <translation>Drag a camera here or
+double-click one on the left</translation>
+    </message>
+    <message>
+        <source>Anmeldung nötig.
+Bitte links das Gerät öffnen.</source>
+        <translation>Login required.
+Please open the device on the left.</translation>
+    </message>
+    <message>
+        <source>An diesem Tag gibt es keine Aufnahmen.</source>
+        <translation>There are no recordings on this day.</translation>
+    </message>
+    <message>
+        <source>Das Gerät antwortet nicht. Stimmt die Adresse?</source>
+        <translation>The device does not respond. Is the address correct?</translation>
+    </message>
+    <message>
+        <source>Dieses Benutzerkonto darf keine Aufnahmen ansehen.
+Das Recht „Wiedergabe“ wird am Gerät vergeben.</source>
+        <translation>This account may not watch recordings.
+The “Playback” permission is granted on the device.</translation>
+    </message>
+    <message>
+        <source>Dieses Gerät bietet keine Aufnahmen an.</source>
+        <translation>This device offers no recordings.</translation>
+    </message>
+    <message>
+        <source>Das Gerät hat auf die Suche nach Aufnahmen unerwartet geantwortet.</source>
+        <translation>The device gave an unexpected answer to the search for recordings.</translation>
+    </message>
+    <message>
+        <source>Anmeldung abgelehnt. Bitte Benutzer und Passwort prüfen.</source>
+        <translation>Login rejected. Please check user name and password.</translation>
+    </message>
+    <message>
+        <source>Ende der Aufnahmen</source>
+        <translation>End of the recordings</translation>
+    </message>
+    <message>
+        <source>%1:%2 min</source>
+        <translation>%1:%2 min</translation>
+    </message>
+    <message>
+        <source>Das Ende muss nach dem Anfang liegen.</source>
+        <translation>The end must be after the start.</translation>
+    </message>
+    <message>
+        <source>Kanal %1</source>
+        <translation>Channel %1</translation>
+    </message>
+    <message>
+        <source>In diesem Zeitraum gibt es keine Aufnahme dieser Kamera.</source>
+        <translation>There is no recording of this camera in this period.</translation>
+    </message>
+    <message>
+        <source>Aufzeichnung speichern</source>
+        <translation>Save recording</translation>
+    </message>
+    <message>
+        <source>MP4-Video (*.mp4)</source>
+        <translation>MP4 video (*.mp4)</translation>
+    </message>
+</context>
+<context>
+    <name>SceneBar</name>
+    <message>
+        <source>Automatisch wechseln alle</source>
+        <translation>Cycle every</translation>
+    </message>
+    <message>
+        <source>Klick: Szene zeigen, Doppelklick: umbenennen, Rechtsklick: mehr</source>
+        <translation>Click: show scene, double-click: rename, right-click: more</translation>
+    </message>
+    <message>
+        <source>Szenen</source>
+        <translation>Scenes</translation>
+    </message>
+    <message>
+        <source>Neue Szene</source>
+        <translation>New scene</translation>
+    </message>
+    <message>
+        <source>Zeigt alle Szenen nacheinander (A)</source>
+        <translation>Shows all scenes one after the other (A)</translation>
+    </message>
+    <message>
+        <source> s</source>
+        <translation> s</translation>
+    </message>
+    <message>
+        <source>Sekunden je Szene</source>
+        <translation>Seconds per scene</translation>
+    </message>
+    <message>
+        <source>angehalten</source>
+        <translation>paused</translation>
+    </message>
+    <message>
+        <source>Umbenennen …</source>
+        <translation>Rename …</translation>
+    </message>
+    <message>
+        <source>Duplizieren</source>
+        <translation>Duplicate</translation>
+    </message>
+    <message>
+        <source>Löschen …</source>
+        <translation>Delete …</translation>
+    </message>
+</context>
+<context>
+    <name>SceneList</name>
+    <message>
+        <source>Szene %1</source>
+        <translation>Scene %1</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsDialog</name>
+    <message>
+        <source>Im &amp;Vollbild starten</source>
+        <translation>Start in &amp;full screen</translation>
+    </message>
+    <message>
+        <source>&amp;Geräteliste anzeigen</source>
+        <translation>Show &amp;device list</translation>
+    </message>
+    <message>
+        <source>Szenen &amp;automatisch wechseln, alle</source>
+        <translation>&amp;Cycle through scenes, every</translation>
+    </message>
+    <message>
+        <source>Kameras aller Szenen &amp;verbunden halten</source>
+        <translation>Keep the cameras of all scenes c&amp;onnected</translation>
+    </message>
+    <message>
+        <source>Einstellungen</source>
+        <translation>Settings</translation>
+    </message>
+    <message>
+        <source>Wie Windows</source>
+        <translation>Same as Windows</translation>
+    </message>
+    <message>
+        <source>Hell</source>
+        <translation>Light</translation>
+    </message>
+    <message>
+        <source>Dunkel</source>
+        <translation>Dark</translation>
+    </message>
+    <message>
+        <source>&amp;Design</source>
+        <translation>D&amp;esign</translation>
+    </message>
+    <message>
+        <source>Rot</source>
+        <translation>Red</translation>
+    </message>
+    <message>
+        <source>Orange</source>
+        <translation>Orange</translation>
+    </message>
+    <message>
+        <source>Gelb</source>
+        <translation>Yellow</translation>
+    </message>
+    <message>
+        <source>Grün</source>
+        <translation>Green</translation>
+    </message>
+    <message>
+        <source>Türkis</source>
+        <translation>Teal</translation>
+    </message>
+    <message>
+        <source>Blau</source>
+        <translation>Blue</translation>
+    </message>
+    <message>
+        <source>Violett</source>
+        <translation>Purple</translation>
+    </message>
+    <message>
+        <source>Rosa</source>
+        <translation>Pink</translation>
+    </message>
+    <message>
+        <source>Andere Farbe …</source>
+        <translation>Other colour …</translation>
+    </message>
+    <message>
+        <source>A&amp;kzentfarbe</source>
+        <translation>&amp;Accent colour</translation>
+    </message>
+    <message>
+        <source>&amp;Sprache</source>
+        <translation>&amp;Language</translation>
+    </message>
+    <message>
+        <source> s</source>
+        <translation> s</translation>
+    </message>
+    <message>
+        <source>HikView-PC %1
+Gespeichert in %2</source>
+        <translation>HikView-PC %1
+Stored in %2</translation>
+    </message>
+    <message>
+        <source>Übernehmen</source>
+        <translation>Apply</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Die neue Sprache gilt ab dem nächsten Programmstart.</source>
+        <translation>The new language applies from the next start of the program.</translation>
+    </message>
+    <message>
+        <source>Zeigt beim Programmstart sofort nur die Kameras. Esc oder F führt zum Fenster zurück.</source>
+        <translation>Shows only the cameras right after the program starts. Esc or F returns to the window.</translation>
+    </message>
+    <message>
+        <source>Die Bilder sind beim Szenenwechsel sofort da. Kostet mehr Rechenleistung, Speicher und Netzwerk.</source>
+        <translation>The pictures are there at once when scenes change. Costs more computing power, memory and network traffic.</translation>
+    </message>
+    <message>
+        <source>Akzentfarbe wählen</source>
+        <translation>Choose accent colour</translation>
+    </message>
+</context>
+<context>
+    <name>Timeline</name>
+    <message>
+        <source>Zeitleiste</source>
+        <translation>Timeline</translation>
+    </message>
+</context>
+</TS>

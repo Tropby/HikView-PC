@@ -15,6 +15,10 @@ public:
 
     void setDay(const QDateTime &midnight);
     void setRecordings(const QList<Recording> &recordings);
+    // Those of the other cameras, shown paler.
+    void setOthers(const QList<Recording> &recordings);
+    // A period with edges that can be dragged. Invalid times: none.
+    void setRange(const QDateTime &from, const QDateTime &to);
     void setPosition(const QDateTime &position);
 
     QDateTime timeAt(double x) const;
@@ -25,6 +29,7 @@ public:
 
 signals:
     void timeChosen(const QDateTime &time);
+    void rangeChanged(const QDateTime &from, const QDateTime &to);
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -40,6 +45,12 @@ private:
 
     QDateTime m_midnight;
     QList<Recording> m_recordings;
+    QList<Recording> m_others;
+    QDateTime m_from;
+    QDateTime m_to;
+    enum class Edge { None, From, To };
+    Edge edgeAt(double x) const;
+    Edge m_edge = Edge::None; // being dragged
     QDateTime m_position;
     double m_first = 0; // seconds since midnight at the left edge
     double m_length = day;

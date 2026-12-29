@@ -1,5 +1,6 @@
 #include "system/LoadMonitor.h"
 
+#include <QElapsedTimer>
 #include <QHash>
 #include <QTimer>
 
@@ -48,6 +49,7 @@ public:
             openGpu();
         // All values are differences between two moments.
         m_last = readCpu();
+        m_sinceLast.start();
         if (m_gpu)
             PdhCollectQueryData(m_query);
         m_timer.start();
@@ -57,8 +59,7 @@ private:
     struct CpuTimes
     {
         quint64 program = 0;
-        quint64 busy = 0;
-        quint64 all = 0; // of all processor cores together
+        quint64 idle = 0; // of all processor cores together
     };
 
     static CpuTimes readCpu()
@@ -67,10 +68,8 @@ private:
         CpuTimes result;
         if (GetProcessTimes(GetCurrentProcess(), &created, &ended, &kernel, &user))
             result.program = ticks(kernel) + ticks(user);
-        if (GetSystemTimes(&idle, &kernel, &user)) {
-            result.all = ticks(kernel) + ticks(user); // the kernel time includes the idle time
-            result.busy = result.all - ticks(idle);
-        }
+        if (GetSystemTimes(&idle, &kernel, &user))
+            result.idle = ticks(idle);
         return result;
     }
 
@@ -111,13 +110,16 @@ private:
 
     void measure()
     {
+        // After a delay the timer fires twice in a row, and hardly any time says nothing.
+        if (m_sinceLast.elapsed() < LoadMonitor::interval / 2)
+            return;
         LoadValues load;
+        // By the clock, because Windows updates the total of its own times unevenly.
+        const double all = double(m_sinceLast.nsecsElapsed()) / 100 * GetActiveProcessorCount(ALL_PROCESSOR_GROUPS);
         const CpuTimes now = readCpu();
-        if (now.all > m_last.all) {
-            const double all = double(now.all - m_last.all);
-            load.cpu.program = std::min(100.0, 100.0 * double(now.program - m_last.program) / all);
-            load.cpu.total = std::min(100.0, 100.0 * double(now.busy - m_last.busy) / all);
-        }
+        m_sinceLast.start();
+        load.cpu.program = std::clamp(100.0 * double(now.program - m_last.program) / all, 0.0, 100.0);
+        load.cpu.total = std::clamp(100.0 - 100.0 * double(now.idle - m_last.idle) / all, load.cpu.program, 100.0);
         m_last = now;
 
         PROCESS_MEMORY_COUNTERS program{};
@@ -140,6 +142,7 @@ private:
     LoadMonitor *m_monitor;
     QTimer m_timer{this};
     CpuTimes m_last;
+    QElapsedTimer m_sinceLast;
     PDH_HQUERY m_query = nullptr;
     PDH_HCOUNTER m_gpu = nullptr;
 };

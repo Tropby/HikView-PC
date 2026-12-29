@@ -29,6 +29,8 @@ void Timeline::setDay(const QDateTime &midnight)
 {
     m_midnight = midnight;
     m_recordings.clear();
+    m_others.clear();
+    m_from = m_to = {};
     m_position = {};
     update();
 }
@@ -37,6 +39,33 @@ void Timeline::setRecordings(const QList<Recording> &recordings)
 {
     m_recordings = recordings;
     update();
+}
+
+void Timeline::setOthers(const QList<Recording> &recordings)
+{
+    m_others = recordings;
+    update();
+}
+
+void Timeline::setRange(const QDateTime &from, const QDateTime &to)
+{
+    m_from = from;
+    m_to = to;
+    update();
+}
+
+Timeline::Edge Timeline::edgeAt(double x) const
+{
+    if (!m_from.isValid())
+        return Edge::None;
+    const double toFrom = std::abs(xOf(m_from) - x);
+    const double toTo = std::abs(xOf(m_to) - x);
+    if (std::min(toFrom, toTo) > 7)
+        return Edge::None;
+    // If they are on top of each other the side of the mouse decides.
+    if (std::abs(toFrom - toTo) < 1)
+        return x < xOf(m_from) ? Edge::From : Edge::To;
+    return toFrom < toTo ? Edge::From : Edge::To;
 }
 
 void Timeline::setPosition(const QDateTime &position)
@@ -86,6 +115,11 @@ void Timeline::paintEvent(QPaintEvent *)
     painter.save();
     painter.setClipRect(bar.adjusted(1, 1, -1, -1));
     painter.setPen(Qt::NoPen);
+    QColor pale = QColor::fromRgba(Theme::recording);
+    pale.setAlpha(70);
+    for (const Recording &recording : m_others)
+        painter.fillRect(QRectF(QPointF(xOf(recording.start), bar.top() + 1),
+                                QPointF(xOf(recording.end), bar.bottom() - 1)), pale);
     // What was recorded because of an event must not disappear below the rest.
     for (const bool event : {false, true}) {
         for (const Recording &recording : m_recordings) {
@@ -96,6 +130,14 @@ void Timeline::paintEvent(QPaintEvent *)
                                     bar.height() - 2),
                              QColor::fromRgba(event ? Theme::busy : Theme::recording));
         }
+    }
+    if (m_from.isValid()) {
+        const QRectF range(QPointF(xOf(m_from), bar.top()), QPointF(xOf(m_to), bar.bottom()));
+        QColor fill = colors.text;
+        fill.setAlpha(60);
+        painter.fillRect(range, fill);
+        painter.fillRect(QRectF(range.left() - 1.5, bar.top(), 3, bar.height()), colors.text);
+        painter.fillRect(QRectF(range.right() - 1.5, bar.top(), 3, bar.height()), colors.text);
     }
     painter.restore();
 
@@ -136,7 +178,7 @@ void Timeline::paintEvent(QPaintEvent *)
     };
     const auto clock = [](const QDateTime &time) { return time.toString(QStringLiteral("HH:mm:ss")); };
     if (m_position.isValid())
-        mark(xOf(m_position), QColor::fromRgba(Theme::accent), clock(m_position));
+        mark(xOf(m_position), Theme::colors().accent, clock(m_position));
     if (m_hover >= 0 && !m_dragging)
         mark(m_hover, QColor::fromRgba(Theme::badge), clock(timeAt(m_hover)));
 }
@@ -146,6 +188,7 @@ void Timeline::mousePressEvent(QMouseEvent *event)
     if (event->button() != Qt::LeftButton)
         return;
     m_press = event->position().x();
+    m_edge = edgeAt(m_press);
     m_pressFirst = m_first;
     m_dragging = false;
 }
@@ -153,7 +196,16 @@ void Timeline::mousePressEvent(QMouseEvent *event)
 void Timeline::mouseMoveEvent(QMouseEvent *event)
 {
     m_hover = std::clamp(event->position().x(), double(margin), double(width() - margin));
-    if (m_press >= 0 && m_length < day) {
+    setCursor(m_edge != Edge::None || (m_press < 0 && edgeAt(m_hover) != Edge::None)
+                  ? Qt::SizeHorCursor : Qt::PointingHandCursor);
+    if (m_edge != Edge::None) {
+        const QDateTime time = timeAt(event->position().x());
+        if (m_edge == Edge::From)
+            m_from = std::min(time, m_to.addSecs(-1));
+        else
+            m_to = std::max(time, m_from.addSecs(1));
+        emit rangeChanged(m_from, m_to);
+    } else if (m_press >= 0 && m_length < day) {
         const double moved = event->position().x() - m_press;
         m_dragging = m_dragging || std::abs(moved) >= QApplication::startDragDistance();
         if (m_dragging)
@@ -167,6 +219,8 @@ void Timeline::mouseReleaseEvent(QMouseEvent *event)
     if (event->button() != Qt::LeftButton || m_press < 0)
         return;
     m_press = -1;
+    if (std::exchange(m_edge, Edge::None) != Edge::None)
+        return;
     if (!std::exchange(m_dragging, false) && m_midnight.isValid())
         emit timeChosen(timeAt(event->position().x()));
     update();

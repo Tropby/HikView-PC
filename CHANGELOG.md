@@ -1,0 +1,70 @@
+# Änderungen
+
+🇩🇪 Deutsch · [🇬🇧 English](CHANGELOG.en.md)
+
+Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionsnummern nach
+[Semantic Versioning](https://semver.org/lang/de/).
+
+## [Unveröffentlicht]
+
+## [0.7.0] – 2026-12-29
+
+### Neu
+
+- Schneller Export: Der Zeitraum wird vom Rekorder heruntergeladen. Bietet der Rekorder das nicht an,
+  wird er wie bisher in normaler Geschwindigkeit aufgezeichnet.
+- Akzentfarbe wählbar
+- Oberfläche und README auf Englisch, Sprache in den Einstellungen wählbar
+- `release.cmd` erstellt ein fertiges Release mit Lizenztexten und Quellcode der Bibliotheken
+
+### Behoben
+
+- Die CPU-Anzeige zeigte vereinzelt unsinnige Werte
+
+## [0.6.0] – 2026-12-29
+
+### Neu
+
+- Wiedergabe von bis zu neun Kameras nebeneinander nach einer gemeinsamen Uhr
+- Export eines Zeitraums als MP4, Dateiname aus Kameraname und Zeitraum nach ISO 8601
+
+## [0.5.0] – 2026-12-29
+
+### Neu
+
+- Wiedergabe der Aufzeichnungen einer Kamera mit Zeitleiste
+
+## [0.4.0] – 2026-12-29
+
+### Neu
+
+- Anzeige von CPU, GPU, RAM und Zahl der Streams
+
+## [0.3.0] – 2026-12-29
+
+### Neu
+
+- Szenenwechsel ohne Wartezeit, weil die Kameras verbunden bleiben
+- Anzeige LQ oder HQ neben dem Kameranamen
+- Programmsymbol
+
+### Geändert
+
+- Beim Start wird nicht mehr automatisch nach Geräten gesucht
+
+## [0.2.0] – 2026-12-29
+
+### Neu
+
+- Szenen mit automatischem Wechsel
+- Dunkles Design
+- Einstellungen, darunter der Start im Vollbild
+
+## [0.1.0] – 2026-12-29
+
+### Neu
+
+- Livebild in einem frei belegbaren Raster mit bis zu 16 Kameras
+- Gerätesuche per SADP und ONVIF
+- Geräte und Anmeldedaten dauerhaft speichern, Passwörter verschlüsselt
+- Bedienung mit Maus und Tastatur

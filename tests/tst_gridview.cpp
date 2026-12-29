@@ -111,6 +111,19 @@ private slots:
         QCOMPARE(first->geometry(), area);
     }
 
+    void suspendingClosesAndRestoresTheStreams()
+    {
+        m_server->silent = true;
+        m_grid->setContent(single(1), {single(2)});
+        QTRY_COMPARE(m_server->methods.size(), 1);
+        m_grid->setSuspended(true);
+        for (LiveView *view : m_grid->findChildren<LiveView *>())
+            QCOMPARE(view->player().state(), State::Idle);
+        QCOMPARE(m_grid->content().cameras[0]->channel, 1);
+        m_grid->setSuspended(false);
+        QTRY_COMPARE(m_server->methods.size(), 2);
+    }
+
     void showsTheQuality()
     {
         m_grid->setLayout(GridLayout::OnePlusSeven);

@@ -85,5 +85,5 @@ private:
     QHash<QTcpSocket *, QByteArray> m_buffers;
 
 public:
-    const QString password = QStringLiteral("a b:c@d/ü\"#'x,");
+    QString password = QStringLiteral("a b:c@d/ü\"#'x,");
 };

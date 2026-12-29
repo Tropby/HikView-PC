@@ -1,0 +1,9 @@
+# Source code of exactly the libraries that a release contains: SHA-256 and address.
+# Qt: the version in CMakePresets.json. libVLC: the version in cmake/LibVLC.cmake. FFmpeg and
+# LIVE555: see contrib/src/ffmpeg/rules.mak and contrib/src/live555/rules.mak in the source of VLC.
+ead4623bcb54a32257c5b3e3a5aec6d16ec96f4cda58d2e003f5a0c16f72046d https://download.qt.io/archive/qt/6.10/6.10.0/submodules/qtbase-everywhere-src-6.10.0.tar.xz
+5ed2c0e04d5e73ff75c2a2ed92db5dc1788ba70f704fc2b71bc21644beda2533 https://download.qt.io/archive/qt/6.10/6.10.0/submodules/qtsvg-everywhere-src-6.10.0.tar.xz
+326e8253cfd0cb5745238117f297da80e30ce8f4c1db81990497bd388b026cde https://download.qt.io/archive/qt/6.10/6.10.0/submodules/qttranslations-everywhere-src-6.10.0.tar.xz
+e7cab503d1d7d5849b89d2cf0e1ee60d0ef6d012407791b644b9cfc0cc225fdf https://download.videolan.org/pub/videolan/vlc/3.0.24/vlc-3.0.24.tar.xz
+464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c https://ffmpeg.org/releases/ffmpeg-8.1.2.tar.xz
+b22182db20fe554be886f74c453f6b900e471de9585a401b0b60228aebc27ef7 https://downloads.videolan.org/pub/contrib/live555/live.2026.06.24.tar.gz

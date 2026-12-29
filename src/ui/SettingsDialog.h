@@ -18,8 +18,14 @@ public:
     Settings settings() const;
 
 private:
+    void chooseAccent(int index);
+    void selectAccent(const QString &color);
+
     Settings m_settings;
     QComboBox *m_design;
+    QComboBox *m_accent;
+    QComboBox *m_language;
+    int m_lastAccent = 0;
     QCheckBox *m_fullScreen;
     QCheckBox *m_devices;
     QCheckBox *m_cycle;

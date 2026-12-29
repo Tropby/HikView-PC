@@ -3,6 +3,7 @@
 #include "storage/Json.h"
 #include "ui/LiveView.h"
 #include "ui/Theme.h"
+#include "ui/TileFrame.h"
 
 #include <QApplication>
 #include <QContextMenuEvent>
@@ -20,9 +21,6 @@ using Error = VlcPlayer::Error;
 
 namespace {
 
-constexpr int gap = 4;        // around every tile
-constexpr int frame = 2;      // line around the selected tile
-constexpr int bottomEdge = 6; // room for the rounded corners below the video
 // Upper limit of open connections, visible or not. Every one costs about 55 MB and bandwidth.
 constexpr int maxStreams = 32;
 
@@ -619,12 +617,9 @@ void GridView::arrange()
         Tile &tile = m_tiles[i];
         const bool visible = m_enlarged ? i == m_selected : i < areas.size();
         tile.area = !visible ? QRect() : m_enlarged ? rect() : areas.at(i);
-        if (visible) {
-            const int side = gap + frame;
-            tile.stream->view->setGeometry(framed ? tile.area.adjusted(side, side + captionHeight(), -side,
-                                                               -gap - bottomEdge)
-                                          : tile.area);
-        }
+        if (visible)
+            tile.stream->view->setGeometry(
+                framed ? TileFrame::pictureArea(tile.area, fontMetrics()) : tile.area);
         tile.stream->view->setVisible(visible);
     }
     for (const auto &stream : m_streams) {
@@ -633,8 +628,6 @@ void GridView::arrange()
     }
     update();
 }
-
-int GridView::captionHeight() const { return fontMetrics().height() + 8; }
 
 void GridView::resizeEvent(QResizeEvent *) { arrange(); }
 
@@ -647,50 +640,18 @@ void GridView::paintEvent(QPaintEvent *)
     painter.setRenderHint(QPainter::Antialiasing);
     for (int i = 0; i < tileCount(m_layout); ++i) {
         const Tile &tile = m_tiles.at(i);
-        const bool selected = i == m_selected;
-        const bool empty = !tile.shown && !m_dark;
-        const QColor line = selected ? QColor::fromRgba(Theme::accent)
-            : empty                  ? Theme::colors().border
-                                     : QColor::fromRgba(Theme::tile);
-        painter.setPen(QPen(line, frame));
-        painter.setBrush(empty ? Theme::colors().emptyTile : QColor::fromRgba(Theme::tile));
-        painter.drawRoundedRect(tile.area.adjusted(gap, gap, -gap, -gap), 8, 8);
-        if (!tile.shown)
-            continue;
-
-        QRect caption(tile.area.left() + gap + 10, tile.area.top() + gap + frame,
-                      tile.area.width() - 2 * gap - 20, captionHeight());
-        QColor state = QColor::fromRgba(Theme::busy);
-        switch (tile.stream->view->player().state()) {
-        case State::Playing: state = QColor::fromRgba(Theme::good); break;
-        case State::Failed: state = QColor::fromRgba(Theme::bad); break;
-        case State::Reconnecting: state = QColor::fromRgba(Theme::bad); break;
-        case State::Idle:
-            if (!tile.stream->camera)
-                state = Theme::colors().mutedText;
-            break;
-        case State::Connecting: break;
+        TileFrame frame{.area = tile.area, .selected = i == m_selected, .dark = m_dark,
+                        .empty = !tile.shown};
+        if (tile.shown) {
+            frame.title = tile.shown->title();
+            frame.state = tile.stream->camera
+                ? TileFrame::stateColor(tile.stream->view->player().state())
+                : Theme::colors().mutedText;
+            // "HQ" stands out, "LQ" is the normal case in a grid.
+            frame.badge = qualityText(i);
+            frame.strongBadge = !wantsSubStream(i);
         }
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(state);
-        painter.drawEllipse(QRect(caption.left(), caption.center().y() - 3, 8, 8));
-        caption.setLeft(caption.left() + 15);
-        // "HQ" stands out, "LQ" is the normal case in a grid.
-        const QString quality = qualityText(i);
-        const bool high = !wantsSubStream(i);
-        const int badgeWidth = fontMetrics().horizontalAdvance(quality) + 10;
-        const QString title = fontMetrics().elidedText(tile.shown->title(), Qt::ElideRight,
-                                                       caption.width() - badgeWidth - 8);
-        painter.setPen(Qt::white);
-        painter.drawText(caption, Qt::AlignVCenter, title);
-        const int badgeHeight = fontMetrics().height();
-        const QRect badge(caption.left() + fontMetrics().horizontalAdvance(title) + 8,
-                          caption.center().y() - badgeHeight / 2 + 1, badgeWidth, badgeHeight);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor::fromRgba(high ? Theme::accent : Theme::badge));
-        painter.drawRoundedRect(badge, 4, 4);
-        painter.setPen(high ? QColor(Qt::white) : QColor(0xc3, 0xcb, 0xd8));
-        painter.drawText(badge, Qt::AlignCenter, quality);
+        frame.paint(painter);
     }
 }
 

@@ -1,5 +1,7 @@
 #include "core/Scene.h"
 
+#include <QCoreApplication>
+
 #include <algorithm>
 
 bool GridContent::updateDevice(const Device &device, const QList<Channel> &channels)
@@ -30,10 +32,15 @@ bool GridContent::removeDevice(const Device &device)
     return changed;
 }
 
+QString SceneList::defaultName(int number)
+{
+    return QCoreApplication::translate("SceneList", "Szene %1").arg(number);
+}
+
 QString SceneList::freeName() const
 {
     for (int number = int(scenes.size()) + 1;; ++number) {
-        const QString name = QStringLiteral("Szene %1").arg(number);
+        const QString name = defaultName(number);
         if (std::ranges::none_of(scenes, [&](const Scene &scene) { return scene.name == name; }))
             return name;
     }

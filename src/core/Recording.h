@@ -5,6 +5,8 @@
 #include <QDateTime>
 #include <QList>
 
+#include <optional>
+
 // A piece of video on a recorder.
 //
 // All times are those of the recorder's own clock. They are kept as UTC only so that
@@ -34,5 +36,17 @@ QList<Recording> joined(const QList<Recording> &recordings);
 // writing the time is taken over.
 StreamSource source(const Device &device, int channel, const Credentials &credentials,
                     const QDateTime &from, const QDateTime &to, const QString &example = {});
+
+// The same address as the web server of the device wants it for a download.
+QString address(const Device &device, int channel, const QDateTime &from, const QDateTime &to,
+                const QString &example = {});
+
+// What an address from the recorder tells about the file on its disk.
+struct File
+{
+    QDateTime start;
+    qint64 bytes = 0;
+};
+std::optional<File> fileOf(const QString &uri);
 
 } // namespace Recordings

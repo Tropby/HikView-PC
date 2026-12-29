@@ -1,16 +1,23 @@
 #include "ui/PlaybackView.h"
 
 #include "ui/LiveView.h"
+#include "ui/PlaybackGrid.h"
 #include "ui/Theme.h"
 #include "ui/Timeline.h"
 
 #include <QCalendarWidget>
 #include <QComboBox>
 #include <QDateEdit>
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QPushButton>
+#include <QRegularExpression>
+#include <QStandardPaths>
+#include <QTimeEdit>
 #include <QTimeZone>
 #include <QVBoxLayout>
 
@@ -26,119 +33,314 @@ QDateTime midnight(const QDate &day) { return QDateTime(day, QTime(0, 0), QTimeZ
 
 PlaybackView::PlaybackView(GridView::AccessLookup lookup, QWidget *parent)
     : QWidget(parent)
-    , m_lookup(lookup)
-    , m_view(new LiveView(this))
-    , m_player(new RecordingPlayer(m_view, std::move(lookup), this))
+    , m_lookup(std::move(lookup))
+    , m_grid(new PlaybackGrid(this))
+    , m_player(new PlaybackGroup(m_grid->views(), m_lookup, this))
     , m_timeline(new Timeline(this))
-    , m_date(new QDateEdit(QDate::currentDate(), this))
-    , m_previousDay(new QPushButton(this))
-    , m_nextDay(new QPushButton(this))
-    , m_play(new QPushButton(this))
-    , m_back(new QPushButton(tr("−10 s"), this))
-    , m_forward(new QPushButton(tr("+10 s"), this))
-    , m_rate(new QComboBox(this))
-    , m_time(new QLabel(this))
+    , m_loaded(PlaybackGrid::maxTiles, false)
 {
     setFocusPolicy(Qt::StrongFocus);
-    m_view->setIdleColor(QColor::fromRgba(Theme::tile));
-
-    m_date->setCalendarPopup(true);
-    m_date->setDisplayFormat(QStringLiteral("ddd dd.MM.yyyy"));
-    m_date->setMaximumDate(QDate::currentDate().addDays(1)); // the recorder's clock may be ahead
-    m_date->setAccessibleName(tr("Tag"));
-    m_date->calendarWidget()->setFirstDayOfWeek(Qt::Monday);
-    m_date->calendarWidget()->setVerticalHeaderFormat(QCalendarWidget::NoVerticalHeader);
-    m_previousDay->setIcon(Theme::icon(Theme::Glyph::Left));
-    m_previousDay->setToolTip(tr("Vorheriger Tag (Strg+←)"));
-    m_nextDay->setIcon(Theme::icon(Theme::Glyph::Right));
-    m_nextDay->setToolTip(tr("Nächster Tag (Strg+→)"));
-    m_play->setObjectName(QStringLiteral("play"));
-    m_play->setToolTip(tr("Abspielen und Pause (Leertaste)"));
-    m_back->setToolTip(tr("10 Sekunden zurück (←), eine Minute zurück (Umschalt+←)"));
-    m_forward->setToolTip(tr("10 Sekunden vor (→), eine Minute vor (Umschalt+→)"));
-    for (const int rate : {1, 2, 4, 8})
-        m_rate->addItem(QStringLiteral("%1×").arg(rate), rate);
-    m_rate->setToolTip(tr("Geschwindigkeit (+ und −)"));
-    m_rate->setAccessibleName(tr("Geschwindigkeit"));
-    m_time->setObjectName(QStringLiteral("title"));
-    m_time->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    // The keys are meant for the player.
-    for (QWidget *widget : std::initializer_list<QWidget *>{m_previousDay, m_nextDay, m_play, m_back,
-                                                            m_forward, m_rate})
-        widget->setFocusPolicy(Qt::NoFocus);
-    m_date->setFocusPolicy(Qt::ClickFocus);
-
-    auto *controls = new QHBoxLayout;
-    controls->setContentsMargins(10, 0, 10, 0);
-    controls->setSpacing(6);
-    controls->addWidget(m_previousDay);
-    controls->addWidget(m_date);
-    controls->addWidget(m_nextDay);
-    controls->addStretch(1);
-    controls->addWidget(m_back);
-    controls->addWidget(m_play);
-    controls->addWidget(m_forward);
-    controls->addWidget(m_rate);
-    controls->addStretch(1);
-    controls->addWidget(m_time);
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 8, 0, 10);
     layout->setSpacing(8);
-    layout->addWidget(m_view, 1);
+    layout->addWidget(m_grid, 1);
     layout->addWidget(m_timeline);
-    layout->addLayout(controls);
+    layout->addWidget(createControls());
+    layout->addWidget(createExportBar());
 
-    connect(m_previousDay, &QPushButton::clicked, this, [this] { stepDay(-1); });
-    connect(m_nextDay, &QPushButton::clicked, this, [this] { stepDay(+1); });
-    connect(m_date, &QDateEdit::dateChanged, this, &PlaybackView::showDay);
-    connect(m_play, &QPushButton::clicked, this, &PlaybackView::togglePlaying);
-    connect(m_back, &QPushButton::clicked, this, [this] { jump(-10); });
-    connect(m_forward, &QPushButton::clicked, this, [this] { jump(10); });
-    connect(m_rate, &QComboBox::currentIndexChanged, this,
-            [this] { m_player->setRate(m_rate->currentData().toInt()); });
+    connect(m_grid, &PlaybackGrid::selectionChanged, this, [this] {
+        m_player->setLeader(m_grid->selected());
+        setSound(m_sound);
+        showRecordings();
+        updateControls();
+        emit selectionChanged();
+    });
+    connect(m_grid, &PlaybackGrid::activated, this, &PlaybackView::activated);
+    connect(m_grid, &PlaybackGrid::cameraDropped, this, [this](int tile, const Camera &camera) {
+        m_grid->select(tile);
+        setCamera(camera);
+        setFocus();
+        emit selectionChanged();
+    });
+    connect(m_grid, &PlaybackGrid::tileDropped, this, [this](int from, int to) {
+        const auto first = m_grid->camera(from);
+        const auto second = m_grid->camera(to);
+        assign(from, second);
+        assign(to, first);
+        m_grid->select(to);
+        searchNext();
+    });
     connect(m_timeline, &Timeline::timeChosen, this, [this](const QDateTime &time) {
         m_player->seek(time);
         m_player->play();
         setFocus();
     });
-    connect(m_player, &RecordingPlayer::positionChanged, this, [this] {
+    connect(m_timeline, &Timeline::rangeChanged, this, &PlaybackView::setRange);
+    connect(m_player, &PlaybackGroup::positionChanged, this, [this] {
         m_timeline->setPosition(m_player->position());
         updateControls();
     });
-    connect(m_player, &RecordingPlayer::stateChanged, this, [this] {
+    connect(m_player, &PlaybackGroup::stateChanged, this, [this] {
         updateControls();
         emit stateChanged();
     });
-    connect(m_player, &RecordingPlayer::rateRejected, this, [this] {
-        m_view->showBanner(tr("Der Rekorder liefert nur normale Geschwindigkeit"));
+    connect(m_player, &PlaybackGroup::rateRejected, this, [this] {
+        view()->showBanner(tr("Der Rekorder liefert nur normale Geschwindigkeit"));
     });
-    connect(m_player, &RecordingPlayer::finished, this, &PlaybackView::reachedEnd);
-    connect(m_player, &RecordingPlayer::loginRejected, this, &PlaybackView::loginRejected);
+    connect(m_player, &PlaybackGroup::finished, this, &PlaybackView::reachedEnd);
+    connect(m_player, &PlaybackGroup::loginRejected, this, &PlaybackView::loginRejected);
     m_refreshTimer.setInterval(60'000);
     connect(&m_refreshTimer, &QTimer::timeout, this, [this] {
-        if (day() >= QDate::currentDate() && !m_search && !m_player->recordings().isEmpty())
-            search(true);
+        if (day() < QDate::currentDate() || m_search || !m_queue.isEmpty())
+            return;
+        for (int i = 0; i < m_grid->count(); ++i) {
+            if (m_loaded[i] && !m_player->track(i).recordings().isEmpty())
+                m_queue.append({i, true});
+        }
+        searchNext();
     });
 
     m_timeline->setDay(midnight(day()));
-    setCamera(std::nullopt);
+    for (int i = 0; i < PlaybackGrid::maxTiles; ++i)
+        assign(i, std::nullopt);
+    updateControls();
+}
+
+// While a view waits for its stream to end, events are processed. Nothing may start a new one.
+PlaybackView::~PlaybackView()
+{
+    m_queue.clear();
+    delete m_search;
+    m_player->disconnect(this);
+    delete m_player;
+}
+
+QWidget *PlaybackView::createControls()
+{
+    m_date = new QDateEdit(QDate::currentDate(), this);
+    m_date->setCalendarPopup(true);
+    m_date->setDisplayFormat(tr("ddd dd.MM.yyyy", "date format"));
+    m_date->setMaximumDate(QDate::currentDate().addDays(1)); // the recorder's clock may be ahead
+    m_date->setAccessibleName(tr("Tag"));
+    m_date->calendarWidget()->setFirstDayOfWeek(Qt::Monday);
+    m_date->calendarWidget()->setVerticalHeaderFormat(QCalendarWidget::NoVerticalHeader);
+    m_date->setFocusPolicy(Qt::ClickFocus);
+    connect(m_date, &QDateEdit::dateChanged, this, &PlaybackView::showDay);
+
+    // The keys are meant for the player, so the buttons do not take the focus.
+    const auto button = [this](const QString &text, const QString &toolTip) {
+        auto *result = new QPushButton(text, this);
+        result->setToolTip(toolTip);
+        result->setFocusPolicy(Qt::NoFocus);
+        return result;
+    };
+    m_previousDay = button({}, tr("Vorheriger Tag (Strg+←)"));
+    m_previousDay->setIcon(Theme::icon(Theme::Glyph::Left));
+    m_nextDay = button({}, tr("Nächster Tag (Strg+→)"));
+    m_nextDay->setIcon(Theme::icon(Theme::Glyph::Right));
+    m_play = button({}, tr("Abspielen und Pause (Leertaste)"));
+    m_play->setObjectName(QStringLiteral("play"));
+    m_back = button(tr("−10 s"), tr("10 Sekunden zurück (←), eine Minute zurück (Umschalt+←)"));
+    m_forward = button(tr("+10 s"), tr("10 Sekunden vor (→), eine Minute vor (Umschalt+→)"));
+    m_export = button(tr("Export"), tr("Einen Zeitraum als Datei speichern (E)"));
+    m_export->setObjectName(QStringLiteral("export"));
+    m_export->setCheckable(true);
+    m_rate = new QComboBox(this);
+    for (const int rate : {1, 2, 4, 8})
+        m_rate->addItem(QStringLiteral("%1×").arg(rate), rate);
+    m_rate->setToolTip(tr("Geschwindigkeit (+ und −)"));
+    m_rate->setAccessibleName(tr("Geschwindigkeit"));
+    m_rate->setFocusPolicy(Qt::NoFocus);
+    m_time = new QLabel(this);
+    m_time->setMinimumWidth(fontMetrics().horizontalAdvance(QStringLiteral("00:00:00")) + 4);
+    m_time->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+
+    connect(m_previousDay, &QPushButton::clicked, this, [this] { stepDay(-1); });
+    connect(m_nextDay, &QPushButton::clicked, this, [this] { stepDay(+1); });
+    connect(m_play, &QPushButton::clicked, this, &PlaybackView::togglePlaying);
+    connect(m_back, &QPushButton::clicked, this, [this] { jump(-10); });
+    connect(m_forward, &QPushButton::clicked, this, [this] { jump(10); });
+    connect(m_export, &QPushButton::toggled, this, &PlaybackView::setExporting);
+    connect(m_rate, &QComboBox::currentIndexChanged, this,
+            [this] { m_player->setRate(m_rate->currentData().toInt()); });
+
+    auto *controls = new QWidget(this);
+    auto *row = new QHBoxLayout(controls);
+    row->setContentsMargins(10, 0, 10, 0);
+    row->setSpacing(6);
+    for (QWidget *widget : std::initializer_list<QWidget *>{m_previousDay, m_date, m_nextDay})
+        row->addWidget(widget);
+    row->addStretch(1);
+    for (QWidget *widget : std::initializer_list<QWidget *>{m_back, m_play, m_forward, m_rate})
+        row->addWidget(widget);
+    row->addStretch(1);
+    row->addWidget(m_export);
+    row->addWidget(m_time);
+    return controls;
+}
+
+QWidget *PlaybackView::createExportBar()
+{
+    m_exportBar = new QWidget(this);
+    m_exportBar->setObjectName(QStringLiteral("exportBar"));
+    const auto edit = [this](const QString &name) {
+        auto *result = new QTimeEdit(m_exportBar);
+        result->setDisplayFormat(QStringLiteral("HH:mm:ss"));
+        result->setAccessibleName(name);
+        result->setFocusPolicy(Qt::ClickFocus);
+        connect(result, &QTimeEdit::timeChanged, this, &PlaybackView::updateRange);
+        return result;
+    };
+    m_from = edit(tr("Anfang"));
+    m_from->setToolTip(tr("Anfang; I setzt ihn auf die aktuelle Stelle"));
+    m_to = edit(tr("Ende"));
+    m_to->setToolTip(tr("Ende; O setzt es auf die aktuelle Stelle"));
+    m_length = new QLabel(m_exportBar);
+    m_length->setObjectName(QStringLiteral("hint"));
+    auto *save = new QPushButton(tr("Speichern …"), m_exportBar);
+    save->setObjectName(QStringLiteral("primary"));
+    auto *cancel = new QPushButton(tr("Abbrechen"), m_exportBar);
+    for (QPushButton *button : {save, cancel})
+        button->setFocusPolicy(Qt::NoFocus);
+    connect(save, &QPushButton::clicked, this, &PlaybackView::saveRange);
+    connect(cancel, &QPushButton::clicked, this, [this] { m_export->setChecked(false); });
+
+    auto *row = new QHBoxLayout(m_exportBar);
+    row->setContentsMargins(10, 0, 10, 0);
+    row->setSpacing(6);
+    row->addWidget(new QLabel(tr("Zeitraum von"), m_exportBar));
+    row->addWidget(m_from);
+    row->addWidget(new QLabel(tr("bis"), m_exportBar));
+    row->addWidget(m_to);
+    row->addWidget(m_length, 1);
+    row->addWidget(save);
+    row->addWidget(cancel);
+    m_exportBar->hide();
+    return m_exportBar;
 }
 
 QDate PlaybackView::day() const { return m_date->date(); }
+LiveView *PlaybackView::view() const { return m_grid->view(m_grid->selected()); }
+LiveView *PlaybackView::view(int tile) const { return m_grid->view(tile); }
+std::optional<Camera> PlaybackView::camera() const { return m_grid->camera(m_grid->selected()); }
+GridLayout PlaybackView::layoutKind() const { return m_grid->layoutKind(); }
+bool PlaybackView::isEnlarged() const { return m_grid->isEnlarged(); }
+void PlaybackView::setEnlarged(bool on) { m_grid->setEnlarged(on); }
+
+// Gives a tile its camera. The recordings are looked for by searchNext().
+void PlaybackView::assign(int tile, const std::optional<Camera> &camera)
+{
+    m_grid->setCamera(tile, camera);
+    load(tile);
+}
+
+void PlaybackView::load(int tile)
+{
+    const auto camera = tile < m_grid->count() ? m_grid->camera(tile) : std::nullopt;
+    RecordingTrack &track = m_player->track(tile);
+    m_queue.removeIf([&](const Search &search) { return search.tile == tile; });
+    track.setCamera(camera);
+    m_loaded[tile] = false;
+    if (camera) {
+        m_queue.append({tile, false});
+        track.setMessage(tr("Suche Aufnahmen …"));
+    } else {
+        track.setMessage(m_grid->count() == 1
+                             ? tr("Links eine Kamera doppelt anklicken,\num ihre Aufnahmen zu sehen.")
+                             : tr("Kamera hierher ziehen oder\nlinks doppelklicken"));
+    }
+    showRecordings();
+}
+
+void PlaybackView::loadAll()
+{
+    // The time of day is kept, to compare days.
+    if (m_player->position().isValid())
+        m_wanted = m_player->position().time();
+    m_player->pause();
+    delete m_search;
+    m_queue.clear();
+    for (int i = 0; i < PlaybackGrid::maxTiles; ++i)
+        load(i);
+    m_startWhenLoaded = true;
+}
 
 void PlaybackView::setCamera(const std::optional<Camera> &camera)
 {
-    if (camera && m_camera && camera->isSameAs(*m_camera) && !m_player->recordings().isEmpty())
+    const int tile = m_grid->selected();
+    const auto current = m_grid->camera(tile);
+    if (camera && current && camera->isSameAs(*current) && !m_player->track(tile).recordings().isEmpty())
         return;
-    m_camera = camera;
-    search(false);
+    assign(tile, camera);
+    // It joins the others, or starts at the same time of day as its predecessor.
+    if (!m_player->isPlaying() || m_player->blocks().isEmpty()) {
+        if (m_player->position().isValid())
+            m_wanted = m_player->position().time();
+        m_player->pause();
+        m_startWhenLoaded = camera.has_value();
+    }
+    updateControls();
+    searchNext();
+}
+
+void PlaybackView::showCamera(const Camera &camera)
+{
+    for (int i = 0; i < m_grid->count(); ++i) {
+        if (m_grid->camera(i) && m_grid->camera(i)->isSameAs(camera)) {
+            m_grid->select(i);
+            return;
+        }
+    }
+    setCamera(camera);
+}
+
+void PlaybackView::fill(const QList<Camera> &cameras)
+{
+    for (int i = 0; i < std::min(m_grid->count(), int(cameras.size())); ++i)
+        m_grid->setCamera(i, cameras.at(i));
+    loadAll();
+    searchNext();
+    emit selectionChanged();
+}
+
+void PlaybackView::setLayout(GridLayout layout, const QList<Camera> &suggestions)
+{
+    if (tileCount(layout) > PlaybackGrid::maxTiles || layout == m_grid->layoutKind())
+        return;
+    const int before = m_grid->count();
+    // The camera the user is looking at must not get lost in a smaller grid.
+    const auto selected = camera();
+    const bool lost = m_grid->selected() >= tileCount(layout);
+    m_grid->setLayout(layout);
+    if (lost)
+        assign(m_grid->selected(), selected);
+
+    QList<Camera> unused = suggestions;
+    for (int i = 0; i < m_grid->count(); ++i) {
+        if (const auto &shown = m_grid->camera(i))
+            unused.removeIf([&](const Camera &camera) { return camera.isSameAs(*shown); });
+    }
+    for (int i = 0; i < PlaybackGrid::maxTiles; ++i) {
+        if (i < m_grid->count() && !m_grid->camera(i) && !unused.isEmpty())
+            m_grid->setCamera(i, unused.takeFirst());
+        if ((i < before) != (i < m_grid->count()) || !m_grid->camera(i))
+            load(i);
+    }
+    if (m_player->blocks().isEmpty())
+        m_startWhenLoaded = true;
+    searchNext();
+    emit selectionChanged();
 }
 
 void PlaybackView::showDay(const QDate &day)
 {
     const QSignalBlocker blocker(m_date);
     m_date->setDate(day);
-    search(false);
+    m_export->setChecked(false);
+    m_timeline->setDay(midnight(day));
+    loadAll();
+    updateControls();
+    searchNext();
 }
 
 void PlaybackView::stepDay(int direction, bool fromStart)
@@ -159,120 +361,141 @@ void PlaybackView::setActive(bool on)
     if (on) {
         m_date->setMaximumDate(QDate::currentDate().addDays(1)); // it may be running for days
         m_refreshTimer.start();
-        if (m_player->recordings().isEmpty())
-            search(false);
-        else if (m_resume)
+        if (m_resume)
             m_player->play();
+        searchNext();
     } else {
         m_refreshTimer.stop();
         m_resume = m_player->isPlaying();
         m_player->pause();
+        // What was not found yet is looked for next time.
+        if (m_search) {
+            delete m_search;
+            for (int i = 0; i < m_grid->count(); ++i) {
+                if (m_grid->camera(i) && !m_loaded[i])
+                    load(i);
+            }
+        }
     }
 }
 
-void PlaybackView::search(bool quiet)
+void PlaybackView::searchNext()
 {
-    delete m_search;
-    if (!quiet) {
-        // The time of day is kept, to compare cameras or days.
-        const QDateTime position = m_player->position();
-        if (position.isValid() && !m_player->recordings().isEmpty())
-            m_wanted = position.time();
-        m_player->setCamera(m_camera);
-        m_timeline->setDay(midnight(day()));
-        updateControls();
-    }
-    if (!m_camera)
-        return showText(tr("Links eine Kamera doppelt anklicken,\num ihre Aufnahmen zu sehen."));
-    if (!m_active)
+    if (!m_active || m_search)
         return;
-    const auto access = m_lookup(m_camera->device);
-    if (!access)
-        return showText(tr("Anmeldung nötig.\nBitte links das Gerät öffnen."));
-    if (!quiet)
-        showText(tr("Suche Aufnahmen …"));
-
-    const QDateTime start = midnight(day());
-    m_search = new RecordingSearch(access->device, access->credentials, m_camera->channel, start,
-                                   start.addDays(1), this);
-    connect(m_search, &RecordingSearch::finished, this,
-            [this, quiet](Error error, const QList<Recording> &recordings) {
-                m_search->deleteLater();
-                m_search.clear();
-                searchFinished(error, recordings, quiet);
-            });
-    m_search->start();
+    while (!m_queue.isEmpty()) {
+        const Search next = m_queue.takeFirst();
+        const auto &camera = m_grid->camera(next.tile);
+        if (!camera)
+            continue;
+        const auto access = m_lookup(camera->device);
+        if (!access) {
+            if (!next.quiet)
+                m_player->track(next.tile).setMessage(tr("Anmeldung nötig.\nBitte links das Gerät öffnen."));
+            continue;
+        }
+        const QDateTime start = midnight(day());
+        m_search = new RecordingSearch(access->device, access->credentials, camera->channel, start,
+                                       start.addDays(1), this);
+        connect(m_search, &RecordingSearch::finished, this,
+                [this, next](Error error, const QList<Recording> &recordings) {
+                    m_search->deleteLater();
+                    m_search.clear();
+                    searchFinished(next.tile, error, recordings, next.quiet);
+                    searchNext();
+                });
+        m_search->start();
+        return;
+    }
+    if (std::exchange(m_startWhenLoaded, false))
+        startPlaying();
 }
 
-void PlaybackView::searchFinished(Error error, const QList<Recording> &recordings, bool quiet)
+void PlaybackView::searchFinished(int tile, Error error, const QList<Recording> &recordings, bool quiet)
 {
-    if (error == Error::LoginRejected) {
-        const Device device = m_camera->device;
-        showText(tr("Anmeldung abgelehnt. Bitte Benutzer und Passwort prüfen."));
-        emit loginRejected(device);
-        return;
-    }
+    RecordingTrack &track = m_player->track(tile);
     if (quiet) {
         if (error == Error::None && !recordings.isEmpty()) {
-            m_player->setRecordings(recordings);
-            m_timeline->setRecordings(recordings);
+            track.setRecordings(recordings);
+            showRecordings();
         }
         return;
     }
+    m_loaded[tile] = error == Error::None;
     switch (error) {
-    case Error::None: break;
+    case Error::None:
+        track.setMessage(recordings.isEmpty() ? tr("An diesem Tag gibt es keine Aufnahmen.") : QString());
+        break;
     case Error::Unreachable:
-        return showText(tr("Das Gerät antwortet nicht. Stimmt die Adresse?"));
+        track.setMessage(tr("Das Gerät antwortet nicht. Stimmt die Adresse?"));
+        break;
     case Error::NotAllowed:
-        return showText(tr("Dieses Benutzerkonto darf keine Aufnahmen ansehen.\n"
-                           "Das Recht „Wiedergabe“ wird am Gerät vergeben."));
+        track.setMessage(tr("Dieses Benutzerkonto darf keine Aufnahmen ansehen.\n"
+                            "Das Recht „Wiedergabe“ wird am Gerät vergeben."));
+        break;
     case Error::NotSupported:
-        return showText(tr("Dieses Gerät bietet keine Aufnahmen an."));
-    case Error::LoginRejected:
+        track.setMessage(tr("Dieses Gerät bietet keine Aufnahmen an."));
+        break;
     case Error::UnexpectedReply:
-        return showText(tr("Das Gerät hat auf die Suche nach Aufnahmen unerwartet geantwortet."));
+        track.setMessage(tr("Das Gerät hat auf die Suche nach Aufnahmen unerwartet geantwortet."));
+        break;
+    case Error::LoginRejected:
+        track.setMessage(tr("Anmeldung abgelehnt. Bitte Benutzer und Passwort prüfen."));
+        // From now on the lookup finds no login, so the other tiles do not try it.
+        emit loginRejected(Device(m_grid->camera(tile)->device));
+        break;
     }
-    if (recordings.isEmpty())
-        return showText(tr("An diesem Tag gibt es keine Aufnahmen."));
+    track.setRecordings(recordings);
+    showRecordings();
+    updateControls();
+}
 
-    m_player->setRecordings(recordings);
-    m_timeline->setRecordings(recordings);
-    showText({});
-    const QDateTime last = recordings.last().end;
+void PlaybackView::startPlaying()
+{
+    const auto blocks = m_player->blocks();
+    if (blocks.isEmpty())
+        return;
+    const QDateTime last = blocks.last().end;
     QDateTime from = m_wanted.isValid() ? QDateTime(day(), m_wanted, QTimeZone::UTC) : last;
-    if (from >= last)
-        from = std::max(recordings.first().start, last.addSecs(-300));
+    if (from.addSecs(1) >= last)
+        from = std::max(blocks.first().start, last.addSecs(-300));
     m_player->seek(from);
     m_player->play();
     updateControls();
 }
 
+// The timeline shows the selected camera, and the others in the background.
+void PlaybackView::showRecordings()
+{
+    m_timeline->setRecordings(m_player->track(m_grid->selected()).recordings());
+    m_timeline->setOthers(m_grid->count() > 1 ? m_player->blocks() : QList<Recording>());
+}
+
 // Goes on with the next day, as long as there is one.
 void PlaybackView::reachedEnd()
 {
-    if (day() < QDate::currentDate()) {
+    if (day() < QDate::currentDate())
         stepDay(+1, true);
-    } else {
-        m_view->showBanner(tr("Ende der Aufnahmen"));
-    }
+    else
+        view()->showBanner(tr("Ende der Aufnahmen"));
 }
 
 void PlaybackView::togglePlaying()
 {
     if (m_player->isPlaying())
         m_player->pause();
-    else if (!m_player->recordings().isEmpty())
+    else if (!m_player->blocks().isEmpty())
         m_player->play();
 }
 
 void PlaybackView::jump(int seconds)
 {
-    if (m_player->recordings().isEmpty())
+    const auto blocks = m_player->blocks();
+    if (blocks.isEmpty())
         return;
     QDateTime target = m_player->position().addSecs(seconds);
     // Backwards across a gap: otherwise it would end up where it started.
     if (seconds < 0) {
-        const auto blocks = Recordings::joined(m_player->recordings());
         for (qsizetype i = 1; i < blocks.size(); ++i) {
             if (target >= blocks.at(i - 1).end && target < blocks.at(i).start)
                 target = std::max(blocks.at(i - 1).start, blocks.at(i - 1).end.addSecs(seconds));
@@ -286,39 +509,163 @@ void PlaybackView::changeRate(int direction)
     m_rate->setCurrentIndex(std::clamp(m_rate->currentIndex() + direction, 0, m_rate->count() - 1));
 }
 
-void PlaybackView::setSound(bool on) { m_view->player().setMuted(!on); }
+void PlaybackView::setSound(bool on)
+{
+    m_sound = on;
+    for (int i = 0; i < PlaybackGrid::maxTiles; ++i)
+        m_grid->view(i)->player().setMuted(!on || i != m_grid->selected());
+}
+
+void PlaybackView::setExporting(bool on)
+{
+    m_export->setChecked(on);
+    m_exportBar->setVisible(on);
+    if (on && m_player->position().isValid())
+        setRange(m_player->position().addSecs(-30), m_player->position().addSecs(30));
+    else
+        m_timeline->setRange({}, {});
+}
+
+void PlaybackView::setRange(const QDateTime &from, const QDateTime &to)
+{
+    const QDateTime start = midnight(day());
+    const QDateTime end = start.addDays(1).addSecs(-1);
+    const QSignalBlocker blockFrom(m_from);
+    const QSignalBlocker blockTo(m_to);
+    m_from->setTime(std::clamp(from, start, end).time());
+    m_to->setTime(std::clamp(to, start, end).time());
+    updateRange();
+}
+
+void PlaybackView::updateRange()
+{
+    const QDateTime from(day(), m_from->time(), QTimeZone::UTC);
+    const QDateTime to(day(), m_to->time(), QTimeZone::UTC);
+    const bool valid = from < to;
+    if (valid)
+        m_timeline->setRange(from, to);
+    const qint64 seconds = from.secsTo(to);
+    m_length->setText(valid ? tr("%1:%2 min")
+                                  .arg(seconds / 60).arg(seconds % 60, 2, 10, QChar(u'0'))
+                            : tr("Das Ende muss nach dem Anfang liegen."));
+}
+
+// Camera and period in ISO 8601, for example "Hof 2026-12-28T08-30-00--08-31-00.mp4". Windows does
+// not allow colons in file names; the standard provides "--" in place of the slash.
+QString PlaybackView::exportName(const Camera &camera, const QDateTime &from, const QDateTime &to)
+{
+    static const QRegularExpression forbidden(QStringLiteral("[\\\\/:*?\"<>|\\x00-\\x1f]"));
+    const QString name = camera.name.trimmed().isEmpty() ? tr("Kanal %1").arg(camera.channel)
+                                                         : camera.name.trimmed();
+    return QString(name).replace(forbidden, QStringLiteral("_"))
+        + from.toString(QStringLiteral(" yyyy-MM-ddTHH-mm-ss")) + QStringLiteral("--")
+        + to.toString(QStringLiteral("HH-mm-ss")) + QStringLiteral(".mp4");
+}
+
+QList<ExportJob> PlaybackView::exportJobs(const QString &file) const
+{
+    QList<ExportJob> jobs;
+    const auto &recordings = m_player->track(m_grid->selected()).recordings();
+    const QDateTime from(day(), m_from->time(), QTimeZone::UTC);
+    const QDateTime to(day(), m_to->time(), QTimeZone::UTC);
+    if (!camera() || from >= to)
+        return jobs;
+    const QFileInfo info(file);
+    const auto parts = Recordings::joined(Recordings::within(recordings, from, to));
+    // If the suggested name was kept, every part is named after its own time.
+    const bool suggested = !parts.isEmpty()
+        && info.fileName() == exportName(*camera(), parts.first().start, parts.first().end);
+    for (const Recording &part : parts) {
+        QString name = file;
+        if (!jobs.isEmpty()) {
+            // Only the first name was confirmed by the user, so the others must be free.
+            const QFileInfo own(suggested ? info.dir().filePath(exportName(*camera(), part.start, part.end))
+                                          : file);
+            const auto taken = [&](const QString &candidate) {
+                return QFileInfo::exists(candidate)
+                    || std::ranges::any_of(jobs, [&](const ExportJob &job) { return job.file == candidate; });
+            };
+            name = own.filePath();
+            for (int number = 2; taken(name); ++number) {
+                name = info.dir().filePath(QStringLiteral("%1 (%2).%3").arg(own.completeBaseName())
+                                               .arg(number).arg(own.suffix()));
+            }
+        }
+        const auto first = std::ranges::find_if(recordings, [&](const Recording &recording) {
+            return recording.start <= part.start && part.start < recording.end;
+        });
+        jobs.append({*camera(), part.start, part.end,
+                     first != recordings.end() ? first->uri : QString(), name});
+    }
+    return jobs;
+}
+
+void PlaybackView::saveRange()
+{
+    const auto jobs = exportJobs({});
+    if (jobs.isEmpty()) {
+        m_length->setText(tr("In diesem Zeitraum gibt es keine Aufnahme dieser Kamera."));
+        return;
+    }
+    static QString folder = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
+    const QString suggestion = exportName(*camera(), jobs.first().from, jobs.first().to);
+    const QString file = QFileDialog::getSaveFileName(
+        this, tr("Aufzeichnung speichern"), QDir(folder).filePath(suggestion), tr("MP4-Video (*.mp4)"));
+    if (file.isEmpty())
+        return;
+    folder = QFileInfo(file).path();
+    for (const ExportJob &job : exportJobs(file))
+        emit exportRequested(job);
+    m_export->setChecked(false);
+    setFocus();
+}
 
 void PlaybackView::refreshDevice(const Device &device)
 {
-    if (!m_camera || !m_camera->device.isSameAs(device))
-        return;
-    if (const auto access = m_lookup(device)) {
-        m_camera->device = access->device;
-        for (const Channel &channel : access->channels) {
-            if (channel.number == m_camera->channel)
-                m_camera->name = channel.name;
+    const auto access = m_lookup(device);
+    bool changed = false;
+    for (int i = 0; i < PlaybackGrid::maxTiles; ++i) {
+        auto camera = m_grid->camera(i);
+        if (!camera || !camera->device.isSameAs(device))
+            continue;
+        if (access) {
+            camera->device = access->device;
+            for (const Channel &channel : access->channels) {
+                if (channel.number == camera->channel)
+                    camera->name = channel.name;
+            }
+            m_grid->setCamera(i, camera);
+        }
+        // What is known already stays, the new address is looked up for every stream.
+        if (access && i < m_grid->count() && m_player->track(i).recordings().isEmpty()) {
+            load(i);
+            changed = true;
         }
     }
-    if (m_player->recordings().isEmpty() || !m_player->isPlaying())
-        search(false);
+    if (changed) {
+        m_startWhenLoaded = m_startWhenLoaded || !m_player->isPlaying();
+        searchNext();
+    }
     emit stateChanged();
 }
 
 void PlaybackView::removeDevice(const Device &device)
 {
-    if (m_camera && m_camera->device.isSameAs(device)) {
-        setCamera(std::nullopt);
-        emit stateChanged();
+    for (int i = 0; i < PlaybackGrid::maxTiles; ++i) {
+        if (m_grid->camera(i) && m_grid->camera(i)->device.isSameAs(device))
+            assign(i, std::nullopt);
     }
+    if (m_player->blocks().isEmpty())
+        m_player->pause();
+    updateControls();
+    emit stateChanged();
 }
-
-void PlaybackView::showText(const QString &text) { m_view->setIdleText(text); }
 
 void PlaybackView::updateControls()
 {
-    const bool any = !m_player->recordings().isEmpty();
+    const bool any = !m_player->blocks().isEmpty();
     m_play->setIcon(Theme::icon(m_player->isPlaying() ? Theme::Glyph::Pause : Theme::Glyph::Play));
-    for (QWidget *widget : std::initializer_list<QWidget *>{m_play, m_back, m_forward, m_rate})
+    for (QWidget *widget : std::initializer_list<QWidget *>{m_play, m_back, m_forward, m_rate, m_export})
         widget->setEnabled(any);
     m_nextDay->setEnabled(day() < m_date->maximumDate());
     m_time->setText(any ? m_player->position().toString(QStringLiteral("HH:mm:ss")) : QString());
@@ -332,6 +679,9 @@ void PlaybackView::keyPressEvent(QKeyEvent *event)
 {
     const int step = event->modifiers() & Qt::ShiftModifier ? 60 : 10;
     const bool byDay = event->modifiers() & Qt::ControlModifier;
+    const QDateTime from(day(), m_from->time(), QTimeZone::UTC);
+    const QDateTime to(day(), m_to->time(), QTimeZone::UTC);
+    const QDateTime position = m_player->position();
     switch (event->key()) {
     case Qt::Key_Space:
         if (!event->isAutoRepeat())
@@ -341,6 +691,22 @@ void PlaybackView::keyPressEvent(QKeyEvent *event)
     case Qt::Key_Right: byDay ? stepDay(+1) : jump(step); break;
     case Qt::Key_Plus: changeRate(+1); break;
     case Qt::Key_Minus: changeRate(-1); break;
+    case Qt::Key_E: m_export->isEnabled() ? m_export->toggle() : void(); break;
+    case Qt::Key_I:
+    case Qt::Key_O:
+        if (!position.isValid() || m_player->blocks().isEmpty())
+            break;
+        if (!m_export->isChecked())
+            m_export->setChecked(true);
+        if (event->key() == Qt::Key_I)
+            setRange(position, to > position ? to : position.addSecs(30));
+        else
+            setRange(from < position ? from : position.addSecs(-30), position);
+        break;
+    case Qt::Key_Delete:
+        setCamera(std::nullopt);
+        emit selectionChanged();
+        break;
     case Qt::Key_Return:
     case Qt::Key_Enter: emit activated(); break;
     default: QWidget::keyPressEvent(event);
@@ -349,8 +715,11 @@ void PlaybackView::keyPressEvent(QKeyEvent *event)
 
 void PlaybackView::mousePressEvent(QMouseEvent *) { setFocus(); }
 
-void PlaybackView::mouseDoubleClickEvent(QMouseEvent *event)
+// Tab goes through the tiles, because the arrow keys move in time.
+bool PlaybackView::focusNextPrevChild(bool next)
 {
-    if (event->button() == Qt::LeftButton && m_view->geometry().contains(event->position().toPoint()))
-        emit activated();
+    if (m_grid->count() == 1 || !hasFocus())
+        return QWidget::focusNextPrevChild(next);
+    m_grid->select((m_grid->selected() + (next ? 1 : m_grid->count() - 1)) % m_grid->count());
+    return true;
 }

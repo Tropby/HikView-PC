@@ -64,6 +64,17 @@ QNetworkReply *IsapiRequest::searchRecordings(QNetworkAccessManager &network, co
     return withLogin(network, network.post(request, terms), credentials);
 }
 
+QNetworkReply *IsapiRequest::downloadRecording(QNetworkAccessManager &network, const Device &device,
+                                               const Credentials &credentials,
+                                               const QByteArray &terms, bool post)
+{
+    QNetworkRequest request = requestFor(device, QStringLiteral("/ISAPI/ContentMgmt/download"));
+    request.setTransferTimeout(20s); // without any data
+    request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/xml"));
+    return withLogin(network, post ? network.post(request, terms) : network.get(request, terms),
+                     credentials);
+}
+
 int IsapiRequest::httpStatus(const QNetworkReply *reply)
 {
     return reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();

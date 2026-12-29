@@ -9,6 +9,7 @@
 #include <functional>
 
 class DevicePanel;
+class ExportList;
 class GridView;
 class LiveView;
 class PlaybackView;
@@ -29,6 +30,7 @@ public:
 
 protected:
     void changeEvent(QEvent *event) override;
+    void closeEvent(QCloseEvent *event) override;
 
 private:
     void createActions();
@@ -45,6 +47,8 @@ private:
     bool isPlayback() const;
     void updateSound();
     LiveView *activeView() const;
+    QWidget *activeArea() const;
+    void updateLayoutActions();
 
     // Scenes
     void showScene(int index, bool byUser);
@@ -75,6 +79,7 @@ private:
     DevicePanel *m_devices;
     GridView *m_grid;
     PlaybackView *m_playback;
+    ExportList *m_exports;
     SceneBar *m_sceneBar = nullptr;
     QToolBar *m_bar;
     QLabel *m_stateDot;
