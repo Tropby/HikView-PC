@@ -28,7 +28,10 @@ struct Device
     QString host = {};
     quint16 httpPort = 80;
     quint16 rtspPort = 554;
-    QString title = {};
+    QString title = {}; // what the device calls itself, usually its model
+    QString name = {};  // given by the user; may be empty
+
+    QString displayName() const { return !name.isEmpty() ? name : !title.isEmpty() ? title : host; }
 
     // Understands "192.168.1.64", "host:8080" and "http://host:8080"; the port is the web port.
     static std::optional<Device> fromAddress(const QString &address);

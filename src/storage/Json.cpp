@@ -17,7 +17,8 @@ QJsonObject fromDevice(const Device &device)
             {"host", device.host},
             {"httpPort", device.httpPort},
             {"rtspPort", device.rtspPort},
-            {"title", device.title}};
+            {"title", device.title},
+            {"name", device.name}};
 }
 
 std::optional<Device> toDevice(const QJsonObject &object)
@@ -28,6 +29,7 @@ std::optional<Device> toDevice(const QJsonObject &object)
     device.httpPort = quint16(object.value("httpPort").toInt(80));
     device.rtspPort = quint16(object.value("rtspPort").toInt(554));
     device.title = object.value("title").toString();
+    device.name = object.value("name").toString();
     if (device.host.isEmpty())
         return std::nullopt;
     return device;

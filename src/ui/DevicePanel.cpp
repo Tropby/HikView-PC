@@ -110,7 +110,7 @@ public:
             details += DevicePanel::tr(" – Anmeldung nötig");
         else if (missing)
             details += DevicePanel::tr(" – nicht gefunden");
-        setText(0, (device.title.isEmpty() ? device.host : device.title) + u'\n' + details);
+        setText(0, device.displayName() + u'\n' + details);
     }
 
     void setChannels(const QList<Channel> &list)
@@ -263,6 +263,10 @@ void DevicePanel::createActions()
         if (item && item->credentials)
             logIn(item, *item->credentials, item->remember);
     });
+    m_rename = new QAction(tr("Umbenennen …"), m_tree);
+    m_rename->setShortcut(Qt::Key_F2);
+    m_rename->setShortcutContext(Qt::WidgetShortcut);
+    connect(m_rename, &QAction::triggered, this, &DevicePanel::askForName);
     m_changeLogin = new QAction(tr("Andere Anmeldedaten …"), m_tree);
     connect(m_changeLogin, &QAction::triggered, this, [this] {
         m_opening = nullptr;
@@ -278,7 +282,8 @@ void DevicePanel::createActions()
 
     auto *separator = new QAction(m_tree);
     separator->setSeparator(true);
-    m_tree->addActions({m_fill, m_reload, m_changeLogin, m_channelCount, separator, m_remove});
+    m_tree->addActions(
+        {m_fill, m_reload, m_rename, m_changeLogin, m_channelCount, separator, m_remove});
     m_tree->setContextMenuPolicy(Qt::ActionsContextMenu);
     updateActions();
 }
@@ -401,6 +406,7 @@ void DevicePanel::showFound(const QList<DiscoveredDevice> &devices, bool searchF
         bool moved = false;
         if (item) {
             device.rtspPort = item->device.rtspPort;
+            device.name = item->device.name;
             if (device.serialNumber.isEmpty())
                 device.serialNumber = item->device.serialNumber;
             if (device.title.isEmpty())
@@ -470,9 +476,43 @@ void DevicePanel::addDevice()
         if (!item->busy) {
             item->device.httpPort = device.httpPort;
             item->device.rtspPort = device.rtspPort;
+            if (!device.name.isEmpty())
+                item->device.name = device.name;
             item->remember = dialog->remember();
         }
         openDevice(item->device, dialog->credentials());
+    });
+    dialog->open();
+}
+
+void DevicePanel::askForName()
+{
+    const DeviceItem *selected = selectedDevice();
+    if (!selected || !selected->own)
+        return;
+    const Device device = selected->device;
+    auto *dialog = new QInputDialog(this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setWindowTitle(tr("Gerät umbenennen"));
+    dialog->setLabelText(tr("Name für %1 in HikView-PC. Leer lassen, um „%2“ zu verwenden. Am Gerät "
+                            "selbst ändert sich nichts.")
+                             .arg(device.host, device.title.isEmpty() ? device.host : device.title));
+    for (auto *label : dialog->findChildren<QLabel *>())
+        label->setWordWrap(true);
+    dialog->setTextValue(device.name);
+    dialog->setOkButtonText(tr("Übernehmen"));
+    dialog->setCancelButtonText(tr("Abbrechen"));
+    connect(dialog, &QInputDialog::textValueSelected, this, [this, device](const QString &text) {
+        DeviceItem *item = itemFor(device);
+        const QString name = text.simplified();
+        if (!item || !item->own || item->busy || name == item->device.name)
+            return;
+        item->device.name = name;
+        item->refresh();
+        showMessage({});
+        if (!save(item))
+            showMessage(tr("Das Gerät konnte nicht gespeichert werden: %1").arg(m_store.path()));
+        emit deviceChanged(item->device);
     });
     dialog->open();
 }
@@ -567,7 +607,11 @@ void DevicePanel::askForLogin(DeviceItem *item, const QString &user, bool rememb
     // The item may disappear while the dialog is open, so look it up again.
     connect(dialog, &QDialog::accepted, this, [this, dialog, device] {
         DeviceItem *item = itemFor(device);
-        logIn(item ? item : addItem(device, false), dialog->credentials(), dialog->remember());
+        if (!item)
+            item = addItem(device, false);
+        if (!item->own)
+            item->device.name = dialog->device().name;
+        logIn(item, dialog->credentials(), dialog->remember());
     });
     dialog->open();
 }
@@ -689,7 +733,7 @@ void DevicePanel::removeSelected()
         QMessageBox::Question, tr("Gerät entfernen"),
         tr("%1 (%2) aus HikView-PC entfernen?\n\nDie gespeicherten Anmeldedaten und ihre Kameras "
            "in allen Szenen werden gelöscht. Am Gerät selbst ändert sich nichts.")
-            .arg(device.title, device.host),
+            .arg(device.displayName(), device.host),
         QMessageBox::Yes | QMessageBox::Cancel, this);
     question->button(QMessageBox::Yes)->setText(tr("Entfernen"));
     question->button(QMessageBox::Cancel)->setText(tr("Abbrechen"));
@@ -710,7 +754,9 @@ void DevicePanel::removeSelected()
         const auto otherAddresses = item->otherAddresses;
         delete item;
         if (found) {
-            DeviceItem *again = addItem(device, false);
+            Device unnamed = device;
+            unnamed.name.clear();
+            DeviceItem *again = addItem(unnamed, false);
             again->found = true;
             again->activated = activated;
             again->otherAddresses = otherAddresses;
@@ -832,6 +878,7 @@ void DevicePanel::updateActions()
     const bool usable = item && item->own && !item->busy;
     m_fill->setEnabled(usable && item->credentials && !item->channels.isEmpty());
     m_reload->setEnabled(usable && item->credentials);
+    m_rename->setEnabled(usable);
     m_changeLogin->setEnabled(usable);
     // Only while the names are unknown, because a real list is better than a number.
     m_channelCount->setVisible(usable && item->credentials

@@ -182,7 +182,7 @@ private slots:
         logIn(m_fake->password, false);
         QTRY_COMPARE(streams.count(), 1);
         m_tree->setCurrentItem(first());
-        m_tree->actions().at(2)->trigger();
+        m_tree->actions().at(3)->trigger();
         logIn("tippfehler", false);
         QTRY_VERIFY(dialog() && dialog()->findChild<QLabel *>("problem"));
         dialog()->reject();
@@ -280,6 +280,44 @@ private slots:
         QCOMPARE(m_fake->badLogins, 0);
     }
 
+    void devicesCanBeNamed()
+    {
+        m_panel->showFound({fakeDevice()}, true);
+        activate(first());
+        dialog()->findChild<QLineEdit *>("name")->setText("  Einfahrt ");
+        logIn("falsch", true);
+        QTRY_VERIFY(dialog() && dialog()->findChild<QLabel *>("problem"));
+        QCOMPARE(dialog()->findChild<QLineEdit *>("name")->text(), "Einfahrt"); // not lost
+        logIn(m_fake->password, true);
+        QTRY_COMPARE(own()->childCount(), 1);
+        QVERIFY(text(0).startsWith("Einfahrt\n127.0.0.1"));
+
+        m_panel->showFound({fakeDevice()}, true); // a search brings back the model only
+        QVERIFY(text(0).startsWith("Einfahrt\n"));
+        restart();
+        QVERIFY(text(0).startsWith("Einfahrt\n"));
+
+        const auto rename = [this](const QString &name) {
+            m_tree->setCurrentItem(first());
+            m_tree->setFocus();
+            QTest::keyClick(m_tree, Qt::Key_F2);
+            auto *question = m_panel->findChild<QInputDialog *>();
+            QVERIFY(question);
+            question->setTextValue(name);
+            question->accept();
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        };
+        QSignalSpy changed(m_panel.get(), &DevicePanel::deviceChanged);
+        rename("Rekorder Keller");
+        QCOMPARE(changed.count(), 1);
+        QVERIFY(text(0).startsWith("Rekorder Keller\n"));
+        QCOMPARE((Camera{m_panel->accounts().first().device, 1, "Tor"}).title(), "Tor (Rekorder Keller)");
+        rename("");
+        QVERIFY(text(0).startsWith("DS-TEST\n"));
+        restart();
+        QVERIFY(text(0).startsWith("DS-TEST\n"));
+    }
+
     void channelCountCanBeEntered()
     {
         m_panel->showFound({fakeDevice()}, true); // the fake refuses the channel list
@@ -287,7 +325,7 @@ private slots:
         logIn(m_fake->password, true);
         QTRY_COMPARE(own()->childCount(), 1);
         m_tree->setCurrentItem(first());
-        QAction *action = m_tree->actions().at(3);
+        QAction *action = m_tree->actions().at(4);
         QVERIFY(action->isVisible());
         QSignalSpy changed(m_panel.get(), &DevicePanel::deviceChanged);
         action->trigger();

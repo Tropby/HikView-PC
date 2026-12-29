@@ -19,6 +19,8 @@ struct Settings
     int cycleInterval = 20; // seconds
     bool keepConnected = true; // cameras of the scenes that are not visible
     Language language = Language::System;
+    bool showPtz = true; // for cameras that can be turned or zoomed
+    int ptzSpeed = 50;   // percent
 
     static QString defaultAccent() { return QStringLiteral("#d3202b"); }
     static QString defaultPath();

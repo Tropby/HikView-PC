@@ -24,6 +24,7 @@ public:
 private:
     Device m_device;
     QLineEdit *m_address = nullptr;
+    QLineEdit *m_name = nullptr; // only for new devices
     QSpinBox *m_httpPort = nullptr;
     QSpinBox *m_rtspPort = nullptr;
     QLineEdit *m_user;

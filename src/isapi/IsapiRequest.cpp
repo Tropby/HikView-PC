@@ -75,6 +75,27 @@ QNetworkReply *IsapiRequest::downloadRecording(QNetworkAccessManager &network, c
                      credentials);
 }
 
+QString IsapiRequest::ptzPath(bool proxy)
+{
+    return proxy ? QStringLiteral("/ISAPI/ContentMgmt/PTZCtrlProxy/channels")
+                 : QStringLiteral("/ISAPI/PTZCtrl/channels");
+}
+
+QNetworkReply *IsapiRequest::movePtz(QNetworkAccessManager &network, const Device &device,
+                                     const Credentials &credentials, int ptzChannel, bool proxy,
+                                     int pan, int tilt, int zoom)
+{
+    QNetworkRequest request =
+        requestFor(device, ptzPath(proxy) + QStringLiteral("/%1/continuous").arg(ptzChannel));
+    request.setTransferTimeout(2s); // a stop may be waiting behind it
+    request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/xml"));
+    const QString speeds = QStringLiteral(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<PTZData version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\">"
+        "<pan>%1</pan><tilt>%2</tilt><zoom>%3</zoom></PTZData>\n").arg(pan).arg(tilt).arg(zoom);
+    return withLogin(network, network.put(request, speeds.toUtf8()), credentials);
+}
+
 int IsapiRequest::httpStatus(const QNetworkReply *reply)
 {
     return reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();

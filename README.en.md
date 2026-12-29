@@ -19,15 +19,17 @@
 ![Live view with nine cameras in the light design](docs/live-en.png)
 
 > [!IMPORTANT]
-> HikView-PC does **not** change any settings on cameras or recorders. It only watches.
+> HikView-PC does **not** change any settings on cameras or recorders. It can move PTZ
+> cameras while you operate the controls; other than that it only watches.
 
 > [!NOTE]
 > 🤖 This software was created with AI (Claude by Anthropic).
 
 ## ✨ Features
 
-- 🔍 **Find devices** on the network via SADP and ONVIF, or add them by IP address
+- 🔍 **Find devices** on the network via SADP and ONVIF, or add them by IP address, and name them
 - 🎥 **Live view** with up to 16 cameras, arranged by drag and drop
+- 🕹️ **PTZ**: pan, tilt and zoom cameras that support it
 - 🎬 **Scenes** saved as tabs and shown one after the other automatically
 - ⏪ **Playback** from the recorder, up to nine cameras on a common clock
 - 💾 **Export** of a period as MP4, with no loss of picture quality
@@ -35,8 +37,6 @@
 - 🌍 **English and German**
 - ⌨️ **Mouse and keyboard**: everything important works with both
 - 📊 **Load** of CPU, GPU and RAM always in view
-
-There is no PTZ control.
 
 ## 📸 Pictures
 
@@ -148,6 +148,19 @@ twice the disk space is needed temporarily.
 </details>
 
 <details>
+<summary><b>🕹️ PTZ</b></summary>
+
+If the selected camera can pan, tilt or zoom, the controls appear at the bottom left above the load as
+soon as the live picture is running. The camera moves while the button or key is held. The keys work
+when the grid has the focus, also in full screen. The user account needs the permission for PTZ control
+on the device. The program neither calls up nor changes stored positions and patrols.
+
+Some recorders report fixed cameras as PTZ cameras. In that case the controls can be hidden in the
+settings.
+
+</details>
+
+<details>
 <summary><b>⚙️ Settings</b></summary>
 
 - Design: same as Windows, light or dark
@@ -155,6 +168,7 @@ twice the disk space is needed temporarily.
 - Language: same as Windows, German or English (applies from the next start)
 - Start in full screen
 - Show device list
+- Show controls for PTZ cameras
 - Cycle through scenes
 - Keep the cameras of all scenes connected
 
@@ -177,6 +191,7 @@ point at them. As in the Task Manager, CPU and GPU relate to the whole processor
 | Add device | Button | <kbd>Ctrl</kbd>+<kbd>N</kbd> |
 | Show or hide the device list | Button | <kbd>G</kbd> |
 | Open device or camera | Double-click in the list | Arrow keys, <kbd>Enter</kbd> |
+| Rename device | Right-click the device | <kbd>F2</kbd> |
 | Remove device, different login | Right-click the device | <kbd>Menu</kbd> |
 | Settings | Button | <kbd>Ctrl</kbd>+<kbd>,</kbd> |
 | Full screen | Button | <kbd>F</kbd> or <kbd>F11</kbd>, back with <kbd>Esc</kbd> |
@@ -196,6 +211,8 @@ point at them. As in the Task Manager, CPU and GPU relate to the whole processor
 | Channel of a recorder | Double-click in the list | Digits, also two of them |
 | Substream on/off | Button | <kbd>S</kbd> |
 | Sound on/off | Button | <kbd>M</kbd> |
+| Pan and tilt the camera | Hold the arrows at the bottom left | Hold <kbd>Shift</kbd>+arrow keys |
+| Zoom | <kbd>+</kbd> and <kbd>−</kbd> at the bottom left | Hold <kbd>+</kbd> or <kbd>−</kbd> |
 | Reconnect | Right-click the tile | <kbd>F5</kbd> |
 
 ### ⏪ Playback

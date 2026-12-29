@@ -47,6 +47,8 @@ Settings Settings::load(const QString &path)
     result.showDevices = file.value("showDevices", result.showDevices).toBool();
     result.cycleScenes = file.value("cycleScenes", result.cycleScenes).toBool();
     result.keepConnected = file.value("keepConnected", result.keepConnected).toBool();
+    result.showPtz = file.value("showPtz", result.showPtz).toBool();
+    result.ptzSpeed = std::clamp(file.value("ptzSpeed", result.ptzSpeed).toInt(), 10, 100);
     result.cycleInterval = std::clamp(file.value("cycleInterval", result.cycleInterval).toInt(),
                                       minimumInterval, maximumInterval);
     return result;
@@ -69,6 +71,8 @@ bool Settings::save(const QString &path) const
     file.setValue("cycleScenes", cycleScenes);
     file.setValue("cycleInterval", cycleInterval);
     file.setValue("keepConnected", keepConnected);
+    file.setValue("showPtz", showPtz);
+    file.setValue("ptzSpeed", ptzSpeed);
     file.sync();
     return file.status() == QSettings::NoError;
 }

@@ -88,6 +88,10 @@
         <translation>Reload channels</translation>
     </message>
     <message>
+        <source>Umbenennen …</source>
+        <translation>Rename …</translation>
+    </message>
+    <message>
         <source>Andere Anmeldedaten …</source>
         <translation>Different login …</translation>
     </message>
@@ -106,6 +110,14 @@
     <message>
         <source>Gespeicherte Passwörter lassen sich mit diesem Windows-Benutzerkonto nicht lesen. Bitte neu anmelden.</source>
         <translation>The saved passwords cannot be read with this Windows account. Please log in again.</translation>
+    </message>
+    <message>
+        <source>Gerät umbenennen</source>
+        <translation>Rename device</translation>
+    </message>
+    <message>
+        <source>Name für %1 in HikView-PC. Leer lassen, um „%2“ zu verwenden. Am Gerät selbst ändert sich nichts.</source>
+        <translation>Name for %1 in HikView-PC. Leave empty to use “%2”. Nothing changes on the device itself.</translation>
     </message>
     <message>
         <source>Kanalanzahl</source>
@@ -409,6 +421,14 @@ Still without a picture: %3</translation>
     <message>
         <source>&amp;RTSP-Port</source>
         <translation>&amp;RTSP port</translation>
+    </message>
+    <message>
+        <source>frei wählbar, z. B. Einfahrt</source>
+        <translation>of your choice, e.g. Driveway</translation>
+    </message>
+    <message>
+        <source>&amp;Name</source>
+        <translation>&amp;Name</translation>
     </message>
     <message>
         <source>&amp;Benutzer</source>
@@ -824,6 +844,77 @@ The “Playback” permission is granted on the device.</translation>
     </message>
 </context>
 <context>
+    <name>PtzPanel</name>
+    <message>
+        <source>Nach links oben</source>
+        <translation>Up left</translation>
+    </message>
+    <message>
+        <source>Nach oben (Umschalt+↑)</source>
+        <translation>Up (Shift+↑)</translation>
+    </message>
+    <message>
+        <source>Nach rechts oben</source>
+        <translation>Up right</translation>
+    </message>
+    <message>
+        <source>Nach links (Umschalt+←)</source>
+        <translation>Left (Shift+←)</translation>
+    </message>
+    <message>
+        <source>Nach rechts (Umschalt+→)</source>
+        <translation>Right (Shift+→)</translation>
+    </message>
+    <message>
+        <source>Nach links unten</source>
+        <translation>Down left</translation>
+    </message>
+    <message>
+        <source>Nach unten (Umschalt+↓)</source>
+        <translation>Down (Shift+↓)</translation>
+    </message>
+    <message>
+        <source>Nach rechts unten</source>
+        <translation>Down right</translation>
+    </message>
+    <message>
+        <source>Näher heran (+)</source>
+        <translation>Zoom in (+)</translation>
+    </message>
+    <message>
+        <source>Weiter weg (−)</source>
+        <translation>Zoom out (−)</translation>
+    </message>
+    <message>
+        <source>Zoom</source>
+        <translation>Zoom</translation>
+    </message>
+    <message>
+        <source>Tempo</source>
+        <translation>Speed</translation>
+    </message>
+    <message>
+        <source>Tempo der Kamerabewegung</source>
+        <translation>Speed of the camera movement</translation>
+    </message>
+    <message>
+        <source>Dieses Benutzerkonto darf die Kamera nicht steuern.</source>
+        <translation>This user account is not allowed to control the camera.</translation>
+    </message>
+    <message>
+        <source>Anmeldung abgelehnt.</source>
+        <translation>Login rejected.</translation>
+    </message>
+    <message>
+        <source>Die Kamera reagiert nicht.</source>
+        <translation>The camera does not respond.</translation>
+    </message>
+    <message>
+        <source>Die Kamera führt das nicht aus.</source>
+        <translation>The camera does not carry this out.</translation>
+    </message>
+</context>
+<context>
     <name>SceneBar</name>
     <message>
         <source>Automatisch wechseln alle</source>
@@ -886,6 +977,10 @@ The “Playback” permission is granted on the device.</translation>
     <message>
         <source>&amp;Geräteliste anzeigen</source>
         <translation>Show &amp;device list</translation>
+    </message>
+    <message>
+        <source>Steuerung für schwenkbare Kameras (&amp;PTZ) anzeigen</source>
+        <translation>Show controls for &amp;PTZ cameras</translation>
     </message>
     <message>
         <source>Szenen &amp;automatisch wechseln, alle</source>

@@ -140,13 +140,17 @@ QToolBar { background: @surface; border: none; border-top: 3px solid @accent;
            border-bottom: 1px solid @border; padding: 8px 10px; spacing: 6px; }
 QToolBar QLabel#title { font-size: 12pt; font-weight: 600; }
 
-QPushButton, QToolBar QToolButton, QWidget#sceneBar QToolButton {
+QPushButton, QToolBar QToolButton, QWidget#sceneBar QToolButton, QWidget#ptz QToolButton {
     background: @surface; color: @text; border: 1px solid @border; border-radius: 8px;
     padding: 6px 11px; font-weight: 600; }
-QPushButton:hover, QToolBar QToolButton:hover, QWidget#sceneBar QToolButton:hover {
+QPushButton:hover, QToolBar QToolButton:hover, QWidget#sceneBar QToolButton:hover,
+QWidget#ptz QToolButton:hover {
     background: @hover; border-color: @strongBorder; }
 QPushButton:pressed, QToolBar QToolButton:pressed, QWidget#sceneBar QToolButton:pressed {
     background: @pressed; }
+QWidget#ptz QToolButton { padding: 0; font-size: 12pt; }
+QWidget#ptz QToolButton:pressed { background: @selected; color: @selectedText;
+                                  border-color: @accent; }
 QPushButton:focus { border-color: @accent; }
 QToolBar QToolButton:checked { background: @selected; color: @selectedText;
                                border-color: @accent; }

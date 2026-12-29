@@ -6,6 +6,7 @@
 #include "ui/LiveView.h"
 #include "ui/LoadPanel.h"
 #include "ui/PlaybackView.h"
+#include "ui/PtzPanel.h"
 #include "ui/SceneBar.h"
 #include "ui/SettingsDialog.h"
 #include "ui/Theme.h"
@@ -50,6 +51,7 @@ MainWindow::MainWindow(QWidget *parent)
     , m_grid(new GridView(accessLookup(m_devices), this))
     , m_playback(new PlaybackView(accessLookup(m_devices), this))
     , m_exports(new ExportList(accessLookup(m_devices), this))
+    , m_ptz(new PtzPanel(accessLookup(m_devices), this))
     , m_bar(new QToolBar(this))
     , m_stateDot(new QLabel(this))
     , m_title(new QLabel(this))
@@ -78,6 +80,9 @@ MainWindow::MainWindow(QWidget *parent)
     }, m_devices);
     connect(m_playback, &PlaybackView::stateChanged, load, &LoadPanel::updateStreams);
     m_devices->layout()->addWidget(m_exports);
+    m_devices->layout()->addWidget(m_ptz);
+    m_ptz->setSpeed(m_settings.ptzSpeed);
+    m_ptz->takeKeysFrom(m_grid);
     m_devices->layout()->addWidget(load);
     connect(m_grid, &GridView::streamsChanged, load, &LoadPanel::updateStreams);
 
@@ -140,13 +145,16 @@ void MainWindow::connectParts()
         updateOtherScenes([&](GridContent &content) {
             return content.updateDevice(account->device, account->channels);
         });
+        m_ptz->refreshDevice(device);
         m_grid->refreshDevice(device);
         m_playback->refreshDevice(device);
+        updatePtz();
     });
     connect(m_devices, &DevicePanel::deviceRemoved, this, [this](const Device &device) {
         updateOtherScenes([&](GridContent &content) { return content.removeDevice(device); });
         m_grid->removeDevice(device);
         m_playback->removeDevice(device);
+        m_ptz->refreshDevice(device);
     });
     // Without the panel its messages would go unnoticed.
     connect(m_devices, &DevicePanel::messageShown, this, [this](const QString &text) {
@@ -159,6 +167,12 @@ void MainWindow::connectParts()
     connect(m_grid, &GridView::activated, this, &MainWindow::toggleEnlarged);
     connect(m_grid, &GridView::menuRequested, this, &MainWindow::showTileMenu);
     connect(m_grid, &GridView::loginRejected, m_devices, &DevicePanel::rejectLogin);
+    connect(m_ptz, &PtzPanel::loginRejected, m_devices, &DevicePanel::rejectLogin);
+    connect(m_ptz, &PtzPanel::used, this, &MainWindow::restartCountdown);
+    connect(m_ptz, &PtzPanel::speedChanged, this, [this](int percent) {
+        m_settings.ptzSpeed = percent;
+        saveSettings();
+    });
     connect(m_playback, &PlaybackView::stateChanged, this, &MainWindow::updateState);
     connect(m_playback, &PlaybackView::selectionChanged, this, &MainWindow::selectionChanged);
     connect(m_playback, &PlaybackView::activated, this, &MainWindow::toggleEnlarged);
@@ -549,6 +563,8 @@ void MainWindow::applySettings(const Settings &settings)
     m_settings.design = settings.design;
     m_settings.accent = settings.accent;
     m_settings.language = settings.language;
+    m_settings.showPtz = settings.showPtz;
+    updatePtz();
     m_settings.startFullScreen = settings.startFullScreen;
     setCycleInterval(settings.cycleInterval);
     m_cycle->setChecked(settings.cycleScenes);
@@ -576,7 +592,7 @@ void MainWindow::showTileMenu(const QPoint &globalPosition)
     const auto current = m_grid->selectedCamera();
     const auto accounts = m_devices->accounts();
     for (const DevicePanel::Account &account : accounts) {
-        const QString title = account.device.title + QStringLiteral("  ") + account.device.host;
+        const QString title = account.device.displayName() + QStringLiteral("  ") + account.device.host;
         QMenu *target = account.channels.size() > 1 ? choose->addMenu(title) : choose;
         for (const Channel &channel : account.channels) {
             const Camera camera{account.device, channel.number, channel.name};
@@ -707,6 +723,21 @@ void MainWindow::updateState()
                                             + (isPlayback() ? tr("Aufzeichnung")
                                                             : m_grid->qualityText(m_grid->selected())));
     m_title->setToolTip(camera ? view->statusText() : QString());
+    updatePtz();
+}
+
+void MainWindow::updatePtz()
+{
+    const auto camera = m_grid->selectedCamera();
+    if (isPlayback() || !m_settings.showPtz || !camera) {
+        m_ptz->setCamera(std::nullopt);
+        return;
+    }
+    // A picture proves that the login works. After that the camera stays steerable, even if the
+    // picture stops for a moment.
+    const bool playing = activeView()->player().state() == VlcPlayer::State::Playing;
+    if (playing || !m_ptz->isFor(*camera))
+        m_ptz->setCamera(playing ? camera : std::nullopt);
 }
 
 bool MainWindow::isPlayback() const { return m_showPlayback->isChecked(); }

@@ -13,6 +13,7 @@ class ExportList;
 class GridView;
 class LiveView;
 class PlaybackView;
+class PtzPanel;
 class SceneBar;
 class QActionGroup;
 class QLabel;
@@ -46,6 +47,7 @@ private:
     void setPlayback(bool on);
     bool isPlayback() const;
     void updateSound();
+    void updatePtz();
     LiveView *activeView() const;
     QWidget *activeArea() const;
     void updateLayoutActions();
@@ -80,6 +82,7 @@ private:
     GridView *m_grid;
     PlaybackView *m_playback;
     ExportList *m_exports;
+    PtzPanel *m_ptz;
     SceneBar *m_sceneBar = nullptr;
     QToolBar *m_bar;
     QLabel *m_stateDot;

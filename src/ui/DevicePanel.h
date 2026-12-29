@@ -55,7 +55,7 @@ public:
 signals:
     void cameraChosen(const Camera &camera);
     void fillRequested(const QList<Camera> &cameras);
-    void deviceChanged(const Device &device); // address, login or channels
+    void deviceChanged(const Device &device); // name, address, login or channels
     void deviceRemoved(const Device &device);
     void messageShown(const QString &text);
 
@@ -76,6 +76,7 @@ private:
     void loginFinished(DeviceItem *item, const DeviceLogin::Result &result,
                        const Credentials &credentials, bool remember, bool quiet);
     bool save(const DeviceItem *item);
+    void askForName();
     void askForChannelCount();
     void removeSelected();
     void selectChannel(int number);
@@ -101,6 +102,7 @@ private:
     QLabel *m_status;  // search result
     QLabel *m_message; // what needs the user's attention
     QAction *m_changeLogin = nullptr;
+    QAction *m_rename = nullptr;
     QAction *m_reload = nullptr;
     QAction *m_fill = nullptr;
     QAction *m_channelCount = nullptr;

@@ -16,6 +16,6 @@ struct Camera
     QString title() const
     {
         return (name.isEmpty() ? QString::number(channel) : name) + QStringLiteral(" (")
-            + (device.title.isEmpty() ? device.host : device.title) + u')';
+            + device.displayName() + u')';
     }
 };

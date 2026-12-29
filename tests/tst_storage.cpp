@@ -49,7 +49,7 @@ private slots:
     void savesAndLoads()
     {
         const Device camera{.serialNumber = "SERIAL-001", .host = "192.168.1.5", .httpPort = 8080,
-                            .rtspPort = 8554, .title = "Hof"};
+                            .rtspPort = 8554, .title = "Hof", .name = "Mein Hof"};
         DeviceStore store(path());
         QCOMPARE(store.load(), LoadResult::Ok); // no file yet
         QVERIFY(store.save({camera, "viewer", "geheim", {{1, "Tor"}, {9, "Hof"}}}));
@@ -66,6 +66,7 @@ private slots:
         QCOMPARE(entry.device.httpPort, camera.httpPort);
         QCOMPARE(entry.device.rtspPort, camera.rtspPort);
         QCOMPARE(entry.device.title, camera.title);
+        QCOMPARE(entry.device.name, camera.name);
         QCOMPARE(entry.user, "viewer");
         QCOMPARE(entry.password.value_or("?"), "geheim");
         QCOMPARE(entry.channels, (QList<Channel>{{1, "Tor"}, {9, "Hof"}}));

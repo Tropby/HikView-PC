@@ -7,6 +7,15 @@ Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionsnu
 
 ## [Unveröffentlicht]
 
+## [0.8.0] – 2026-12-29
+
+### Neu
+
+- PTZ-Steuerung mit Zoom unten links für Kameras, die das unterstützen, auch über den Rekorder und mit
+  der Tastatur. In den Einstellungen lässt sie sich ausblenden.
+- Geräte lassen sich benennen, beim Hinzufügen oder später mit <kbd>F2</kbd>. Der Name gilt nur in
+  HikView-PC, am Gerät ändert sich nichts.
+
 ## [0.7.0] – 2026-12-29
 
 ### Neu

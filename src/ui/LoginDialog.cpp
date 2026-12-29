@@ -50,9 +50,18 @@ LoginDialog::LoginDialog(const Device &device, bool isNew, const QString &user, 
         layout->addRow(tr("&Web-Port"), m_httpPort);
         layout->addRow(tr("&RTSP-Port"), m_rtspPort);
     } else {
-        layout->addRow(label(device.title.isEmpty() || device.title == device.host
-                                 ? device.host
-                                 : device.title + QStringLiteral("  (") + device.host + u')'));
+        const QString name = device.displayName();
+        layout->addRow(label(name == device.host
+                                 ? name : name + QStringLiteral("  (") + device.host + u')'));
+    }
+    if (isNew) {
+        m_name = new QLineEdit(device.name, this);
+        m_name->setObjectName(QStringLiteral("name"));
+        m_name->setPlaceholderText(tr("frei wählbar, z. B. Einfahrt"));
+        layout->addRow(tr("&Name"), m_name);
+        if (m_rtspPort)
+            QWidget::setTabOrder(m_rtspPort, m_name);
+        QWidget::setTabOrder({m_name, m_user, m_password, m_remember});
     }
     if (!problem.isEmpty()) {
         QLabel *message = label(problem);
@@ -86,12 +95,15 @@ LoginDialog::LoginDialog(const Device &device, bool isNew, const QString &user, 
 
 Device LoginDialog::device() const
 {
-    if (!m_address)
-        return m_device;
-    Device device = Device::fromAddress(m_address->text()).value_or(Device{});
-    if (device.httpPort == 80) // none given in the address
-        device.httpPort = quint16(m_httpPort->value());
-    device.rtspPort = quint16(m_rtspPort->value());
+    Device device = m_device;
+    if (m_address) {
+        device = Device::fromAddress(m_address->text()).value_or(Device{});
+        if (device.httpPort == 80) // none given in the address
+            device.httpPort = quint16(m_httpPort->value());
+        device.rtspPort = quint16(m_rtspPort->value());
+    }
+    if (m_name)
+        device.name = m_name->text().simplified();
     return device;
 }
 

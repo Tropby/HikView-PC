@@ -19,15 +19,17 @@
 ![Livebild mit neun Kameras im hellen Design](docs/live.png)
 
 > [!IMPORTANT]
-> HikView-PC ändert **keine** Einstellungen an Kameras oder Rekordern. Das Programm schaut nur zu.
+> HikView-PC ändert **keine** Einstellungen an Kameras oder Rekordern. Es kann schwenkbare
+> Kameras bewegen, solange du die Steuerung bedienst, sonst schaut es nur zu.
 
 > [!NOTE]
 > 🤖 Diese Software wurde mit KI erzeugt (Claude von Anthropic).
 
 ## ✨ Funktionen
 
-- 🔍 **Geräte finden** im Netz per SADP und ONVIF, oder mit der IP-Adresse eintragen
+- 🔍 **Geräte finden** im Netz per SADP und ONVIF, oder mit der IP-Adresse eintragen und benennen
 - 🎥 **Livebild** mit bis zu 16 Kameras, frei belegbar per Drag & Drop
+- 🕹️ **PTZ**: schwenkbare Kameras drehen, neigen und zoomen
 - 🎬 **Szenen** als Reiter speichern und automatisch nacheinander zeigen
 - ⏪ **Wiedergabe** vom Rekorder, bis zu neun Kameras nach einer gemeinsamen Uhr
 - 💾 **Export** eines Zeitraums als MP4, das Bild ohne Qualitätsverlust
@@ -35,8 +37,6 @@
 - 🌍 **Deutsch und Englisch**
 - ⌨️ **Maus und Tastatur**: alles Wichtige geht mit beiden
 - 📊 **Auslastung** von CPU, GPU und RAM immer im Blick
-
-PTZ-Steuerung gibt es nicht.
 
 ## 📸 Bilder
 
@@ -149,6 +149,20 @@ Während des Downloads wird vorübergehend etwa der doppelte Platz auf der Festp
 </details>
 
 <details>
+<summary><b>🕹️ PTZ</b></summary>
+
+Lässt sich die gewählte Kamera schwenken oder zoomen, erscheint die Steuerung unten links über der
+Auslastung, sobald das Livebild läuft. Die Kamera bewegt sich, solange die Schaltfläche oder Taste
+gedrückt ist. Die Tasten gelten, wenn das Raster den Fokus hat, auch im Vollbild. Das Benutzerkonto
+braucht auf dem Gerät das Recht zur PTZ-Steuerung. Gespeicherte Positionen und Rundgänge ruft das
+Programm weder auf noch ändert es sie.
+
+Manche Rekorder melden auch feste Kameras als schwenkbar. Dann lässt sich die Steuerung in den
+Einstellungen ausblenden.
+
+</details>
+
+<details>
 <summary><b>⚙️ Einstellungen</b></summary>
 
 - Design: wie Windows, hell oder dunkel
@@ -156,6 +170,7 @@ Während des Downloads wird vorübergehend etwa der doppelte Platz auf der Festp
 - Sprache: wie Windows, Deutsch oder Englisch (gilt ab dem nächsten Start)
 - Im Vollbild starten
 - Geräteliste anzeigen
+- Steuerung für schwenkbare Kameras anzeigen
 - Szenen automatisch wechseln
 - Kameras aller Szenen verbunden halten
 
@@ -178,6 +193,7 @@ darauf zeigt. CPU und GPU sind wie im Task-Manager auf den ganzen Prozessor bezo
 | Gerät hinzufügen | Schaltfläche | <kbd>Strg</kbd>+<kbd>N</kbd> |
 | Geräteliste ein- und ausblenden | Schaltfläche | <kbd>G</kbd> |
 | Gerät oder Kamera öffnen | Doppelklick in der Liste | Pfeiltasten, <kbd>Enter</kbd> |
+| Gerät umbenennen | Rechtsklick aufs Gerät | <kbd>F2</kbd> |
 | Gerät entfernen, andere Anmeldedaten | Rechtsklick aufs Gerät | <kbd>Menü</kbd> |
 | Einstellungen | Schaltfläche | <kbd>Strg</kbd>+<kbd>,</kbd> |
 | Vollbild | Schaltfläche | <kbd>F</kbd> oder <kbd>F11</kbd>, zurück mit <kbd>Esc</kbd> |
@@ -197,6 +213,8 @@ darauf zeigt. CPU und GPU sind wie im Task-Manager auf den ganzen Prozessor bezo
 | Kanal eines Rekorders | Doppelklick in der Liste | Ziffern, auch zweistellig |
 | Substream an/aus | Schaltfläche | <kbd>S</kbd> |
 | Ton an/aus | Schaltfläche | <kbd>M</kbd> |
+| Kamera schwenken und neigen | Pfeile unten links gedrückt halten | <kbd>Umschalt</kbd>+Pfeiltasten halten |
+| Zoom | <kbd>+</kbd> und <kbd>−</kbd> unten links | <kbd>+</kbd> und <kbd>−</kbd> halten |
 | Neu verbinden | Rechtsklick aufs Feld | <kbd>F5</kbd> |
 
 ### ⏪ Wiedergabe

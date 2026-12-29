@@ -38,6 +38,7 @@ SettingsDialog::SettingsDialog(const Settings &settings, QWidget *parent)
     , m_language(new QComboBox(this))
     , m_fullScreen(new QCheckBox(tr("Im &Vollbild starten"), this))
     , m_devices(new QCheckBox(tr("&Geräteliste anzeigen"), this))
+    , m_ptz(new QCheckBox(tr("Steuerung für schwenkbare Kameras (&PTZ) anzeigen"), this))
     , m_cycle(new QCheckBox(tr("Szenen &automatisch wechseln, alle"), this))
     , m_interval(new QSpinBox(this))
     , m_keepConnected(new QCheckBox(tr("Kameras aller Szenen &verbunden halten"), this))
@@ -72,6 +73,8 @@ SettingsDialog::SettingsDialog(const Settings &settings, QWidget *parent)
     m_fullScreen->setObjectName(QStringLiteral("startFullScreen"));
     m_fullScreen->setChecked(settings.startFullScreen);
     m_devices->setChecked(settings.showDevices);
+    m_ptz->setObjectName(QStringLiteral("showPtz"));
+    m_ptz->setChecked(settings.showPtz);
     m_cycle->setChecked(settings.cycleScenes);
     m_interval->setRange(Settings::minimumInterval, Settings::maximumInterval);
     m_interval->setSuffix(tr(" s"));
@@ -124,6 +127,7 @@ SettingsDialog::SettingsDialog(const Settings &settings, QWidget *parent)
     layout->addWidget(hint(tr("Zeigt beim Programmstart sofort nur die Kameras. Esc oder F führt "
                               "zum Fenster zurück.")));
     layout->addWidget(m_devices);
+    layout->addWidget(m_ptz);
     layout->addLayout(cycle);
     layout->addWidget(m_keepConnected);
     layout->addWidget(hint(tr("Die Bilder sind beim Szenenwechsel sofort da. Kostet mehr "
@@ -141,6 +145,7 @@ Settings SettingsDialog::settings() const
     result.accent = m_accent->currentData().toString();
     result.startFullScreen = m_fullScreen->isChecked();
     result.showDevices = m_devices->isChecked();
+    result.showPtz = m_ptz->isChecked();
     result.cycleScenes = m_cycle->isChecked();
     result.cycleInterval = m_interval->value();
     result.keepConnected = m_keepConnected->isChecked();

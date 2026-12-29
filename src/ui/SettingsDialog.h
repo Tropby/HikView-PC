@@ -28,6 +28,7 @@ private:
     int m_lastAccent = 0;
     QCheckBox *m_fullScreen;
     QCheckBox *m_devices;
+    QCheckBox *m_ptz;
     QCheckBox *m_cycle;
     QSpinBox *m_interval;
     QCheckBox *m_keepConnected;

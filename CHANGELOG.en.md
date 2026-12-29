@@ -7,6 +7,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.8.0] – 2026-12-29
+
+### Added
+
+- PTZ control with zoom at the bottom left for cameras that support it, also through the recorder and
+  with the keyboard. It can be hidden in the settings.
+- Devices can be named, when adding them or later with <kbd>F2</kbd>. The name is only used in
+  HikView-PC; nothing changes on the device.
+
 ## [0.7.0] – 2026-12-29
 
 ### Added

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(HikViewPC VERSION 0.7.0 LANGUAGES CXX RC)
+project(HikViewPC VERSION 0.8.0 LANGUAGES CXX RC)
 
 if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "HikView-PC unterstützt nur Windows x64.")
@@ -51,6 +51,8 @@ add_library(hikview_isapi STATIC
     src/isapi/IsapiRequest.h
     src/isapi/ProgramStreamFilter.cpp
     src/isapi/ProgramStreamFilter.h
+    src/isapi/PtzControl.cpp
+    src/isapi/PtzControl.h
     src/isapi/RecordingDownload.cpp
     src/isapi/RecordingDownload.h
     src/isapi/RecordingSearch.cpp
@@ -117,6 +119,8 @@ add_library(hikview_ui STATIC
     src/ui/PlaybackGroup.h
     src/ui/PlaybackView.cpp
     src/ui/PlaybackView.h
+    src/ui/PtzPanel.cpp
+    src/ui/PtzPanel.h
     src/ui/RecordingTrack.cpp
     src/ui/RecordingTrack.h
     src/ui/SceneBar.cpp
