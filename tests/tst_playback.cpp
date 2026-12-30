@@ -17,6 +17,7 @@
 #include <QTest>
 #include <QtEndian>
 #include <QTimeZone>
+#include <QWheelEvent>
 
 using Error = RecordingSearch::Error;
 using State = VlcPlayer::State;
@@ -233,6 +234,81 @@ private slots:
             const QColor middle = image.pixelColor(image.rect().center());
             QVERIFY(middle.red() > 10 && qAbs(middle.red() - middle.green()) < 5); // grey, not green
         }
+    }
+
+    void zoomShowsAPart()
+    {
+        createView();
+        m_web->documents[m_path] =
+            FakeDevice::found({"2026-12-28T08:00:00Z 2026-12-28T09:00:00Z timing"});
+        m_rtsp->silent = false;
+        m_rtsp->password = m_web->password;
+        m_rtsp->plays = true;
+        m_view->setActive(true);
+        m_view->setCamera(Camera{m_device, 2, "Hof"});
+        LiveView *view = m_view->view();
+        QTRY_COMPARE_WITH_TIMEOUT(view->player().state(), State::Playing, 10'000);
+        // How much lighter the right and the bottom of the view are than its top left.
+        const auto differences = [&] {
+            const QImage image = LiveView::pictures({view}).value(0);
+            const auto grey = [&](double x, double y) {
+                return qGray(image.pixel(int(image.width() * x), int(image.height() * y)));
+            };
+            const int first = grey(0.1, 0.1);
+            const auto rounded = [&](int value) { return qRound((value - first) / 18.6); }; // 16 on the screen
+            return QPoint(rounded(grey(0.9, 0.1)), rounded(grey(0.1, 0.9)));
+        };
+        QTRY_COMPARE(differences(), QPoint(1, 2));
+        view->setZoom({8, {0.5, 0.25}});
+        QTRY_COMPARE(differences(), QPoint(1, 0));
+        view->setZoom({8, {0.75, 0.5}});
+        QTRY_COMPARE(differences(), QPoint(0, 2));
+
+        // The next connection and the picture that is held while paused show the same part.
+        QTest::keyClick(m_view.get(), Qt::Key_Left);
+        QTRY_VERIFY(view->player().state() != State::Playing);
+        QCOMPARE(differences(), QPoint(0, 2));
+        QTRY_COMPARE_WITH_TIMEOUT(view->player().state(), State::Playing, 10'000);
+        QTRY_COMPARE(differences(), QPoint(0, 2));
+        QTest::keyClick(m_view.get(), Qt::Key_Space);
+        QCOMPARE(view->player().state(), State::Idle);
+        QCOMPARE(differences(), QPoint(0, 2));
+
+        // Keys belong to the zoom only together with Alt.
+        QTest::keyClick(m_view.get(), Qt::Key_Minus, Qt::AltModifier);
+        QCOMPARE(view->zoom().factor, 6.4);
+        QCOMPARE(player().rate(), 1.0);
+        QTest::keyClick(m_view.get(), Qt::Key_0, Qt::AltModifier);
+        QVERIFY(!view->isZoomed());
+        QCOMPARE(view->zoom().center, QPointF(0.5, 0.5));
+
+        // The place under the mouse stays where it is. Dragging moves the picture along.
+        const auto wheel = [&](const QPoint &at, int angle) {
+            QWheelEvent event(at, view->mapToGlobal(at), {}, {0, angle}, Qt::NoButton,
+                              Qt::NoModifier, Qt::NoScrollPhase, false);
+            QApplication::sendEvent(view, &event);
+        };
+        for (int i = 0; i < 20; ++i)
+            wheel(view->rect().center() - QPoint(view->height() / 4, view->height() / 4), 120);
+        QCOMPARE(view->zoom().factor, LiveView::maxZoom);
+        QVERIFY(qAbs(view->zoom().center.y() - 0.28125) < 0.005);
+        QVERIFY(view->zoom().center.x() < 0.45); // less exact, because of the bars beside it
+        const QPoint middle = view->rect().center();
+        QTest::mousePress(view, Qt::LeftButton, {}, middle);
+        QMouseEvent move(QEvent::MouseMove, middle + QPoint(0, view->height()),
+                         view->mapToGlobal(middle + QPoint(0, view->height())), Qt::NoButton,
+                         Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(view, &move);
+        QTest::mouseRelease(view, Qt::LeftButton, {}, middle);
+        QVERIFY(qAbs(view->zoom().center.y() - 0.15625) < 0.005);
+        for (int i = 0; i < 20; ++i)
+            wheel({5, 5}, -120);
+        QVERIFY(!view->isZoomed());
+
+        // Another camera starts with the whole picture.
+        view->setZoom({4, {0.5, 0.5}});
+        m_view->setCamera(camera(3));
+        QVERIFY(!view->isZoomed());
     }
 
     void liveScreenshotAsksTheCamera()

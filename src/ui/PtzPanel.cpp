@@ -396,6 +396,8 @@ bool PtzPanel::eventFilter(QObject *watched, QEvent *event)
     case QEvent::KeyRelease: {
         const auto *key = static_cast<QKeyEvent *>(event);
         const bool press = event->type() == QEvent::KeyPress;
+        if (press && key->modifiers() & Qt::AltModifier)
+            break; // enlarges the picture on the screen
         const bool arrow = key->key() >= Qt::Key_Left && key->key() <= Qt::Key_Down;
         const bool zoom = key->key() == Qt::Key_Plus || key->key() == Qt::Key_Minus;
         if (press && key->key() == Qt::Key_P && !key->modifiers() && !m_presets.isEmpty()) {

@@ -45,7 +45,8 @@ public:
     std::optional<QSslConfiguration> encryption; // speaks HTTPS then
     int connections = 0;
 
-    // Smallest possible H.264 picture: 32x32 pixels of one grey, not compressed.
+    // Smallest possible H.264 picture: 32x32 pixels, not compressed. The four
+    // quarters have greys of their own: 0, 16, 32 and 48 lighter than the first one.
     static QByteArray picture(int number)
     {
         QByteArray result;
@@ -93,7 +94,7 @@ public:
             code(25);
             put(0, (8 - bits % 8) % 8);
             for (int i = 0; i < 384; ++i)
-                put(i < 256 ? 40 + number % 160 : 128, 8);
+                put(i < 256 ? 40 + number % 160 + block * 16 : 128, 8);
         }
         end();
         return result;

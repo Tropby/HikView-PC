@@ -23,12 +23,16 @@ PlaybackGrid::PlaybackGrid(QWidget *parent)
         view->setIdleColor(QColor::fromRgba(Theme::tile));
         m_views.append(view);
         connect(&view->player(), &VlcPlayer::stateChanged, this, qOverload<>(&QWidget::update));
+        connect(view, &LiveView::zoomChanged, this, qOverload<>(&QWidget::update));
     }
     arrange();
 }
 
 void PlaybackGrid::setCamera(int tile, const std::optional<Camera> &camera)
 {
+    const auto &before = m_cameras.at(tile);
+    if (!camera || !before || !camera->isSameAs(*before))
+        m_views[tile]->setZoom({});
     m_cameras[tile] = camera;
     update();
 }
@@ -100,6 +104,7 @@ void PlaybackGrid::paintEvent(QPaintEvent *)
                         .empty = !camera};
         if (camera) {
             frame.title = camera->title();
+            frame.badge = m_views.at(i)->zoomText();
             frame.state = state == VlcPlayer::State::Idle ? QColor(0x98, 0xa3, 0xb5)
                                                           : TileFrame::stateColor(state);
         }

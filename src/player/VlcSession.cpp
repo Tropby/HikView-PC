@@ -6,6 +6,7 @@
 
 #include <QEvent>
 
+#include <algorithm>
 #include <array>
 #include <thread>
 
@@ -142,6 +143,60 @@ void VlcSession::setMuted(bool muted)
         libvlc_audio_set_mute(m_player, 0);
     }
     libvlc_audio_set_track(m_player, track);
+}
+
+VlcSession::Pixels VlcSession::pixels() const
+{
+    Pixels result;
+    libvlc_media_t *media = m_player ? libvlc_media_player_get_media(m_player) : nullptr;
+    if (!media)
+        return result;
+    libvlc_media_track_t **tracks = nullptr;
+    const unsigned count = libvlc_media_tracks_get(media, &tracks);
+    for (unsigned i = 0; i < count; ++i) {
+        if (tracks[i]->i_type != libvlc_track_video)
+            continue;
+        const libvlc_video_track_t &video = *tracks[i]->video;
+        result.count = QSize(int(video.i_width), int(video.i_height));
+        if (video.i_sar_num > 0 && video.i_sar_den > 0)
+            result.shape = double(video.i_sar_num) / video.i_sar_den;
+        break;
+    }
+    if (count > 0)
+        libvlc_media_tracks_release(tracks, count);
+    libvlc_media_release(media);
+    return result;
+}
+
+QSizeF VlcSession::pictureSize() const
+{
+    const Pixels size = pixels();
+    return {size.count.width() * size.shape, double(size.count.height())};
+}
+
+// The graphics card enlarges the section. A larger window would show the same, but needs
+// memory for the whole enlarged picture.
+void VlcSession::setSection(const QRectF &section)
+{
+    QByteArray crop;
+    const QSize size = pixels().count;
+    if (!section.isEmpty() && !size.isEmpty()) {
+        const auto cut = [](double from, double length, int all) {
+            const int count = std::clamp(qRound(length * all), 1, all);
+            const int before = std::clamp(qRound(from * all), 0, all - count);
+            return std::pair(before, all - count - before);
+        };
+        const auto [left, right] = cut(section.x(), section.width(), size.width());
+        const auto [top, bottom] = cut(section.y(), section.height(), size.height());
+        // What to cut off at each edge. libVLC 3 also accepts a size with a position, but
+        // takes the size for the right and bottom edge.
+        crop = QByteArray::number(left) + '+' + QByteArray::number(top) + '+'
+            + QByteArray::number(right) + '+' + QByteArray::number(bottom);
+    }
+    if (!m_player || crop == m_crop)
+        return;
+    m_crop = crop;
+    libvlc_video_set_crop_geometry(m_player, crop.isEmpty() ? nullptr : crop.constData());
 }
 
 void VlcSession::showVideo()

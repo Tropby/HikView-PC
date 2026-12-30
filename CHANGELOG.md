@@ -9,6 +9,8 @@ Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionsnu
 
 ### Neu
 
+- Bild vergrößern mit dem Mausrad oder <kbd>Alt</kbd>+<kbd>+</kbd>, live und bei der Wiedergabe. Ziehen oder
+  <kbd>Alt</kbd>+Pfeiltasten verschieben den Ausschnitt. Die Kamera bewegt sich dabei nicht.
 - Geräte, die HTTPS verlangen. Das Zertifikat wird einmal bestätigt; ändert es sich später, warnt das
   Programm und sendet keine Anmeldedaten.
 

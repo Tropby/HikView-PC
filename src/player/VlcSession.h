@@ -4,6 +4,7 @@
 
 #include <QObject>
 #include <QPointer>
+#include <QRectF>
 #include <QWidget>
 
 #include <atomic>
@@ -32,6 +33,10 @@ public:
 
     void setMuted(bool muted);
     void showVideo();
+    // Part of the picture to show, from 0 to 1 in both directions. Empty: all of it.
+    void setSection(const QRectF &section);
+    // As it is meant to be seen, even if its pixels are not square. Empty: not known yet.
+    QSizeF pictureSize() const;
     bool isOpened() const { return m_opened; }
     int decodedPictures() const;
     qint64 streamTime() const;
@@ -46,9 +51,16 @@ private:
     static void onVlcEvent(const libvlc_event_t *event, void *self);
     void installLoginHandler();
     void post(void (VlcSession::*signal)());
+    struct Pixels
+    {
+        QSize count;
+        double shape = 1; // width of one compared to its height
+    };
+    Pixels pixels() const;
 
     StreamSource m_source;
     bool m_muted;
+    QByteArray m_crop; // as libVLC knows it
     QPointer<QWidget> m_surface;
     libvlc_instance_t *m_vlc = nullptr;
     libvlc_media_player_t *m_player = nullptr;

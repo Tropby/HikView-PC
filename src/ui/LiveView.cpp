@@ -2,8 +2,14 @@
 
 #include "ui/Theme.h"
 
+#include <QKeyEvent>
 #include <QLabel>
+#include <QMouseEvent>
 #include <QPainter>
+#include <QWheelEvent>
+
+#include <algorithm>
+#include <cmath>
 
 #include <windows.h>
 
@@ -62,12 +68,145 @@ LiveView::LiveView(QWidget *parent)
 
     setAttribute(Qt::WA_OpaquePaintEvent);
     connect(m_player.get(), &VlcPlayer::stateChanged, this, [this] {
+        if (m_player->state() == VlcPlayer::State::Playing)
+            applyZoom(); // the new picture may have other proportions
         m_banner->raise(); // every connection creates a new video window
         update();
     });
 }
 
 LiveView::~LiveView() = default;
+
+// The part of the picture that the view covers. It goes beyond 0 to 1 where bars are visible.
+QRectF LiveView::visibleArea() const
+{
+    if (m_pictureSize.isEmpty() || size().isEmpty())
+        return {0, 0, 1, 1};
+    const double scale = m_zoom.factor * std::min(width() / m_pictureSize.width(),
+                                                  height() / m_pictureSize.height());
+    QRectF area(0, 0, width() / (scale * m_pictureSize.width()),
+                height() / (scale * m_pictureSize.height()));
+    const auto within = [](double center, double length) {
+        return length >= 1 ? 0.5 : std::clamp(center, length / 2, 1 - length / 2);
+    };
+    area.moveCenter({within(m_zoom.center.x(), area.width()),
+                     within(m_zoom.center.y(), area.height())});
+    return area;
+}
+
+void LiveView::applyZoom()
+{
+    if (const QSizeF size = m_player->pictureSize(); !size.isEmpty())
+        m_pictureSize = size;
+    const QRectF area = visibleArea();
+    m_zoom.center = area.center();
+    m_player->setSection(isZoomed() ? area & QRectF(0, 0, 1, 1) : QRectF());
+    update();
+}
+
+void LiveView::setZoom(const Zoom &zoom)
+{
+    const Zoom before = m_zoom;
+    m_zoom = zoom;
+    m_zoom.factor = std::clamp(zoom.factor, 1.0, maxZoom);
+    applyZoom();
+    if (isZoomed())
+        setCursor(m_dragged ? Qt::ClosedHandCursor : Qt::OpenHandCursor);
+    else
+        unsetCursor();
+    if (m_zoom.factor != before.factor || m_zoom.center != before.center)
+        emit zoomChanged();
+}
+
+QString LiveView::zoomText() const
+{
+    return isZoomed() ? locale().toString(m_zoom.factor, 'f', 1) + QStringLiteral("×") : QString();
+}
+
+// Whatever is at the fixed point stays there.
+void LiveView::zoomBy(double steps, const QPointF &fixedPoint)
+{
+    Zoom zoom = m_zoom;
+    zoom.factor = std::clamp(m_zoom.factor * std::pow(1.25, steps), 1.0, maxZoom);
+    if (zoom.factor < 1.01)
+        zoom.factor = 1; // not quite, because of rounding
+    const QRectF area = visibleArea();
+    const QPointF place(fixedPoint.x() / std::max(1, width()) - 0.5,
+                        fixedPoint.y() / std::max(1, height()) - 0.5);
+    const double change = 1 - m_zoom.factor / zoom.factor;
+    zoom.center = area.center()
+        + QPointF(place.x() * area.width() * change, place.y() * area.height() * change);
+    setZoom(zoom);
+    if (isZoomed())
+        showBanner(tr("Vergrößert: %1").arg(zoomText()));
+    else
+        hideBanner();
+}
+
+bool LiveView::handleZoomKey(const QKeyEvent *event)
+{
+    // AltGr arrives as Ctrl and Alt.
+    if (!(event->modifiers() & Qt::AltModifier) || event->modifiers() & Qt::ControlModifier)
+        return false;
+    const auto move = [this](double x, double y) {
+        const QRectF area = visibleArea();
+        setZoom({m_zoom.factor, area.center() + QPointF(x * area.width(), y * area.height())});
+    };
+    const bool possible = hasPicture();
+    switch (event->key()) {
+    case Qt::Key_Plus: possible ? zoomBy(+1, rect().center()) : void(); return true;
+    case Qt::Key_Minus: possible ? zoomBy(-1, rect().center()) : void(); return true;
+    case Qt::Key_0: possible ? zoomBy(-100, rect().center()) : void(); return true;
+    case Qt::Key_Left: move(-0.1, 0); return true;
+    case Qt::Key_Right: move(0.1, 0); return true;
+    case Qt::Key_Up: move(0, -0.1); return true;
+    case Qt::Key_Down: move(0, 0.1); return true;
+    default: return false;
+    }
+}
+
+void LiveView::wheelEvent(QWheelEvent *event)
+{
+    if (!hasPicture() || event->angleDelta().y() == 0) {
+        event->ignore();
+        return;
+    }
+    zoomBy(event->angleDelta().y() / 120.0, event->position());
+}
+
+void LiveView::mousePressEvent(QMouseEvent *event)
+{
+    if (event->button() == Qt::LeftButton && isZoomed()) {
+        m_dragged = event->position();
+        setCursor(Qt::ClosedHandCursor);
+    }
+    event->ignore(); // the grid selects the tile
+}
+
+void LiveView::mouseMoveEvent(QMouseEvent *event)
+{
+    if (!m_dragged || !(event->buttons() & Qt::LeftButton)) {
+        event->ignore();
+        return;
+    }
+    const QPointF moved = event->position() - *m_dragged;
+    m_dragged = event->position();
+    const QRectF area = visibleArea();
+    setZoom({m_zoom.factor, area.center() - QPointF(moved.x() / width() * area.width(),
+                                                    moved.y() / height() * area.height())});
+}
+
+void LiveView::mouseReleaseEvent(QMouseEvent *event)
+{
+    if (m_dragged && event->button() == Qt::LeftButton) {
+        m_dragged.reset();
+        if (isZoomed())
+            setCursor(Qt::OpenHandCursor);
+    }
+    event->ignore();
+}
+
+void LiveView::resizeEvent(QResizeEvent *) { applyZoom(); }
 
 QString LiveView::statusText() const
 {
@@ -155,6 +294,7 @@ void LiveView::holdPictures(const QList<LiveView *> &views)
     const auto images = copyFromScreen(playing);
     for (qsizetype i = 0; i < images.size(); ++i) {
         playing[i]->m_picture = images[i];
+        playing[i]->m_pictureArea = playing[i]->visibleArea();
         playing[i]->update();
     }
 }
@@ -229,9 +369,12 @@ void LiveView::paintEvent(QPaintEvent *)
     if (m_player->state() == VlcPlayer::State::Playing)
         return;
     if (!m_picture.isNull()) {
-        const QSize fitting = m_picture.size().scaled(size(), Qt::KeepAspectRatio);
-        QRect target(QPoint(), fitting);
-        target.moveCenter(rect().center());
+        const QRectF area = visibleArea();
+        const double across = width() / area.width();
+        const double down = height() / area.height();
+        const QRectF target((m_pictureArea.x() - area.x()) * across,
+                            (m_pictureArea.y() - area.y()) * down,
+                            m_pictureArea.width() * across, m_pictureArea.height() * down);
         painter.setRenderHint(QPainter::SmoothPixmapTransform);
         painter.drawImage(target, m_picture);
         const QString text = statusText();

@@ -205,6 +205,9 @@ private slots:
         QTest::keyClick(&grid, Qt::Key_Up); // chooses a tile
         QTest::keyPress(&grid, Qt::Key_Up, Qt::ShiftModifier);
         QTRY_COMPARE(lastMove(), "0 40 0");
+        QTest::keyClick(&grid, Qt::Key_Plus, Qt::AltModifier); // only enlarges the picture
+        QTest::qWait(300);
+        QCOMPARE(lastMove(), "0 40 0");
         QTest::keyPress(&grid, Qt::Key_Plus);
         QTRY_COMPARE(lastMove(), "0 40 40");
         QTest::keyRelease(&grid, Qt::Key_Plus);

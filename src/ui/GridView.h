@@ -63,6 +63,7 @@ public:
 
     void setEnlarged(bool on);
     bool isEnlarged() const { return m_enlarged; }
+    bool isZoomed() const; // the picture of any tile
 
     // Tiles use the sub stream when they are small. This reverses it for the selected tile.
     void setSubStream(bool on);

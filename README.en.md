@@ -32,6 +32,7 @@
 - 🕹️ **PTZ**: pan, tilt and zoom cameras that support it, focus, call up presets
 - 🎬 **Scenes** saved as tabs and shown one after the other automatically
 - ⏪ **Playback** from the recorder, up to nine cameras on a common clock
+- 🔎 **Enlarge the picture** with the mouse wheel, live and in playback
 - 💾 **Export** of a period as MP4, with no loss of picture quality
 - 🎨 **Light or dark** with an accent colour of your choice
 - 🌍 **English and German**
@@ -94,8 +95,14 @@ it warns you and sends no login data. The video itself still comes unencrypted v
 Small tiles show the substream, large ones the main stream. Next to the camera name you see which one
 is running: **LQ** (substream) or **HQ** (main stream). Only the selected tile can be heard.
 
+The mouse wheel enlarges a part of the picture up to eight times, dragging moves it. This works in every
+tile, live and in playback, and does not move the camera. The main stream shows more detail. While
+paused, the still picture is enlarged in screen resolution; it is sharper if you enlarge it before
+pausing. Scenes do not change automatically meanwhile.
+
 Screenshots are saved in “Pictures\HikView-PC”. Live, the camera sends the picture in full resolution;
-during playback it is as large as on the screen.
+during playback it is as large as on the screen. If the picture is enlarged, the screenshot shows the
+visible part in playback and the whole picture live.
 
 </details>
 
@@ -233,9 +240,11 @@ point at them. As in the Task Manager, CPU and GPU relate to the whole processor
 | Substream on/off | Button | <kbd>S</kbd> |
 | Sound on/off | Button | <kbd>M</kbd> |
 | Pan and tilt the camera | Hold the arrows at the bottom left | Hold <kbd>Shift</kbd>+arrow keys |
-| Zoom | <kbd>+</kbd> and <kbd>−</kbd> at the bottom left | Hold <kbd>+</kbd> or <kbd>−</kbd> |
+| Camera zoom | <kbd>+</kbd> and <kbd>−</kbd> at the bottom left | Hold <kbd>+</kbd> or <kbd>−</kbd> |
 | Focus | <kbd>+</kbd> and <kbd>−</kbd> at the bottom left | Hold <kbd>Ctrl</kbd>+<kbd>+</kbd> or <kbd>Ctrl</kbd>+<kbd>−</kbd> |
 | Call up a preset | Click at the bottom left | <kbd>P</kbd>, arrow keys, <kbd>Enter</kbd> |
+| Enlarge the picture, move the visible part | Mouse wheel, drag | <kbd>Alt</kbd>+<kbd>+</kbd>/<kbd>−</kbd>, <kbd>Alt</kbd>+arrow keys |
+| Whole picture again | Mouse wheel back | <kbd>Alt</kbd>+<kbd>0</kbd> |
 | Screenshot of the selected camera | Button or right-click the tile | <kbd>B</kbd> |
 | Screenshot of all visible cameras | Button or right-click the tile | <kbd>Shift</kbd>+<kbd>B</kbd> |
 | Reconnect | Right-click the tile | <kbd>F5</kbd> |
@@ -249,6 +258,7 @@ point at them. As in the Task Manager, CPU and GPU relate to the whole processor
 | Speed | Selection | <kbd>+</kbd> and <kbd>−</kbd> |
 | Change day | Buttons, calendar | <kbd>Ctrl</kbd>+<kbd>←</kbd>/<kbd>→</kbd> |
 | Select tile | Click | <kbd>Tab</kbd> |
+| Enlarge the picture | Mouse wheel, drag | as in the live view |
 | Export, start, end | Button | <kbd>E</kbd>, <kbd>I</kbd>, <kbd>O</kbd> |
 
 ## 🔐 Stored data

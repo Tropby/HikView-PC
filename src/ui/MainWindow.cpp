@@ -618,7 +618,8 @@ void MainWindow::cycleTick()
     if (m_scenes.scenes.size() < 2)
         return;
     // Do not take the scene away from under the user's hands.
-    if (isPlayback() || m_grid->isEnlarged() || isMinimized() || QApplication::activeModalWidget()
+    if (isPlayback() || m_grid->isEnlarged() || m_grid->isZoomed() || isMinimized()
+        || QApplication::activeModalWidget()
         || QApplication::activePopupWidget() || QApplication::mouseButtons() != Qt::NoButton) {
         m_sceneBar->setCountdown(tr("angehalten"));
         return;

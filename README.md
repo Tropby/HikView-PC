@@ -32,6 +32,7 @@
 - 🕹️ **PTZ**: schwenkbare Kameras drehen, neigen und zoomen, scharf stellen, Presets aufrufen
 - 🎬 **Szenen** als Reiter speichern und automatisch nacheinander zeigen
 - ⏪ **Wiedergabe** vom Rekorder, bis zu neun Kameras nach einer gemeinsamen Uhr
+- 🔎 **Bild vergrößern** mit dem Mausrad, live und bei der Wiedergabe
 - 💾 **Export** eines Zeitraums als MP4, das Bild ohne Qualitätsverlust
 - 🎨 **Hell oder dunkel** mit eigener Akzentfarbe
 - 🌍 **Deutsch und Englisch**
@@ -94,8 +95,14 @@ später, warnt es und sendet keine Anmeldedaten. Das Videobild kommt weiterhin u
 Kleine Felder zeigen den Substream, große den Hauptstream. Neben dem Kameranamen steht, welcher
 läuft: **LQ** (Substream) oder **HQ** (Hauptstream). Zu hören ist nur das gewählte Feld.
 
+Das Mausrad vergrößert einen Teil des Bildes bis zum Achtfachen, Ziehen verschiebt ihn. Das geht in jedem
+Feld, live und bei der Wiedergabe, und bewegt die Kamera nicht. Mehr Einzelheiten zeigt dabei der
+Hauptstream. In der Pause wird das Standbild in Bildschirmauflösung vergrößert; schärfer ist es, wenn vor
+der Pause vergrößert wurde. Szenen wechseln währenddessen nicht automatisch.
+
 Screenshots landen im Ordner „Bilder\HikView-PC“. Live kommt das Bild in voller Auflösung von der
-Kamera, bei der Wiedergabe ist es so groß wie auf dem Bildschirm.
+Kamera, bei der Wiedergabe ist es so groß wie auf dem Bildschirm. Ist das
+Bild vergrößert, zeigt der Screenshot bei der Wiedergabe den Ausschnitt, live das ganze Bild.
 
 </details>
 
@@ -235,9 +242,11 @@ darauf zeigt. CPU und GPU sind wie im Task-Manager auf den ganzen Prozessor bezo
 | Substream an/aus | Schaltfläche | <kbd>S</kbd> |
 | Ton an/aus | Schaltfläche | <kbd>M</kbd> |
 | Kamera schwenken und neigen | Pfeile unten links gedrückt halten | <kbd>Umschalt</kbd>+Pfeiltasten halten |
-| Zoom | <kbd>+</kbd> und <kbd>−</kbd> unten links | <kbd>+</kbd> und <kbd>−</kbd> halten |
+| Zoom der Kamera | <kbd>+</kbd> und <kbd>−</kbd> unten links | <kbd>+</kbd> und <kbd>−</kbd> halten |
 | Fokus | <kbd>+</kbd> und <kbd>−</kbd> unten links | <kbd>Strg</kbd>+<kbd>+</kbd> und <kbd>Strg</kbd>+<kbd>−</kbd> halten |
 | Preset aufrufen | Klick unten links | <kbd>P</kbd>, Pfeiltasten, <kbd>Enter</kbd> |
+| Bild vergrößern, Ausschnitt verschieben | Mausrad, Ziehen | <kbd>Alt</kbd>+<kbd>+</kbd>/<kbd>−</kbd>, <kbd>Alt</kbd>+Pfeiltasten |
+| Wieder das ganze Bild | Mausrad zurück | <kbd>Alt</kbd>+<kbd>0</kbd> |
 | Screenshot der gewählten Kamera | Schaltfläche oder Rechtsklick aufs Feld | <kbd>B</kbd> |
 | Screenshot aller sichtbaren Kameras | Schaltfläche oder Rechtsklick aufs Feld | <kbd>Umschalt</kbd>+<kbd>B</kbd> |
 | Neu verbinden | Rechtsklick aufs Feld | <kbd>F5</kbd> |
@@ -251,6 +260,7 @@ darauf zeigt. CPU und GPU sind wie im Task-Manager auf den ganzen Prozessor bezo
 | Geschwindigkeit | Auswahl | <kbd>+</kbd> und <kbd>−</kbd> |
 | Tag wechseln | Schaltflächen, Kalender | <kbd>Strg</kbd>+<kbd>←</kbd>/<kbd>→</kbd> |
 | Feld wählen | Klick | <kbd>Tab</kbd> |
+| Bild vergrößern | Mausrad, Ziehen | wie beim Livebild |
 | Export, Anfang, Ende | Schaltfläche | <kbd>E</kbd>, <kbd>I</kbd>, <kbd>O</kbd> |
 
 ## 🔐 Gespeicherte Daten

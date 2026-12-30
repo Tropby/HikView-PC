@@ -228,6 +228,27 @@ private slots:
         QVERIFY(!m_grid->content().cameras[7]);
     }
 
+    void zoomFollowsTheCamera()
+    {
+        m_grid->setLayout(GridLayout::Four);
+        m_grid->fill({camera(1), camera(2)});
+        m_grid->view(0)->setZoom({4, {0.25, 0.25}});
+        QVERIFY(m_grid->isZoomed());
+        const LiveView *small = m_grid->view(0);
+        m_grid->setEnlarged(true); // main instead of sub stream
+        QVERIFY(m_grid->view(0) != small);
+        QCOMPARE(m_grid->view(0)->zoom().factor, 4);
+        QVERIFY(!small->isZoomed());
+        m_grid->setCamera(0, camera(3));
+        QVERIFY(!m_grid->isZoomed());
+        m_grid->setEnlarged(false);
+        QVERIFY(!m_grid->isZoomed());
+
+        m_grid->view(0)->setZoom({2, {0.5, 0.5}});
+        m_grid->swapCameras(0, 1);
+        QVERIFY(!m_grid->isZoomed());
+    }
+
     // The video is a native window. One that stays behind would show the wrong camera.
     void videoMovesWithItsTile()
     {

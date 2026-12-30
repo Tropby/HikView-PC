@@ -696,6 +696,8 @@ void PlaybackView::updateControls()
 
 void PlaybackView::keyPressEvent(QKeyEvent *event)
 {
+    if (view()->handleZoomKey(event))
+        return;
     const int step = event->modifiers() & Qt::ShiftModifier ? 60 : 10;
     const bool byDay = event->modifiers() & Qt::ControlModifier;
     const QDateTime from(day(), m_from->time(), QTimeZone::UTC);

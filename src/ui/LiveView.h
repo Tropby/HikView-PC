@@ -7,6 +7,7 @@
 #include <QWidget>
 
 #include <memory>
+#include <optional>
 
 class QLabel;
 
@@ -33,19 +34,49 @@ public:
     static void holdPictures(const QList<LiveView *> &views); // of one window, all at once
     void dropPicture();
     bool hasPicture() const; // a current or a held one
+
+    // The picture can be enlarged on the screen, with the wheel and the Alt key. The camera
+    // does not move. Dragging shows another part of it.
+    struct Zoom
+    {
+        double factor = 1;
+        QPointF center{0.5, 0.5}; // from 0 to 1 in both directions
+    };
+    static constexpr double maxZoom = 8;
+    const Zoom &zoom() const { return m_zoom; }
+    void setZoom(const Zoom &zoom);
+    bool isZoomed() const { return m_zoom.factor > 1; }
+    QString zoomText() const; // empty: not enlarged
+    bool handleZoomKey(const QKeyEvent *event); // true: was one
+
     // What the views of one window are showing, as large as on the screen. Null: no picture.
     static QList<QImage> pictures(const QList<LiveView *> &views);
 
+signals:
+    void zoomChanged();
+
 protected:
     void paintEvent(QPaintEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
+    void wheelEvent(QWheelEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
 
 private:
     static QList<QImage> copyFromScreen(const QList<LiveView *> &playing);
+    QRectF visibleArea() const;
+    void zoomBy(double steps, const QPointF &fixedPoint);
+    void applyZoom();
 
     QString m_idleText;
     QColor m_idleColor = Qt::black;
     QLabel *m_banner;
     QImage m_picture;
+    QRectF m_pictureArea; // what the held picture shows, like visibleArea()
+    QSizeF m_pictureSize; // only its proportions matter
+    Zoom m_zoom;
+    std::optional<QPointF> m_dragged; // last position of the mouse
     QTimer m_bannerTimer;
     std::unique_ptr<VlcPlayer> m_player;
 };

@@ -113,6 +113,11 @@ void GridView::setLayout(GridLayout layout)
     emit selectionChanged();
 }
 
+bool GridView::isZoomed() const
+{
+    return std::ranges::any_of(m_tiles, [](const Tile &tile) { return tile.stream->view->isZoomed(); });
+}
+
 LiveView *GridView::view(int tile) const { return m_tiles.at(tile).stream->view; }
 
 std::optional<Camera> GridView::selectedCamera() const { return m_tiles.at(m_selected).shown; }
@@ -329,6 +334,7 @@ GridView::Stream *GridView::freeStream()
     stream->view = new LiveView(this);
     connect(&stream->view->player(), &VlcPlayer::stateChanged, this,
             [this, stream] { playerChanged(*stream); });
+    connect(stream->view, &LiveView::zoomChanged, this, qOverload<>(&QWidget::update));
     return stream;
 }
 
@@ -344,6 +350,8 @@ void GridView::syncAll()
 void GridView::sync(const QList<int> &tiles)
 {
     QList<int> open;
+    // A camera stays enlarged if only its stream changes, for example to the main stream.
+    QHash<int, std::pair<Camera, LiveView::Zoom>> zooms;
     for (const int index : tiles) {
         Tile &tile = m_tiles[index];
         const bool wanted = tile.shown && index < tileCount(m_layout) && !m_suspended;
@@ -352,6 +360,8 @@ void GridView::sync(const QList<int> &tiles)
         // Everything has to be released first, because tiles may exchange their streams.
         if (tile.stream->camera) {
             tile.stream->view->hideBanner();
+            zooms.insert(index, {*tile.stream->camera, tile.stream->view->zoom()});
+            tile.stream->view->setZoom({});
             tile.stream = nullptr;
         }
         open.append(index);
@@ -382,6 +392,11 @@ void GridView::sync(const QList<int> &tiles)
             tile.stream->view->setIdleText(
                 tr("Kamera hierher ziehen,\nlinks doppelklicken oder Rechtsklick"));
         }
+    }
+    for (const auto &[index, before] : zooms.asKeyValueRange()) {
+        const Tile &tile = m_tiles.at(index);
+        if (tile.stream->camera && tile.stream->camera->isSameAs(before.first))
+            tile.stream->view->setZoom(before.second);
     }
     m_sinceSync.start();
     for (Tile &tile : m_tiles)
@@ -663,6 +678,8 @@ void GridView::paintEvent(QPaintEvent *)
                 : Theme::colors().mutedText;
             // "HQ" stands out, "LQ" is the normal case in a grid.
             frame.badge = qualityText(i);
+            if (const QString zoom = view(i)->zoomText(); !zoom.isEmpty())
+                frame.badge += QStringLiteral(" · ") + zoom;
             frame.strongBadge = !wantsSubStream(i);
         }
         frame.paint(painter);
@@ -722,6 +739,8 @@ void GridView::contextMenuEvent(QContextMenuEvent *event)
 
 void GridView::keyPressEvent(QKeyEvent *event)
 {
+    if (view(m_selected)->handleZoomKey(event))
+        return;
     const auto move = [&](int dx, int dy) {
         if (m_enlarged)
             return;

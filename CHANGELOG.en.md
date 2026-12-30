@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ### Added
 
+- Enlarge the picture with the mouse wheel or <kbd>Alt</kbd>+<kbd>+</kbd>, live and in playback. Dragging or
+  <kbd>Alt</kbd>+arrow keys move the visible part. The camera does not move.
 - Devices that require HTTPS. The certificate is confirmed once; if it changes later, the program warns
   you and sends no login data.
 

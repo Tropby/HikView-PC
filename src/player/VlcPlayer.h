@@ -5,6 +5,7 @@
 #include <QElapsedTimer>
 #include <QObject>
 #include <QPointer>
+#include <QRectF>
 #include <QTimer>
 
 #include <chrono>
@@ -61,6 +62,9 @@ public:
     // ms, from an unknown starting point; -1: unknown. Runs at normal pace at any speed.
     qint64 streamTime() const;
     void setMuted(bool muted);
+    // See VlcSession. The section also applies to all following connections.
+    void setSection(const QRectF &section);
+    QSizeF pictureSize() const;
 
     State state() const { return m_state; }
     Error error() const { return m_error; }
@@ -87,6 +91,7 @@ private:
     State m_state = State::Idle;
     Error m_error = Error::None;
     bool m_muted = true;
+    QRectF m_section;
     int m_failures = 0;
     int m_openSessions = 0;
 

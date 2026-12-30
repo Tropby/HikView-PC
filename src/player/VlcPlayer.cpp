@@ -78,6 +78,15 @@ void VlcPlayer::setMuted(bool muted)
         m_session->setMuted(muted);
 }
 
+void VlcPlayer::setSection(const QRectF &section)
+{
+    m_section = section;
+    if (m_session)
+        m_session->setSection(section);
+}
+
+QSizeF VlcPlayer::pictureSize() const { return m_session ? m_session->pictureSize() : QSizeF(); }
+
 qint64 VlcPlayer::streamTime() const { return m_session ? m_session->streamTime() : -1; }
 
 std::chrono::milliseconds VlcPlayer::retryDelay(const Timing &timing, int failures)
@@ -128,6 +137,7 @@ void VlcPlayer::supervise()
         m_lastPictures = pictures;
         m_sinceProgress.start();
         if (m_state != State::Playing) {
+            m_session->setSection(m_section);
             m_session->showVideo();
             m_sincePlaying.start();
             setState(State::Playing, Error::None);

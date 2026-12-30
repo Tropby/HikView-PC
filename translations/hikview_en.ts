@@ -374,6 +374,10 @@ double-click one on the left or right-click</translation>
 <context>
     <name>LiveView</name>
     <message>
+        <source>Vergrößert: %1</source>
+        <translation>Enlarged: %1</translation>
+    </message>
+    <message>
         <source>libVLC konnte nicht gestartet werden. Fehlt der Ordner „plugins“?</source>
         <translation>libVLC could not be started. Is the “plugins” folder missing?</translation>
     </message>
