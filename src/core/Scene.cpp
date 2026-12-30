@@ -20,6 +20,18 @@ bool GridContent::updateDevice(const Device &device, const QList<Channel> &chann
     return changed;
 }
 
+bool GridContent::replaceDevice(const Device &before, const Device &now)
+{
+    bool changed = false;
+    for (auto &camera : cameras) {
+        if (camera && camera->device.isSameAs(before)) {
+            camera->device = now;
+            changed = true;
+        }
+    }
+    return changed;
+}
+
 bool GridContent::removeDevice(const Device &device)
 {
     bool changed = false;

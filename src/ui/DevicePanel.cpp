@@ -1,6 +1,7 @@
 #include "ui/DevicePanel.h"
 
 #include "storage/Json.h"
+#include "ui/DeviceDialog.h"
 #include "ui/GridView.h"
 #include "ui/LoginDialog.h"
 #include "ui/Theme.h"
@@ -263,10 +264,10 @@ void DevicePanel::createActions()
         if (item && item->credentials)
             logIn(item, *item->credentials, item->remember);
     });
-    m_rename = new QAction(tr("Umbenennen …"), m_tree);
-    m_rename->setShortcut(Qt::Key_F2);
-    m_rename->setShortcutContext(Qt::WidgetShortcut);
-    connect(m_rename, &QAction::triggered, this, &DevicePanel::askForName);
+    m_edit = new QAction(tr("Bearbeiten …"), m_tree);
+    m_edit->setShortcut(Qt::Key_F2);
+    m_edit->setShortcutContext(Qt::WidgetShortcut);
+    connect(m_edit, &QAction::triggered, this, &DevicePanel::editSelected);
     m_changeLogin = new QAction(tr("Andere Anmeldedaten …"), m_tree);
     connect(m_changeLogin, &QAction::triggered, this, [this] {
         m_opening = nullptr;
@@ -283,7 +284,7 @@ void DevicePanel::createActions()
     auto *separator = new QAction(m_tree);
     separator->setSeparator(true);
     m_tree->addActions(
-        {m_fill, m_reload, m_rename, m_changeLogin, m_channelCount, separator, m_remove});
+        {m_fill, m_reload, m_edit, m_changeLogin, m_channelCount, separator, m_remove});
     m_tree->setContextMenuPolicy(Qt::ActionsContextMenu);
     updateActions();
 }
@@ -485,36 +486,111 @@ void DevicePanel::addDevice()
     dialog->open();
 }
 
-void DevicePanel::askForName()
+// The user's device other than item that would be mixed up with this one.
+DeviceItem *DevicePanel::otherOwnItem(const Device &device, const DeviceItem *item) const
+{
+    for (DeviceItem *other : items()) {
+        if (other != item && other->own
+            && (other->device.isSameAs(device)
+                || (other->device.host.compare(device.host, Qt::CaseInsensitive) == 0
+                    && (other->device.httpPort == device.httpPort
+                        || other->device.rtspPort == device.rtspPort))))
+            return other;
+    }
+    return nullptr;
+}
+
+void DevicePanel::editSelected()
 {
     const DeviceItem *selected = selectedDevice();
-    if (!selected || !selected->own)
+    if (!selected || !selected->own || selected->busy)
         return;
-    const Device device = selected->device;
-    auto *dialog = new QInputDialog(this);
+    const Device before = selected->device;
+    const auto check = [this, before](const Device &now) {
+        if (now.host == before.host && now.httpPort == before.httpPort && now.rtspPort == before.rtspPort)
+            return QString(); // only another name
+        const DeviceItem *other = otherOwnItem(now, itemFor(before));
+        return other ? tr("Diese Adresse gehört schon zu „%1“.").arg(other->device.displayName())
+                     : QString();
+    };
+    auto *dialog = new DeviceDialog(before, check, this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
-    dialog->setWindowTitle(tr("Gerät umbenennen"));
-    dialog->setLabelText(tr("Name für %1 in HikView-PC. Leer lassen, um „%2“ zu verwenden. Am Gerät "
-                            "selbst ändert sich nichts.")
-                             .arg(device.host, device.title.isEmpty() ? device.host : device.title));
-    for (auto *label : dialog->findChildren<QLabel *>())
-        label->setWordWrap(true);
-    dialog->setTextValue(device.name);
-    dialog->setOkButtonText(tr("Übernehmen"));
-    dialog->setCancelButtonText(tr("Abbrechen"));
-    connect(dialog, &QInputDialog::textValueSelected, this, [this, device](const QString &text) {
-        DeviceItem *item = itemFor(device);
-        const QString name = text.simplified();
-        if (!item || !item->own || item->busy || name == item->device.name)
+    connect(dialog, &QDialog::accepted, this, [this, dialog, before] {
+        DeviceItem *item = itemFor(before);
+        if (!item || !item->own || item->busy)
             return;
-        item->device.name = name;
-        item->refresh();
+        m_opening = nullptr;
         showMessage({});
-        if (!save(item))
-            showMessage(tr("Das Gerät konnte nicht gespeichert werden: %1").arg(m_store.path()));
-        emit deviceChanged(item->device);
+        const Device now = dialog->device();
+        const bool moved = now.host != item->device.host || now.httpPort != item->device.httpPort;
+        if (!moved || !item->credentials) {
+            if (moved || now.rtspPort != item->device.rtspPort || now.name != item->device.name) {
+                changeDevice(item, now);
+                emit deviceChanged(item->device);
+            }
+            return;
+        }
+
+        // First of all one login, to see who answers there. If all cameras tried at once, a wrong
+        // password would lock the account.
+        item->busy = true;
+        item->refresh();
+        updateActions();
+        const Credentials credentials = *item->credentials;
+        auto *login = new DeviceLogin(now, credentials, this);
+        connect(login, &DeviceLogin::finished, this,
+                [this, login, item, now, credentials](const DeviceLogin::Result &result) {
+            login->deleteLater();
+            item->busy = false;
+            const bool ok = result.error == DeviceLogin::Error::None;
+            Device checked = now;
+            Device answered = now;
+            answered.serialNumber = result.serialNumber;
+            if (ok && !result.serialNumber.isEmpty()
+                && (now.serialNumber.isEmpty() || !now.isSameAs(answered))) {
+                if (const DeviceItem *other = otherOwnItem(answered, item)) {
+                    item->refresh();
+                    updateActions();
+                    showMessage(tr("Nicht geändert: Unter %1 antwortet das Gerät „%2“.")
+                                    .arg(now.host, other->device.displayName()));
+                    return;
+                }
+                // The camera has been replaced by another one.
+                checked.serialNumber = result.serialNumber;
+                checked.title = !result.model.isEmpty() ? result.model : result.name;
+            }
+            changeDevice(item, checked);
+            // An unreachable device may just be switched off, so the change is kept.
+            loginFinished(item, result, credentials, item->remember, false);
+            if (!ok)
+                emit deviceChanged(item->device);
+        });
+        login->start();
     });
     dialog->open();
+}
+
+void DevicePanel::changeDevice(DeviceItem *item, const Device &now)
+{
+    const Device before = std::exchange(item->device, now);
+    item->otherAddresses.clear();
+    item->missing = false;
+    item->refresh();
+    if (m_current && m_current->device.isSameAs(before))
+        m_current->device = now;
+    // It may have been found at its new address already.
+    for (DeviceItem *other : items()) {
+        if (!other->own && !other->busy && other->device.isSameAs(now)) {
+            item->found = true;
+            delete other;
+        }
+    }
+    sortDevices();
+    updateActions();
+    updateStatus();
+    if (!save(item, before))
+        showMessage(tr("Das Gerät konnte nicht gespeichert werden: %1").arg(m_store.path()));
+    emit deviceReplaced(before, now);
 }
 
 // For accounts that may watch the cameras but not read the list of them.
@@ -704,8 +780,9 @@ void DevicePanel::loginFinished(DeviceItem *item, const DeviceLogin::Result &res
     }
 }
 
-bool DevicePanel::save(const DeviceItem *item)
+bool DevicePanel::save(const DeviceItem *item, const std::optional<Device> &before)
 {
+    const Device stored = before.value_or(item->device);
     DeviceStore::Entry entry{item->device, {}, {}, item->channels};
     if (item->credentials) {
         entry.user = item->credentials->user;
@@ -714,13 +791,13 @@ bool DevicePanel::save(const DeviceItem *item)
     } else {
         // The login was refused or never saved: do not touch what is stored.
         for (const DeviceStore::Entry &old : m_store.entries()) {
-            if (old.device.isSameAs(item->device)) {
+            if (old.device.isSameAs(stored)) {
                 entry.user = old.user;
                 entry.password = old.password;
             }
         }
     }
-    return m_store.save(entry);
+    return m_store.replace(stored, entry);
 }
 
 void DevicePanel::removeSelected()
@@ -878,7 +955,7 @@ void DevicePanel::updateActions()
     const bool usable = item && item->own && !item->busy;
     m_fill->setEnabled(usable && item->credentials && !item->channels.isEmpty());
     m_reload->setEnabled(usable && item->credentials);
-    m_rename->setEnabled(usable);
+    m_edit->setEnabled(usable);
     m_changeLogin->setEnabled(usable);
     // Only while the names are unknown, because a real list is better than a number.
     m_channelCount->setVisible(usable && item->credentials

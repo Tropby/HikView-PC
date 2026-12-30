@@ -649,6 +649,17 @@ void PlaybackView::refreshDevice(const Device &device)
     emit stateChanged();
 }
 
+void PlaybackView::replaceDevice(const Device &before, const Device &now)
+{
+    for (int i = 0; i < PlaybackGrid::maxTiles; ++i) {
+        auto camera = m_grid->camera(i);
+        if (camera && camera->device.isSameAs(before)) {
+            camera->device = now;
+            m_grid->setCamera(i, camera);
+        }
+    }
+}
+
 void PlaybackView::removeDevice(const Device &device)
 {
     for (int i = 0; i < PlaybackGrid::maxTiles; ++i) {

@@ -5,7 +5,12 @@
 Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionsnummern nach
 [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [0.10.0] – 2026-12-30
+
+### Neu
+
+- IP-Adresse und Ports eines Geräts lassen sich ändern, zusammen mit dem Namen unter „Bearbeiten …“
+  (<kbd>F2</kbd>). Seine Kameras bleiben in allen Szenen an ihrem Platz.
 
 ## [0.9.0] – 2026-12-30
 

@@ -56,6 +56,8 @@ signals:
     void cameraChosen(const Camera &camera);
     void fillRequested(const QList<Camera> &cameras);
     void deviceChanged(const Device &device); // name, address, login or channels
+    // The user has changed how to reach it; deviceChanged() follows.
+    void deviceReplaced(const Device &before, const Device &now);
     void deviceRemoved(const Device &device);
     void messageShown(const QString &text);
 
@@ -75,8 +77,10 @@ private:
     void logIn(DeviceItem *item, const Credentials &credentials, bool remember, bool quiet = false);
     void loginFinished(DeviceItem *item, const DeviceLogin::Result &result,
                        const Credentials &credentials, bool remember, bool quiet);
-    bool save(const DeviceItem *item);
-    void askForName();
+    bool save(const DeviceItem *item, const std::optional<Device> &before = {});
+    void editSelected();
+    void changeDevice(DeviceItem *item, const Device &now);
+    DeviceItem *otherOwnItem(const Device &device, const DeviceItem *item) const;
     void askForChannelCount();
     void removeSelected();
     void selectChannel(int number);
@@ -102,7 +106,7 @@ private:
     QLabel *m_status;  // search result
     QLabel *m_message; // what needs the user's attention
     QAction *m_changeLogin = nullptr;
-    QAction *m_rename = nullptr;
+    QAction *m_edit = nullptr;
     QAction *m_reload = nullptr;
     QAction *m_fill = nullptr;
     QAction *m_channelCount = nullptr;

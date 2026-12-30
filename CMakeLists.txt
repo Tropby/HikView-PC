@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(HikViewPC VERSION 0.9.0 LANGUAGES CXX RC)
+project(HikViewPC VERSION 0.10.0 LANGUAGES CXX RC)
 
 if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "HikView-PC unterstützt nur Windows x64.")
@@ -95,6 +95,8 @@ target_include_directories(hikview_system PUBLIC src)
 target_link_libraries(hikview_system PUBLIC Qt6::Core PRIVATE pdh psapi)
 
 add_library(hikview_ui STATIC
+    src/ui/DeviceDialog.cpp
+    src/ui/DeviceDialog.h
     src/ui/DevicePanel.cpp
     src/ui/DevicePanel.h
     src/ui/Exporter.cpp

@@ -74,6 +74,8 @@ public:
 
     // Address, login or channel names of the device have changed.
     void refreshDevice(const Device &device);
+    // Both devices are the same one; refreshDevice() has to follow.
+    void replaceDevice(const Device &before, const Device &now);
     void removeDevice(const Device &device);
 
     static QString cameraMimeType();

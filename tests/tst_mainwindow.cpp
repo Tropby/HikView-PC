@@ -1,4 +1,5 @@
 #include "storage/DeviceStore.h"
+#include "ui/DeviceDialog.h"
 #include "ui/DevicePanel.h"
 #include "ui/GridView.h"
 #include "ui/LiveView.h"
@@ -15,11 +16,14 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QContextMenuEvent>
+#include <QDialogButtonBox>
 #include <QInputDialog>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QStandardPaths>
 #include <QTabBar>
 #include <QTcpServer>
@@ -27,6 +31,7 @@
 #include <QRegularExpression>
 #include <QTest>
 #include <QToolButton>
+#include <QTreeWidget>
 
 #include <algorithm>
 
@@ -71,6 +76,36 @@ private slots:
         QCOMPARE(m_grid->layoutKind(), GridLayout::Nine);
         QCOMPARE(m_grid->content().cameras[4]->channel, 2);
         QTRY_COMPARE(m_grid->view(4)->player().state(), VlcPlayer::State::Connecting);
+    }
+
+    // Without a serial number a device is only known by its address.
+    void editedDeviceStaysInAllScenes()
+    {
+        const Device before{.host = "127.0.0.1", .rtspPort = 1, .title = "NVR"};
+        m_window.reset(); // saves for the last time
+        SceneList scenes;
+        scenes.scenes = {{"A"}, {"B"}};
+        scenes.scenes[0].content.cameras[0] = Camera{before, 1, "Tor"};
+        scenes.scenes[1].content.cameras[2] = Camera{before, 2, "Hof"};
+        QVERIFY(SceneStore().save(scenes));
+        QVERIFY(DeviceStore().save({before, "u", {}, {{1, "Tor"}, {2, "Hof"}}}));
+        restart();
+        auto *tree = m_window->findChild<QTreeWidget *>();
+        tree->setCurrentItem(tree->topLevelItem(0)->child(0));
+        tree->setFocus();
+        QTest::keyClick(tree, Qt::Key_F2);
+        auto *edit = m_window->findChild<DeviceDialog *>();
+        QVERIFY(edit);
+        edit->findChild<QLineEdit *>("address")->setText("127.0.0.7");
+        edit->findChild<QSpinBox *>("rtspPort")->setValue(2);
+        edit->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+        QCOMPARE(m_grid->content().cameras[0]->device.host, "127.0.0.7");
+        restart();
+        SceneStore again;
+        const SceneList stored = again.load();
+        QCOMPARE(stored.scenes[0].content.cameras[0]->device.host, "127.0.0.7");
+        QCOMPARE(stored.scenes[1].content.cameras[2]->device.host, "127.0.0.7");
+        QCOMPARE(stored.scenes[1].content.cameras[2]->device.rtspPort, 2);
     }
 
     void doubleClickEnlargesAndRestores()

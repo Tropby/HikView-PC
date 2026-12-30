@@ -1,4 +1,5 @@
 #include "FakeDevice.h"
+#include "ui/DeviceDialog.h"
 #include "ui/DevicePanel.h"
 #include "ui/LoginDialog.h"
 
@@ -12,7 +13,9 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSignalSpy>
+#include <QSpinBox>
 #include <QStandardPaths>
+#include <QTcpServer>
 #include <QTest>
 #include <QTreeWidget>
 
@@ -301,10 +304,10 @@ private slots:
             m_tree->setCurrentItem(first());
             m_tree->setFocus();
             QTest::keyClick(m_tree, Qt::Key_F2);
-            auto *question = m_panel->findChild<QInputDialog *>();
-            QVERIFY(question);
-            question->setTextValue(name);
-            question->accept();
+            auto *edit = m_panel->findChild<DeviceDialog *>();
+            QVERIFY(edit);
+            edit->findChild<QLineEdit *>("name")->setText(name);
+            edit->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
             QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
         };
         QSignalSpy changed(m_panel.get(), &DevicePanel::deviceChanged);
@@ -316,6 +319,108 @@ private slots:
         QVERIFY(text(0).startsWith("DS-TEST\n"));
         restart();
         QVERIFY(text(0).startsWith("DS-TEST\n"));
+    }
+
+    void addressAndPortsCanBeEdited()
+    {
+        addFake();
+        const Device before = m_panel->accounts().first().device;
+        FakeDevice other; // the same device at another port
+        other.documents = m_fake->documents;
+        QSignalSpy replaced(m_panel.get(), &DevicePanel::deviceReplaced);
+        QSignalSpy changed(m_panel.get(), &DevicePanel::deviceChanged);
+        edit("localhost", other.serverPort(), 8554);
+        QTRY_COMPARE(changed.count(), 1);
+        QCOMPARE(replaced.count(), 1);
+        QCOMPARE(other.badLogins, 0);
+        restart();
+        QCOMPARE(m_panel->accounts().size(), 1);
+        const auto account = m_panel->accounts().first();
+        QCOMPARE(account.device.host, "localhost");
+        QCOMPARE(account.device.httpPort, other.serverPort());
+        QCOMPARE(account.device.rtspPort, 8554);
+        QCOMPARE(account.device.serialNumber, before.serialNumber);
+        QCOMPARE(account.credentials->password, m_fake->password);
+    }
+
+    void unreachableAddressIsKept()
+    {
+        addFake();
+        QTcpServer closed;
+        QVERIFY(closed.listen(QHostAddress::LocalHost));
+        const quint16 port = closed.serverPort();
+        closed.close();
+        QSignalSpy changed(m_panel.get(), &DevicePanel::deviceChanged);
+        edit("127.0.0.1", port, 554);
+        QTRY_COMPARE_WITH_TIMEOUT(changed.count(), 1, 15000);
+        QVERIFY(message().contains("antwortet nicht"));
+        QVERIFY(m_panel->accounts().first().credentials);
+        restart();
+        QCOMPARE(m_panel->accounts().first().device.httpPort, port);
+    }
+
+    void wrongPasswordAtNewAddressIsTriedOnce()
+    {
+        addFake();
+        FakeDevice other;
+        other.password = "anders";
+        QSignalSpy changed(m_panel.get(), &DevicePanel::deviceChanged);
+        edit("127.0.0.1", other.serverPort(), 554);
+        QTRY_VERIFY(dialog());
+        QCOMPARE(changed.count(), 1);
+        QVERIFY(!m_panel->accounts().first().credentials); // nobody tries it again
+        QCOMPARE(other.badLogins, 1);
+    }
+
+    void replacedCameraKeepsItsPlace()
+    {
+        addFake();
+        FakeDevice other;
+        other.documents = {{"/ISAPI/System/deviceInfo", other.info("DS-NEW20210101AAWR987654321")}};
+        QSignalSpy replaced(m_panel.get(), &DevicePanel::deviceReplaced);
+        edit("127.0.0.1", other.serverPort(), 554);
+        QTRY_COMPARE(replaced.count(), 1);
+        QCOMPARE(m_panel->accounts().size(), 1);
+        QCOMPARE(m_panel->accounts().first().device.serialNumber, "DS-NEW20210101AAWR987654321");
+        restart();
+        QCOMPARE(m_panel->accounts().size(), 1);
+    }
+
+    // Port forwarding: several devices share one address.
+    void devicesBehindOneAddressStayApart()
+    {
+        addFake();
+        DeviceStore store;
+        QCOMPARE(store.load(), DeviceStore::LoadResult::Ok);
+        QVERIFY(store.save({{.serialNumber = "SERIAL-0002", .host = "localhost", .httpPort = 80, .rtspPort = 554}, "u", {}, {{1, "Tor"}}}));
+        restart();
+        for (int i = 0; i < own()->childCount(); ++i) {
+            if (text(i).contains("127.0.0.1"))
+                m_tree->setCurrentItem(own()->child(i));
+        }
+        QSignalSpy replaced(m_panel.get(), &DevicePanel::deviceReplaced);
+        edit("localhost", m_fake->serverPort(), 8554, false);
+        QTRY_COMPARE(replaced.count(), 1);
+        restart();
+        QCOMPARE(m_panel->accounts().size(), 2);
+        QVERIFY(m_panel->accounts().at(0).device.serialNumber != m_panel->accounts().at(1).device.serialNumber);
+    }
+
+    void addressOfAnotherDeviceIsRefused()
+    {
+        addFake();
+        DeviceStore store;
+        QCOMPARE(store.load(), DeviceStore::LoadResult::Ok);
+        QVERIFY(store.save({{.serialNumber = "SERIAL-0002", .host = "127.0.0.2", .name = "Tor"}, "u", {}, {{1, "Tor"}}}));
+        restart();
+        m_tree->setCurrentItem(first());
+        QVERIFY(text(0).contains("127.0.0.1"));
+        edit("127.0.0.2", 80, 554);
+        auto *open = m_panel->findChild<DeviceDialog *>();
+        QVERIFY(open && open->isVisible());
+        QVERIFY(open->findChild<QLabel *>("problem")->text().contains("Tor"));
+        open->reject();
+        QCOMPARE(m_panel->accounts().first().device.host, "127.0.0.1");
     }
 
     void channelCountCanBeEntered()
@@ -455,6 +560,19 @@ private:
     QString text(int row) const { return (own()->childCount() > 0 ? own() : found())->child(row)->text(0); }
     QString message() const { return m_panel->findChild<QLabel *>("message")->text(); }
     void activate(QTreeWidgetItem *item) { emit m_tree->itemActivated(item, 0); }
+    void edit(const QString &address, int httpPort, int rtspPort, bool chooseFirst = true)
+    {
+        if (chooseFirst)
+            m_tree->setCurrentItem(first());
+        m_tree->setFocus();
+        QTest::keyClick(m_tree, Qt::Key_F2);
+        auto *edit = m_panel->findChild<DeviceDialog *>();
+        QVERIFY(edit);
+        edit->findChild<QLineEdit *>("address")->setText(address);
+        edit->findChild<QSpinBox *>("httpPort")->setValue(httpPort);
+        edit->findChild<QSpinBox *>("rtspPort")->setValue(rtspPort);
+        edit->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+    }
     LoginDialog *dialog() const
     {
         for (auto *dialog : m_panel->findChildren<LoginDialog *>()) {

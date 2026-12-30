@@ -63,6 +63,7 @@ public:
 
     // Address or login has changed.
     void refreshDevice(const Device &device);
+    void replaceDevice(const Device &before, const Device &now); // refreshDevice() has to follow
     void removeDevice(const Device &device);
 
 signals:

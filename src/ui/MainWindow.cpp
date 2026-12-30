@@ -150,6 +150,13 @@ void MainWindow::connectParts()
         m_playback->refreshDevice(device);
         updatePtz();
     });
+    connect(m_devices, &DevicePanel::deviceReplaced, this,
+            [this](const Device &before, const Device &now) {
+        updateOtherScenes([&](GridContent &content) { return content.replaceDevice(before, now); });
+        m_ptz->refreshDevice(before);
+        m_grid->replaceDevice(before, now);
+        m_playback->replaceDevice(before, now);
+    });
     connect(m_devices, &DevicePanel::deviceRemoved, this, [this](const Device &device) {
         updateOtherScenes([&](GridContent &content) { return content.removeDevice(device); });
         m_grid->removeDevice(device);

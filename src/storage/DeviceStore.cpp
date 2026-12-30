@@ -44,10 +44,10 @@ DeviceStore::LoadResult DeviceStore::load()
     return result;
 }
 
-bool DeviceStore::save(const Entry &entry)
+bool DeviceStore::replace(const Device &before, const Entry &entry)
 {
     for (Entry &existing : m_entries) {
-        if (existing.device.isSameAs(entry.device)) {
+        if (existing.device.isSameAs(before)) {
             existing = entry;
             return write();
         }

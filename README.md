@@ -204,7 +204,7 @@ darauf zeigt. CPU und GPU sind wie im Task-Manager auf den ganzen Prozessor bezo
 | Gerät hinzufügen | Schaltfläche | <kbd>Strg</kbd>+<kbd>N</kbd> |
 | Geräteliste ein- und ausblenden | Schaltfläche | <kbd>G</kbd> |
 | Gerät oder Kamera öffnen | Doppelklick in der Liste | Pfeiltasten, <kbd>Enter</kbd> |
-| Gerät umbenennen | Rechtsklick aufs Gerät | <kbd>F2</kbd> |
+| Name, IP-Adresse und Ports eines Geräts ändern | Rechtsklick aufs Gerät | <kbd>F2</kbd> |
 | Gerät entfernen, andere Anmeldedaten | Rechtsklick aufs Gerät | <kbd>Menü</kbd> |
 | Einstellungen | Schaltfläche | <kbd>Strg</kbd>+<kbd>,</kbd> |
 | Vollbild | Schaltfläche | <kbd>F</kbd> oder <kbd>F11</kbd>, zurück mit <kbd>Esc</kbd> |

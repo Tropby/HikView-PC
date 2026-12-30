@@ -2,6 +2,41 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en" sourcelanguage="de">
 <context>
+    <name>DeviceDialog</name>
+    <message>
+        <source>Gerät bearbeiten</source>
+        <translation>Edit device</translation>
+    </message>
+    <message>
+        <source>Gilt nur in HikView-PC. Am Gerät selbst ändert sich nichts.</source>
+        <translation>Only applies to HikView-PC. Nothing changes on the device itself.</translation>
+    </message>
+    <message>
+        <source>&amp;Name</source>
+        <translation>&amp;Name</translation>
+    </message>
+    <message>
+        <source>&amp;Adresse</source>
+        <translation>&amp;Address</translation>
+    </message>
+    <message>
+        <source>&amp;Web-Port</source>
+        <translation>&amp;Web port</translation>
+    </message>
+    <message>
+        <source>&amp;RTSP-Port</source>
+        <translation>&amp;RTSP port</translation>
+    </message>
+    <message>
+        <source>Übernehmen</source>
+        <translation>Apply</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+</context>
+<context>
     <name>DevicePanel</name>
     <message>
         <source>Benutzer oder Passwort ist falsch. Verbleibende Versuche, bevor das Gerät den Zugang sperrt: %1</source>
@@ -88,10 +123,6 @@
         <translation>Reload channels</translation>
     </message>
     <message>
-        <source>Umbenennen …</source>
-        <translation>Rename …</translation>
-    </message>
-    <message>
         <source>Andere Anmeldedaten …</source>
         <translation>Different login …</translation>
     </message>
@@ -112,14 +143,6 @@
         <translation>The saved passwords cannot be read with this Windows account. Please log in again.</translation>
     </message>
     <message>
-        <source>Gerät umbenennen</source>
-        <translation>Rename device</translation>
-    </message>
-    <message>
-        <source>Name für %1 in HikView-PC. Leer lassen, um „%2“ zu verwenden. Am Gerät selbst ändert sich nichts.</source>
-        <translation>Name for %1 in HikView-PC. Leave empty to use “%2”. Nothing changes on the device itself.</translation>
-    </message>
-    <message>
         <source>Kanalanzahl</source>
         <translation>Number of channels</translation>
     </message>
@@ -138,6 +161,18 @@
     <message>
         <source>Das Gerät konnte nicht gespeichert werden: %1</source>
         <translation>The device could not be saved: %1</translation>
+    </message>
+    <message>
+        <source>Bearbeiten …</source>
+        <translation>Edit …</translation>
+    </message>
+    <message>
+        <source>Diese Adresse gehört schon zu „%1“.</source>
+        <translation>This address already belongs to “%1”.</translation>
+    </message>
+    <message>
+        <source>Nicht geändert: Unter %1 antwortet das Gerät „%2“.</source>
+        <translation>Not changed: the device answering at %1 is “%2”.</translation>
     </message>
     <message>
         <source>Dieses Gerät hat noch kein Passwort und liefert deshalb kein Bild. Bitte zuerst mit dem SADP-Tool oder im Browser aktivieren. HikView-PC ändert nichts an Geräten.</source>

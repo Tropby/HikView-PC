@@ -262,6 +262,20 @@ void GridView::refreshDevice(const Device &device)
         emit contentChanged();
 }
 
+void GridView::replaceDevice(const Device &before, const Device &now)
+{
+    m_verified.removeIf([&](const Device &d) { return d.isSameAs(before); });
+    for (Tile &tile : m_tiles) {
+        for (auto *camera : {&tile.assigned, &tile.shown}) {
+            if (*camera && (*camera)->device.isSameAs(before))
+                (*camera)->device = now;
+        }
+    }
+    for (GridContent &content : m_background)
+        content.replaceDevice(before, now);
+    emit contentChanged();
+}
+
 void GridView::removeDevice(const Device &device)
 {
     for (Tile &tile : m_tiles) {

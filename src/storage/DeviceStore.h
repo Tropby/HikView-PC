@@ -32,8 +32,10 @@ public:
     LoadResult load();
     const QList<Entry> &entries() const { return m_entries; }
 
-    // Both write the file at once and return false if that was not possible.
-    bool save(const Entry &entry);
+    // They write the file at once and return false if that was not possible.
+    bool save(const Entry &entry) { return replace(entry.device, entry); }
+    // For a device that had another address or serial number before.
+    bool replace(const Device &before, const Entry &entry);
     bool remove(const Device &device);
 
 private:

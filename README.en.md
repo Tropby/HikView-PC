@@ -202,7 +202,7 @@ point at them. As in the Task Manager, CPU and GPU relate to the whole processor
 | Add device | Button | <kbd>Ctrl</kbd>+<kbd>N</kbd> |
 | Show or hide the device list | Button | <kbd>G</kbd> |
 | Open device or camera | Double-click in the list | Arrow keys, <kbd>Enter</kbd> |
-| Rename device | Right-click the device | <kbd>F2</kbd> |
+| Change name, IP address and ports of a device | Right-click the device | <kbd>F2</kbd> |
 | Remove device, different login | Right-click the device | <kbd>Menu</kbd> |
 | Settings | Button | <kbd>Ctrl</kbd>+<kbd>,</kbd> |
 | Full screen | Button | <kbd>F</kbd> or <kbd>F11</kbd>, back with <kbd>Esc</kbd> |
