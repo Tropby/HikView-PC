@@ -148,6 +148,11 @@ QWidget#ptz QToolButton:hover {
     background: @hover; border-color: @strongBorder; }
 QPushButton:pressed, QToolBar QToolButton:pressed, QWidget#sceneBar QToolButton:pressed {
     background: @pressed; }
+QWidget#ptz QToolButton#allPresets { padding: 2px 8px; font-size: 9pt; }
+QWidget#ptz QToolButton#allPresets:checked { background: @selected; color: @selectedText;
+                                             border-color: @accent; }
+QScrollArea#presets, QWidget#presetList { background: transparent; }
+QWidget#presetList QPushButton { padding: 2px 6px; font-weight: normal; }
 QWidget#ptz QToolButton { padding: 0; font-size: 12pt; }
 QWidget#ptz QToolButton:pressed { background: @selected; color: @selectedText;
                                   border-color: @accent; }

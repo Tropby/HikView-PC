@@ -1,7 +1,11 @@
 #include "FakeDevice.h"
+#include "isapi/IsapiRequest.h"
 #include "ui/PtzPanel.h"
 
+#include <QLabel>
+#include <QMenu>
 #include <QPointer>
+#include <QPushButton>
 #include <QSignalSpy>
 #include <QTest>
 #include <QToolButton>
@@ -212,6 +216,231 @@ private slots:
         QFocusEvent away(QEvent::FocusOut);
         QCoreApplication::sendEvent(&grid, &away);
         QTRY_COMPARE(lastMove(), "0 0 0");
+    }
+
+    void presetsCanBeCalled()
+    {
+        useDome();
+        QByteArray presets;
+        for (int id = 1; id <= 110; ++id)
+            presets += "<PTZPreset><enabled>" + QByteArray(id == 2 ? "false" : id == 4 ? "0" : id == 5 ? "1" : "true") + "</enabled><id>"
+                + QByteArray::number(id) + "</id><presetName>"
+                + (id == 1 ? QByteArray("Tor &amp; Hof") : id == 3 ? QByteArray() : "Ort " + QByteArray::number(id % 7))
+                + "</presetName></PTZPreset>";
+        const QString path = nativePath + "/1/presets";
+        m_web->documents[path] = "<PTZPresetList>" + presets + "</PTZPresetList>";
+        for (int id = 1; id <= 110; ++id)
+            m_web->documents[path + QString("/%1/goto").arg(id)] = "<ResponseStatus/>";
+        QWidget grid;
+        PtzPanel panel([this](const Device &) { return GridView::Access{m_device, m_login, {}}; });
+        panel.takeKeysFrom(&grid);
+        grid.show();
+        panel.setCamera(Camera{m_device, 1});
+        const auto buttons = [&] { return panel.findChild<QWidget *>("presetList")->findChildren<QPushButton *>(); };
+        // Without 2 and 4, which are not set, and the commands 33 to 49 and 90 to 105.
+        QTRY_COMPARE(buttons().size(), 110 - 2 - 17 - 16);
+        QCOMPARE(buttons().at(0)->accessibleName(), "Tor & Hof");
+        QCOMPARE(buttons().at(1)->accessibleName(), "Preset 3");
+        QVERIFY(panel.findChild<QWidget *>("presets")->height() < 130);
+
+        m_web->requests.clear();
+        QTest::keyPress(&grid, Qt::Key_Up, Qt::ShiftModifier);
+        QTRY_COMPARE(lastMove(), "0 50 0");
+        buttons().at(0)->click(); // stops before that
+        QTRY_COMPARE(m_web->requests.size(), 3);
+        QCOMPARE(lastMove(), "0 0 0");
+        QCOMPARE(m_web->requests.last(), "PUT " + path + "/1/goto");
+
+        QTest::keyClick(&grid, Qt::Key_P);
+        auto *menu = grid.findChild<QMenu *>();
+        QVERIFY(menu);
+        QTest::keyClick(menu, Qt::Key_Down);
+        QTest::keyClick(menu, Qt::Key_Return);
+        QTRY_COMPARE(m_web->requests.last(), "PUT " + path + "/3/goto");
+
+        m_web->statuses[path + "/1/goto"] = "403 Forbidden";
+        buttons().at(0)->click();
+        QTRY_VERIFY(panel.findChild<QLabel *>("problem")->isVisible());
+        panel.setCamera(Camera{m_device, 2});
+        QVERIFY(buttons().isEmpty());
+    }
+
+    void focusFindsItsPlace_data()
+    {
+        QTest::addColumn<bool>("proxy");
+        QTest::addColumn<QString>("focus");
+        QTest::newRow("camera") << false << "/ISAPI/System/Video/inputs/channels/9/focus";
+        QTest::newRow("analog") << false << "/ISAPI/Image/channels/9/focus";
+        QTest::newRow("recorder") << true << "/ISAPI/ContentMgmt/ImageProxy/channels/1/focus";
+        QTest::newRow("recorder itself") << true << "/ISAPI/System/Video/inputs/channels/9/focus";
+        QTest::newRow("nowhere") << true << "";
+    }
+    void focusFindsItsPlace()
+    {
+        QFETCH(bool, proxy);
+        QFETCH(QString, focus);
+        if (proxy)
+            m_web->documents = {{"/ISAPI/Streaming/channels/901", "<StreamingChannel><dynVideoInputChannelID>1</dynVideoInputChannelID></StreamingChannel>"},
+                                {proxyPath + "/1/capabilities", capabilities(100, 100)}};
+        m_web->documents[focus] = "<ResponseStatus/>";
+        PtzControl control(m_device, m_login, 9);
+        QSignalSpy probed(&control, &PtzControl::probed);
+        QSignalSpy failed(&control, &PtzControl::failed);
+        control.probe();
+        QVERIFY(probed.wait());
+        m_web->contents.clear();
+        control.move({.focus = -30});
+        QTRY_VERIFY(!control.isBusy());
+        QCOMPARE(failed.count(), int(focus.isEmpty()));
+        if (!focus.isEmpty()) {
+            QCOMPARE(m_web->requests.last(), "PUT " + focus);
+            QVERIFY(m_web->contents.last().contains("<focus>-30</focus>"));
+            const auto count = m_web->requests.size();
+            control.move({});
+            QTRY_VERIFY(!control.isBusy());
+            QCOMPARE(m_web->requests.size(), count + 1); // knows the place now
+            QCOMPARE(m_web->requests.last(), "PUT " + focus);
+            QVERIFY(m_web->contents.last().contains("<focus>0</focus>"));
+        }
+        for (const QString &request : m_web->requests)
+            QVERIFY(!request.contains("onfiguration") && !request.contains("reset")); // no settings
+    }
+
+    void movementAndFocusAreBothStopped()
+    {
+        useDome();
+        const QString focus = "/ISAPI/System/Video/inputs/channels/1/focus";
+        m_web->documents[focus] = "<ResponseStatus/>";
+        QPointer control = new PtzControl(m_device, m_login, 1);
+        control->move({.pan = 20, .focus = 40});
+        QTRY_VERIFY(!control->isBusy());
+        QCOMPARE(m_web->requests.size(), 2);
+        m_web->statuses[focus] = "503 Service Unavailable";
+        control->release();
+        QTest::qWait(500);
+        QVERIFY(control);
+        m_web->statuses.clear();
+        QTRY_VERIFY(!control);
+        QVERIFY(m_web->contents.last(1).first().contains(">0<"));
+        QCOMPARE(m_web->requests.last(), "PUT " + nativePath + "/1/continuous");
+        QVERIFY(m_web->contents.at(m_web->contents.size() - 2).contains("<focus>0</focus>"));
+    }
+
+    void focusWithMouseAndKeyboard()
+    {
+        useDome();
+        m_web->documents["/ISAPI/System/Video/inputs/channels/1/focus"] = "<ResponseStatus/>";
+        QWidget grid;
+        PtzPanel panel([this](const Device &) { return GridView::Access{m_device, m_login, {}}; });
+        panel.takeKeysFrom(&grid);
+        grid.show();
+        panel.setCamera(Camera{m_device, 1});
+        QTRY_VERIFY(panel.isVisible());
+        const auto last = [this] { return m_web->contents.isEmpty() ? QByteArray() : m_web->contents.last(); };
+        auto *farther = panel.findChild<QToolButton *>("farther");
+        QTest::mousePress(farther, Qt::LeftButton);
+        QTRY_VERIFY(last().contains("<focus>50</focus>"));
+        QTest::mouseRelease(farther, Qt::LeftButton);
+        QTRY_VERIFY(last().contains("<focus>0</focus>"));
+        QTest::keyPress(&grid, Qt::Key_Minus, Qt::ControlModifier);
+        QTRY_VERIFY(last().contains("<focus>-50</focus>"));
+        QTest::keyRelease(&grid, Qt::Key_Minus); // the control key was released before
+        QTRY_VERIFY(last().contains("<focus>0</focus>"));
+        QCOMPARE(moves().filter("50").size(), 0); // no zoom
+    }
+
+    // As a real recorder answers: everything is enabled, only number 1 was ever set.
+    void neverSetPresetsAreHidden()
+    {
+        useDome();
+        QByteArray presets;
+        for (int id = 1; id <= 256; ++id)
+            presets += "<PTZPreset><enabled>true</enabled><id>" + QByteArray::number(id) + "</id><presetName>"
+                + (id == 1 ? "Camera3Preset1" : "Preset " + QByteArray::number(id)) + "</presetName></PTZPreset>";
+        m_web->documents[nativePath + "/1/presets"] = "<PTZPresetList>" + presets + "</PTZPresetList>";
+        m_web->documents[nativePath + "/1/presets/2/goto"] = "<ResponseStatus/>";
+        QWidget grid;
+        PtzPanel panel([this](const Device &) { return GridView::Access{m_device, m_login, {}}; });
+        panel.takeKeysFrom(&grid);
+        grid.show();
+        panel.setCamera(Camera{m_device, 1});
+        const auto buttons = [&] { return panel.findChild<QWidget *>("presetList")->findChildren<QPushButton *>(); };
+        QTRY_COMPARE(buttons().size(), 1);
+        QCOMPARE(buttons().first()->accessibleName(), "Camera3Preset1");
+        auto *all = panel.findChild<QToolButton *>("allPresets");
+        QVERIFY(all->isVisible());
+        all->click();
+        QCOMPARE(buttons().size(), 256 - 17 - 16);
+        all->click();
+        QCOMPARE(buttons().size(), 1);
+
+        QTest::keyClick(&grid, Qt::Key_P);
+        auto *menu = grid.findChild<QMenu *>();
+        QCOMPARE(menu->actions().size(), 3); // with a separator
+        menu->actions().last()->trigger();
+        QVERIFY(all->isChecked());
+        menu->close();
+        menu = grid.findChildren<QMenu *>().last();
+        QCOMPARE(menu->actions().size(), 256 - 17 - 16);
+        menu->actions().at(1)->trigger();
+        menu->close();
+        QTRY_COMPARE(m_web->requests.last(), "PUT " + nativePath + "/1/presets/2/goto");
+    }
+
+    // A camera that lists only a few is believed, whatever their names are.
+    void fewPresetsAreBelieved()
+    {
+        useDome();
+        m_web->documents[nativePath + "/1/presets"] =
+            "<PTZPresetList><PTZPreset><enabled>true</enabled><id>2</id><presetName>Preset 2</presetName>"
+            "</PTZPreset></PTZPresetList>";
+        PtzPanel panel([this](const Device &) { return GridView::Access{m_device, m_login, {}}; });
+        panel.setCamera(Camera{m_device, 1});
+        QTRY_COMPARE(panel.findChild<QWidget *>("presetList")->findChildren<QPushButton *>().size(), 1);
+        QVERIFY(!panel.findChild<QToolButton *>("allPresets")->isVisible());
+    }
+
+    void commandsAreNeverCalled()
+    {
+        PtzControl control(m_device, m_login, 1);
+        QNetworkAccessManager network;
+        for (const int id : {-1, 0, 33, 34, 39, 46, 92, 93, 94, 95, 99, 105}) {
+            control.callPreset(id);
+            QVERIFY(!IsapiRequest::callPreset(network, m_device, m_login, 1, true, id));
+        }
+        QVERIFY(!control.isBusy());
+        for (const int id : {1, 32, 50, 89, 106, 300})
+            QVERIFY(IsapiRequest::isPosition(id));
+        QTest::qWait(200);
+        QVERIFY(m_web->requests.isEmpty());
+    }
+
+    void presetsBehindRecorder_data()
+    {
+        QTest::addColumn<QString>("path");
+        QTest::newRow("passed on") << proxyPath + "/1/presets";
+        QTest::newRow("own place") << nativePath + "/9/presets";
+    }
+    void presetsBehindRecorder()
+    {
+        QFETCH(QString, path);
+        m_web->documents = {
+            {"/ISAPI/Streaming/channels/901", "<StreamingChannel><dynVideoInputChannelID>1</dynVideoInputChannelID></StreamingChannel>"},
+            {proxyPath + "/1/capabilities", capabilities(100, 100)},
+            {path, "<PTZPresetList><PTZPreset><id>5</id><presetName>Tor</presetName></PTZPreset></PTZPresetList>"},
+            {path + "/5/goto", "<ResponseStatus/>"}};
+        PtzControl control(m_device, m_login, 9);
+        QSignalSpy probed(&control, &PtzControl::probed);
+        QSignalSpy loaded(&control, &PtzControl::presetsLoaded);
+        control.probe();
+        QVERIFY(probed.wait());
+        control.loadPresets();
+        QVERIFY(loaded.wait());
+        QCOMPARE(loaded.first().first().value<QList<PtzControl::Preset>>(),
+                 (QList<PtzControl::Preset>{{5, "Tor"}}));
+        control.callPreset(5);
+        QTRY_VERIFY(!control.isBusy());
+        QCOMPARE(m_web->requests.last(), "PUT " + path + "/5/goto");
     }
 
     void cameraStandsStillAfterwards()

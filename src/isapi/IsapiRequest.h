@@ -9,8 +9,8 @@ class QNetworkReply;
 
 // The only place where requests are sent to a device's web server.
 //
-// There is no way to send anything but these four kinds of requests. Three of them only read, the
-// last one moves a camera while the user steers it. None can change the configuration of a device.
+// There is no way to send anything but these six kinds of requests. Three of them only read, the
+// others move a camera or its lens when the user wants it. None can change the configuration of a device.
 // Keep it that way: this application is a viewer.
 namespace IsapiRequest {
 
@@ -32,6 +32,17 @@ QNetworkReply *downloadRecording(QNetworkAccessManager &network, const Device &d
 QNetworkReply *movePtz(QNetworkAccessManager &network, const Device &device,
                        const Credentials &credentials, int ptzChannel, bool proxy, int pan,
                        int tilt, int zoom);
+// Moves the lens until the next request: -100 to -1 focuses nearer, 1 to 100 farther, 0 stops.
+// It depends on the device which of the places works.
+enum class FocusPath { Proxy, VideoInput, Image };
+QNetworkReply *moveFocus(QNetworkAccessManager &network, const Device &device,
+                         const Credentials &credentials, int channel, FocusPath path, int speed);
+// Moves a camera to a stored position. Returns nothing if isPosition() is false.
+QNetworkReply *callPreset(QNetworkAccessManager &network, const Device &device,
+                          const Credentials &credentials, int ptzChannel, bool proxy, int preset);
+// Hikvision uses some preset numbers for commands. They reboot the camera, set its limits or
+// switch its picture mode, so they must never be called.
+bool isPosition(int preset);
 QString ptzPath(bool proxy); // of the list of channels
 
 int httpStatus(const QNetworkReply *reply); // 0: no answer

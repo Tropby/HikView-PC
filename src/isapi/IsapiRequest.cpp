@@ -96,6 +96,44 @@ QNetworkReply *IsapiRequest::movePtz(QNetworkAccessManager &network, const Devic
     return withLogin(network, network.put(request, speeds.toUtf8()), credentials);
 }
 
+QNetworkReply *IsapiRequest::moveFocus(QNetworkAccessManager &network, const Device &device,
+                                       const Credentials &credentials, int channel, FocusPath path,
+                                       int speed)
+{
+    const QString place = path == FocusPath::Proxy ? QStringLiteral("/ISAPI/ContentMgmt/ImageProxy")
+        : path == FocusPath::Image                 ? QStringLiteral("/ISAPI/Image")
+                                                   : QStringLiteral("/ISAPI/System/Video/inputs");
+    QNetworkRequest request =
+        requestFor(device, place + QStringLiteral("/channels/%1/focus").arg(channel));
+    request.setTransferTimeout(2s); // a stop may be waiting behind it
+    request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/xml"));
+    const QString data = QStringLiteral(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<FocusData version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\">"
+        "<focus>%1</focus></FocusData>\n").arg(speed);
+    return withLogin(network, network.put(request, data.toUtf8()), credentials);
+}
+
+// The manuals list 33 to 46 and 92 to 105 as "special presets". The neighbours are left out as well
+// in case that other models have more of them.
+bool IsapiRequest::isPosition(int preset)
+{
+    return preset > 0 && !(preset >= 33 && preset <= 49) && !(preset >= 90 && preset <= 105);
+}
+
+QNetworkReply *IsapiRequest::callPreset(QNetworkAccessManager &network, const Device &device,
+                                        const Credentials &credentials, int ptzChannel, bool proxy,
+                                        int preset)
+{
+    if (!isPosition(preset))
+        return nullptr;
+    QNetworkRequest request = requestFor(
+        device, ptzPath(proxy) + QStringLiteral("/%1/presets/%2/goto").arg(ptzChannel).arg(preset));
+    request.setTransferTimeout(3s);
+    request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/xml"));
+    return withLogin(network, network.put(request, QByteArray()), credentials);
+}
+
 int IsapiRequest::httpStatus(const QNetworkReply *reply)
 {
     return reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();

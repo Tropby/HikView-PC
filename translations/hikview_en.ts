@@ -846,6 +846,10 @@ The “Playback” permission is granted on the device.</translation>
 <context>
     <name>PtzPanel</name>
     <message>
+        <source>Presets</source>
+        <translation>Presets</translation>
+    </message>
+    <message>
         <source>Nach links oben</source>
         <translation>Up left</translation>
     </message>
@@ -890,12 +894,40 @@ The “Playback” permission is granted on the device.</translation>
         <translation>Zoom</translation>
     </message>
     <message>
+        <source>Auf die Ferne scharf stellen (Strg++)</source>
+        <translation>Focus farther (Ctrl++)</translation>
+    </message>
+    <message>
+        <source>Auf die Nähe scharf stellen (Strg+−)</source>
+        <translation>Focus nearer (Ctrl+−)</translation>
+    </message>
+    <message>
+        <source>Fokus</source>
+        <translation>Focus</translation>
+    </message>
+    <message>
         <source>Tempo</source>
         <translation>Speed</translation>
     </message>
     <message>
         <source>Tempo der Kamerabewegung</source>
         <translation>Speed of the camera movement</translation>
+    </message>
+    <message>
+        <source>In der Kamera gespeicherte Positionen (P)</source>
+        <translation>Positions stored in the camera (P)</translation>
+    </message>
+    <message>
+        <source>Alle anzeigen</source>
+        <translation>Show all</translation>
+    </message>
+    <message>
+        <source>Das Gerät meldet alle Presets als eingerichtet. Ausgeblendet sind die, die noch ihren Standardnamen haben.</source>
+        <translation>The device reports all presets as set. Those that still have their default name are hidden.</translation>
+    </message>
+    <message>
+        <source>Preset %1</source>
+        <translation>Preset %1</translation>
     </message>
     <message>
         <source>Dieses Benutzerkonto darf die Kamera nicht steuern.</source>

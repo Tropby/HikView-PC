@@ -1,12 +1,12 @@
 #include "isapi/PtzControl.h"
 
 #include "isapi/IsapiMessages.h"
-#include "isapi/IsapiRequest.h"
 
 #include <QLoggingCategory>
 #include <QNetworkProxy>
 #include <QNetworkReply>
 
+#include <algorithm>
 #include <utility>
 
 using namespace std::chrono_literals;
@@ -143,6 +143,8 @@ void PtzControl::move(const Speed &speed)
     if (speed == m_wanted)
         return;
     m_wanted = speed;
+    if (speed != Speed())
+        m_preset = 0;
     m_failures = 0;
     m_retry.stop();
     sendNext();
@@ -155,41 +157,167 @@ void PtzControl::sendNext()
     if (m_reply)
         return;
     if (m_wanted == m_sent) {
+        if (sendPreset())
+            return;
         if (m_released)
             deleteLater();
         emit idle();
         return;
     }
-    const Speed speed = m_wanted;
-    m_reply = IsapiRequest::movePtz(m_network, m_device, m_credentials, m_ptzChannel, m_proxy,
-                                    speed.pan, speed.tilt, speed.zoom);
-    connect(m_reply, &QNetworkReply::finished, this, [this, speed] { sent(speed); });
+    // The lens is focused with a request of its own. If both have to change, a stop goes first.
+    Speed next = m_wanted;
+    next.focus = m_sent.focus;
+    const bool focus = next == m_sent || (m_wanted.focus == 0 && m_sent.focus != 0);
+    if (focus) {
+        next = m_sent;
+        next.focus = m_wanted.focus;
+        const auto path = focusPaths().at(m_focusPath);
+        m_reply = IsapiRequest::moveFocus(
+            m_network, m_device, m_credentials,
+            path == IsapiRequest::FocusPath::Proxy ? m_ptzChannel : m_channel, path, next.focus);
+    } else {
+        m_reply = IsapiRequest::movePtz(m_network, m_device, m_credentials, m_ptzChannel, m_proxy,
+                                        next.pan, next.tilt, next.zoom);
+    }
+    connect(m_reply, &QNetworkReply::finished, this, [this, next, focus] { sent(next, focus); });
 }
 
-void PtzControl::sent(const Speed &speed)
+// Only once the camera stands still.
+bool PtzControl::sendPreset()
+{
+    const int preset = std::exchange(m_preset, 0);
+    if (m_released || !preset)
+        return false;
+    m_reply = IsapiRequest::callPreset(m_network, m_device, m_credentials, presetChannel(),
+                                       m_presetProxy, preset);
+    if (!m_reply)
+        return false;
+    connect(m_reply, &QNetworkReply::finished, this, [this] {
+        QNetworkReply *reply = std::exchange(m_reply, nullptr);
+        reply->deleteLater();
+        const int status = IsapiRequest::httpStatus(reply);
+        const QByteArray body = reply->readAll();
+        qCDebug(lcPtz) << reply->url().path() << status << body;
+        if (status != 200)
+            emit failed(errorOf(status, body));
+        sendNext();
+    });
+    return true;
+}
+
+QList<IsapiRequest::FocusPath> PtzControl::focusPaths() const
+{
+    using Path = IsapiRequest::FocusPath;
+    return m_proxy ? QList<Path>{Path::Proxy, Path::VideoInput, Path::Image}
+                   : QList<Path>{Path::VideoInput, Path::Image};
+}
+
+PtzControl::Error PtzControl::errorOf(int status, const QByteArray &body)
+{
+    // 403 may mean both that the user must not and that the camera cannot do it.
+    return status == 401                                     ? Error::LoginRejected
+        : status == 403 && !body.contains("notSupport") ? Error::NotAllowed
+        : status == 0                                        ? Error::Unreachable
+                                                             : Error::Refused;
+}
+
+void PtzControl::callPreset(int id)
+{
+    if (!IsapiRequest::isPosition(id))
+        return;
+    move({}); // or the camera would not get there
+    m_preset = id;
+    if (!m_retry.isActive())
+        sendNext();
+}
+
+// Some recorders claim that all of their 256 presets are set. Then only the names tell anything:
+// "Preset 57" is a default, and so is the same in any other language, because many share it.
+void PtzControl::markDoubtful(QList<Preset> &presets)
+{
+    const auto prefix = [](const Preset &preset) -> std::optional<QString> {
+        const QString number = QString::number(preset.id);
+        if (!preset.name.isEmpty() && !preset.name.endsWith(number))
+            return std::nullopt;
+        return preset.name.chopped(preset.name.isEmpty() ? 0 : number.size());
+    };
+    QHash<QString, int> counts;
+    for (const Preset &preset : std::as_const(presets)) {
+        if (const auto text = prefix(preset))
+            ++counts[*text];
+    }
+    for (Preset &preset : presets) {
+        const auto text = prefix(preset);
+        preset.doubtful = text && counts.value(*text) > 64; // nobody sets that many
+    }
+}
+
+void PtzControl::loadPresets() { askPresets(m_proxy); }
+
+void PtzControl::askPresets(bool proxy)
+{
+    if (m_presetList)
+        return;
+    m_presetProxy = proxy;
+    m_presetList = IsapiRequest::get(m_network, m_device, m_credentials,
+                                     IsapiRequest::ptzPath(proxy)
+                                         + QStringLiteral("/%1/presets").arg(presetChannel()));
+    connect(m_presetList, &QNetworkReply::finished, this, [this, proxy] {
+        QNetworkReply *reply = std::exchange(m_presetList, nullptr);
+        reply->deleteLater();
+        const int status = IsapiRequest::httpStatus(reply);
+        const QByteArray body = reply->readAll();
+        qCDebug(lcPtz).noquote() << reply->url().path() << status << body;
+        // Some recorders offer the list at their own place only.
+        if (status != 200 && status != 0 && proxy)
+            return askPresets(false);
+        QList<Preset> presets;
+        if (status == 200) {
+            for (const auto &record : IsapiMessages::records(body, "PTZPreset")) {
+                const int id = record.value("id").toInt();
+                // Tells whether the preset has been set; "1" is allowed as well.
+                const QString enabled = record.value("enabled", "true").toLower();
+                if ((enabled == u"true" || enabled == u"1") && IsapiRequest::isPosition(id))
+                    presets.append({id, record.value("presetName")});
+            }
+        }
+        std::ranges::sort(presets, {}, &Preset::id);
+        markDoubtful(presets);
+        emit presetsLoaded(presets);
+    });
+}
+
+void PtzControl::sent(const Speed &speed, bool focus)
 {
     QNetworkReply *reply = std::exchange(m_reply, nullptr);
     reply->deleteLater();
     const int status = IsapiRequest::httpStatus(reply);
-    qCDebug(lcPtz) << speed.pan << speed.tilt << speed.zoom << status;
+    const QByteArray body = reply->readAll();
+    qCDebug(lcPtz) << reply->url().path() << speed.pan << speed.tilt << speed.zoom << speed.focus
+                   << status << (status == 200 ? QByteArray() : body);
     if (status == 200) {
         m_sent = speed;
         m_failures = 0;
         return sendNext();
     }
-    const Error error = status == 401 ? Error::LoginRejected
-        : status == 403               ? Error::NotAllowed
-        : status == 0                 ? Error::Unreachable
-                                      : Error::Refused;
-    const bool stopping = speed == Speed();
-    if (!stopping && error != Error::Unreachable && m_sent == Speed()) {
+    const Error error = errorOf(status, body);
+    const bool stopping = focus ? speed.focus == 0 : !speed.moves();
+    const bool stood = focus ? m_sent.focus == 0 : !m_sent.moves();
+    if (!stopping && error != Error::Unreachable && stood) {
+        if (focus && error != Error::LoginRejected) {
+            // Another place may be the right one for this device.
+            m_focusPath = (m_focusPath + 1) % int(focusPaths().size());
+            if (m_focusPath != 0)
+                return sendNext();
+        }
         m_wanted = {}; // it never moved
     } else if (!stopping) {
         // It may have arrived nevertheless, or an earlier movement is still going on.
         m_sent = speed;
         m_wanted = {};
     } else if (error == Error::LoginRejected || ++m_failures >= 10) {
-        m_sent = {}; // nothing more can be done
+        m_sent = speed; // nothing more can be done
+        m_failures = 0;
     } else {
         m_retry.start();
         if (m_failures > 1)
@@ -203,6 +331,13 @@ void PtzControl::sent(const Speed &speed)
 void PtzControl::release()
 {
     m_released = true;
+    m_preset = 0;
+    if (m_presetList) {
+        m_presetList->disconnect(this);
+        m_presetList->abort();
+        m_presetList->deleteLater();
+        m_presetList = nullptr;
+    }
     if (m_reply && m_reply->operation() == QNetworkAccessManager::GetOperation) {
         QNetworkReply *reply = std::exchange(m_reply, nullptr);
         reply->disconnect(this);

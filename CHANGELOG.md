@@ -7,6 +7,14 @@ Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionsnu
 
 ## [Unveröffentlicht]
 
+## [0.9.0] – 2026-12-30
+
+### Neu
+
+- Fokus der Kamera neben dem Zoom, mit <kbd>+</kbd> und <kbd>−</kbd>
+- Presets der Kamera unter der PTZ-Steuerung, aufrufbar per Klick oder mit <kbd>P</kbd>. Presets, hinter
+  denen Hikvision Befehle wie einen Neustart versteckt, werden nicht angeboten.
+
 ## [0.8.0] – 2026-12-29
 
 ### Neu

@@ -8,10 +8,12 @@
 #include <QWidget>
 
 class QLabel;
+class QScrollArea;
 class QSlider;
 class QToolButton;
 
-// Turns and zooms the selected camera while a button or key is held. Hidden for cameras that
+// Turns, zooms and focuses the selected camera while a button or key is held, and moves it to its presets.
+// Hidden for cameras that
 // cannot do that.
 class PtzPanel : public QWidget
 {
@@ -26,7 +28,8 @@ public:
     bool isFor(const Camera &camera) const { return m_camera && m_camera->isSameAs(camera); }
     // Forgets what is known about the device, for example because its login has changed.
     void refreshDevice(const Device &device);
-    // Shift with the arrow keys turns, + and - zoom while this widget has the focus.
+    // Shift with the arrow keys turns, + and - zoom, with Ctrl they focus, and P lists
+    // the presets while this widget has the focus.
     void takeKeysFrom(QWidget *widget);
     void setSpeed(int percent);
 
@@ -50,6 +53,11 @@ private:
     QToolButton *addButton(const QString &text, const QString &name, const PtzControl::Speed &direction);
     void probed(PtzControl::Error error);
     void showSupport(const PtzControl::Support &support);
+    void showPresets(const QList<PtzControl::Preset> &presets);
+    void listPresets();
+    QList<PtzControl::Preset> visiblePresets() const;
+    void callPreset(int id);
+    void openPresetMenu(QWidget *over);
     void showProblem(PtzControl::Error error);
     void applyHeld();
     void stop();
@@ -65,6 +73,11 @@ private:
     QSet<int> m_keys;
     QWidget *m_arrows;
     QWidget *m_zoom;
+    QWidget *m_focus;
     QSlider *m_speed;
+    QLabel *m_presetTitle;
+    QToolButton *m_allPresets; // also those that were probably never set
+    QScrollArea *m_presetArea;
+    QList<PtzControl::Preset> m_presets;
     QLabel *m_problem;
 };

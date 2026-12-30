@@ -29,7 +29,7 @@
 
 - 🔍 **Geräte finden** im Netz per SADP und ONVIF, oder mit der IP-Adresse eintragen und benennen
 - 🎥 **Livebild** mit bis zu 16 Kameras, frei belegbar per Drag & Drop
-- 🕹️ **PTZ**: schwenkbare Kameras drehen, neigen und zoomen
+- 🕹️ **PTZ**: schwenkbare Kameras drehen, neigen und zoomen, scharf stellen, Presets aufrufen
 - 🎬 **Szenen** als Reiter speichern und automatisch nacheinander zeigen
 - ⏪ **Wiedergabe** vom Rekorder, bis zu neun Kameras nach einer gemeinsamen Uhr
 - 💾 **Export** eines Zeitraums als MP4, das Bild ohne Qualitätsverlust
@@ -154,8 +154,19 @@ Während des Downloads wird vorübergehend etwa der doppelte Platz auf der Festp
 Lässt sich die gewählte Kamera schwenken oder zoomen, erscheint die Steuerung unten links über der
 Auslastung, sobald das Livebild läuft. Die Kamera bewegt sich, solange die Schaltfläche oder Taste
 gedrückt ist. Die Tasten gelten, wenn das Raster den Fokus hat, auch im Vollbild. Das Benutzerkonto
-braucht auf dem Gerät das Recht zur PTZ-Steuerung. Gespeicherte Positionen und Rundgänge ruft das
-Programm weder auf noch ändert es sie.
+braucht auf dem Gerät das Recht zur PTZ-Steuerung.
+
+Beim Fokus stellt <kbd>+</kbd> auf die Ferne und <kbd>−</kbd> auf die Nähe scharf. Der
+Fokusmodus der Kamera ist eine Einstellung und bleibt, wie er ist: Steht er auf automatisch, kann die
+Kamera den Fokus danach wieder selbst verstellen.
+
+Darunter stehen die Presets, also die in der Kamera gespeicherten Positionen. Ein Klick fährt die Kamera
+dorthin. Mit <kbd>P</kbd> erscheinen sie als Liste, auch im Vollbild. Das Programm ruft Presets nur auf,
+es kann sie weder anlegen noch ändern oder löschen. Die Nummern 33 bis 49 und 90 bis 105 fehlen
+absichtlich: Hikvision benutzt sie für Befehle wie den Neustart der Kamera.
+
+Manche Rekorder melden alle Presets als eingerichtet. Dann zeigt das Programm nur die mit eigenem Namen,
+„Alle anzeigen“ holt die übrigen dazu.
 
 Manche Rekorder melden auch feste Kameras als schwenkbar. Dann lässt sich die Steuerung in den
 Einstellungen ausblenden.
@@ -215,6 +226,8 @@ darauf zeigt. CPU und GPU sind wie im Task-Manager auf den ganzen Prozessor bezo
 | Ton an/aus | Schaltfläche | <kbd>M</kbd> |
 | Kamera schwenken und neigen | Pfeile unten links gedrückt halten | <kbd>Umschalt</kbd>+Pfeiltasten halten |
 | Zoom | <kbd>+</kbd> und <kbd>−</kbd> unten links | <kbd>+</kbd> und <kbd>−</kbd> halten |
+| Fokus | <kbd>+</kbd> und <kbd>−</kbd> unten links | <kbd>Strg</kbd>+<kbd>+</kbd> und <kbd>Strg</kbd>+<kbd>−</kbd> halten |
+| Preset aufrufen | Klick unten links | <kbd>P</kbd>, Pfeiltasten, <kbd>Enter</kbd> |
 | Neu verbinden | Rechtsklick aufs Feld | <kbd>F5</kbd> |
 
 ### ⏪ Wiedergabe

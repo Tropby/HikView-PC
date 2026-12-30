@@ -29,7 +29,7 @@
 
 - 🔍 **Find devices** on the network via SADP and ONVIF, or add them by IP address, and name them
 - 🎥 **Live view** with up to 16 cameras, arranged by drag and drop
-- 🕹️ **PTZ**: pan, tilt and zoom cameras that support it
+- 🕹️ **PTZ**: pan, tilt and zoom cameras that support it, focus, call up presets
 - 🎬 **Scenes** saved as tabs and shown one after the other automatically
 - ⏪ **Playback** from the recorder, up to nine cameras on a common clock
 - 💾 **Export** of a period as MP4, with no loss of picture quality
@@ -153,7 +153,18 @@ twice the disk space is needed temporarily.
 If the selected camera can pan, tilt or zoom, the controls appear at the bottom left above the load as
 soon as the live picture is running. The camera moves while the button or key is held. The keys work
 when the grid has the focus, also in full screen. The user account needs the permission for PTZ control
-on the device. The program neither calls up nor changes stored positions and patrols.
+on the device.
+
+<kbd>+</kbd> focuses farther, <kbd>−</kbd> nearer. The focus mode of the camera is a setting and stays
+as it is: if it is automatic, the camera may change the focus again later.
+
+Below them are the presets, the positions stored in the camera. A click moves the camera there.
+<kbd>P</kbd> shows them as a list, also in full screen. The program only calls presets up; it cannot create,
+change or delete them. Numbers 33 to 49 and 90 to 105 are left out on purpose: Hikvision uses them for
+commands such as rebooting the camera.
+
+Some recorders report all presets as set. The program then shows only those with a name of their own;
+“Show all” brings up the others.
 
 Some recorders report fixed cameras as PTZ cameras. In that case the controls can be hidden in the
 settings.
@@ -213,6 +224,8 @@ point at them. As in the Task Manager, CPU and GPU relate to the whole processor
 | Sound on/off | Button | <kbd>M</kbd> |
 | Pan and tilt the camera | Hold the arrows at the bottom left | Hold <kbd>Shift</kbd>+arrow keys |
 | Zoom | <kbd>+</kbd> and <kbd>−</kbd> at the bottom left | Hold <kbd>+</kbd> or <kbd>−</kbd> |
+| Focus | <kbd>+</kbd> and <kbd>−</kbd> at the bottom left | Hold <kbd>Ctrl</kbd>+<kbd>+</kbd> or <kbd>Ctrl</kbd>+<kbd>−</kbd> |
+| Call up a preset | Click at the bottom left | <kbd>P</kbd>, arrow keys, <kbd>Enter</kbd> |
 | Reconnect | Right-click the tile | <kbd>F5</kbd> |
 
 ### ⏪ Playback
