@@ -27,8 +27,8 @@ class DevicePanel : public QWidget
 public:
     explicit DevicePanel(QWidget *parent = nullptr);
 
-    // Without its list of devices only the widgets added from outside are left.
-    void setListVisible(bool visible);
+    // Without it cameras can only be chosen; devices can neither be added nor changed.
+    void setEditable(bool on);
 
     void search();
     // Asks for the address and login of a device the search did not find.
@@ -101,6 +101,7 @@ private:
     DeviceStore m_store;
     int m_otherVendors = 0;
     bool m_searched = false;
+    bool m_editable = true;
     std::optional<Camera> m_current;
     DeviceItem *m_opening = nullptr; // show its camera as soon as the login is done
     int m_number = 0;                // digits entered so far

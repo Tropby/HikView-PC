@@ -306,6 +306,10 @@ Mit „Vertrauen“ merkt sich HikView-PC das Zertifikat und warnt, falls es sic
 If you choose “Trust”, HikView-PC remembers the certificate and warns you if it changes.</translation>
     </message>
     <message>
+        <source>Dieses Gerät ist nicht angemeldet. Das geht erst nach dem Entsperren.</source>
+        <translation>This device is not logged in. That is only possible after unlocking.</translation>
+    </message>
+    <message>
         <source>Dieses Gerät hat noch kein Passwort und liefert deshalb kein Bild. Bitte zuerst mit dem SADP-Tool oder im Browser aktivieren. HikView-PC ändert nichts an Geräten.</source>
         <translation>This device has no password yet and therefore sends no picture. Please activate it with the SADP tool or in the browser first. HikView-PC does not change anything on devices.</translation>
     </message>
@@ -457,6 +461,10 @@ double-click one on the left or right-click</translation>
         <source>Verbinde …</source>
         <translation>Connecting …</translation>
     </message>
+    <message>
+        <source>Bewegung</source>
+        <translation>Motion</translation>
+    </message>
 </context>
 <context>
     <name>LiveView</name>
@@ -573,8 +581,8 @@ Still without a picture: %3</translation>
         <translation>Unlock</translation>
     </message>
     <message>
-        <source>Danach lässt sich im Programm nur noch zusehen: Livebilder, Szenen und Aufnahmen. Kameras schwenken geht weiterhin. Geräte, Szenen und Einstellungen ändern geht erst wieder nach Eingabe des Passworts. Das gilt auch nach einem Neustart.</source>
-        <translation>After that the program can only be used for watching: live pictures, scenes and recordings. Cameras can still be moved. Changing devices, scenes and settings needs the password. This also applies after a restart.</translation>
+        <source>Danach lässt sich im Programm nur noch zusehen: Livebilder, Szenen und Aufnahmen. Geräte, Szenen und Einstellungen ändern und Kameras schwenken geht erst wieder nach Eingabe des Passworts. Das gilt auch nach einem Neustart.</source>
+        <translation>After that the program can only be used for watching: live pictures, scenes and recordings. Changing devices, scenes and settings and moving cameras needs the password. This also applies after a restart.</translation>
     </message>
     <message>
         <source>Das Programm ist gesperrt. Zum Ändern bitte das Passwort eingeben.</source>
@@ -1393,6 +1401,10 @@ The “Playback” permission is granted on the device.</translation>
         <translation>Show controls for &amp;PTZ cameras</translation>
     </message>
     <message>
+        <source>Bewegung im Livebild &amp;markieren</source>
+        <translation>&amp;Mark motion in the live view</translation>
+    </message>
+    <message>
         <source>Szenen &amp;automatisch wechseln, alle</source>
         <translation>&amp;Cycle through scenes, every</translation>
     </message>
@@ -1513,6 +1525,10 @@ Stored in %2</translation>
     <message>
         <source>Zeigt beim Programmstart sofort nur die Kameras. Esc oder F führt zum Fenster zurück.</source>
         <translation>Shows only the cameras right after the program starts. Esc or F returns to the window.</translation>
+    </message>
+    <message>
+        <source>Nur bei Kameras und Rekordern, die Bewegungen melden.</source>
+        <translation>Only for cameras and recorders that report motion.</translation>
     </message>
     <message>
         <source>Die Bilder sind beim Szenenwechsel sofort da. Kostet mehr Rechenleistung, Speicher und Netzwerk.</source>

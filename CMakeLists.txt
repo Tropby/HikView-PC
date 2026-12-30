@@ -49,6 +49,8 @@ add_library(hikview_isapi STATIC
     src/isapi/IsapiMessages.h
     src/isapi/IsapiRequest.cpp
     src/isapi/IsapiRequest.h
+    src/isapi/MotionWatch.cpp
+    src/isapi/MotionWatch.h
     src/isapi/ProgramStreamFilter.cpp
     src/isapi/ProgramStreamFilter.h
     src/isapi/PtzControl.cpp

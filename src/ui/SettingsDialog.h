@@ -34,6 +34,7 @@ private:
     QCheckBox *m_fullScreen;
     QCheckBox *m_devices;
     QCheckBox *m_ptz;
+    QCheckBox *m_motion;
     QCheckBox *m_cycle;
     QSpinBox *m_interval;
     QCheckBox *m_keepConnected;

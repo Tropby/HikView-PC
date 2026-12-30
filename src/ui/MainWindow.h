@@ -22,6 +22,7 @@ class SettingsDialog;
 class QActionGroup;
 class QLabel;
 class QSplitter;
+class MotionWatch;
 class QToolBar;
 
 class MainWindow : public QMainWindow
@@ -41,7 +42,6 @@ public:
 protected:
     void changeEvent(QEvent *event) override;
     void closeEvent(QCloseEvent *event) override;
-    bool eventFilter(QObject *watched, QEvent *event) override;
     bool nativeEvent(const QByteArray &type, void *message, qintptr *result) override;
 
 private:
@@ -61,6 +61,7 @@ private:
     void updateSound();
     void takeScreenshots(bool all);
     void updatePtz();
+    void updateMotion();
     LiveView *activeView() const;
     QWidget *activeArea() const;
     void updateLayoutActions();
@@ -100,7 +101,6 @@ private:
     Settings m_settings;
     QTimer m_cycleTimer{this}; // ticks once per second
     int m_secondsLeft = 0;
-    bool m_controlsNeeded = false; // while locked: there is something to show beside the pictures
     CursorHider m_cursorHider;
     KeepAwake m_keepAwake;
     QTimer m_awakeTimer{this};
@@ -110,6 +110,7 @@ private:
     PlaybackView *m_playback;
     ExportList *m_exports;
     PtzPanel *m_ptz;
+    MotionWatch *m_motion;
     LoadPanel *m_load;
     SceneBar *m_sceneBar = nullptr;
     QToolBar *m_bar;

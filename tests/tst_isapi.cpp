@@ -3,6 +3,7 @@
 #include "isapi/RecordingSearch.h"
 #include "isapi/DeviceLogin.h"
 #include "isapi/IsapiMessages.h"
+#include "isapi/MotionWatch.h"
 #include "isapi/ProgramStreamFilter.h"
 #include "isapi/RecordingDownload.h"
 
@@ -257,6 +258,71 @@ private slots:
             same += pieces.add(QByteArrayView(second).sliced(i, std::min<qsizetype>(333, second.size() - i)));
         QCOMPARE(same.size(), result.size());
         QVERIFY(same == result);
+    }
+
+    void readsAlertsInAnyPieces()
+    {
+        const QByteArray data = FakeDevice::alert(3, "VMD") + FakeDevice::alert(1, "videoloss", false)
+            + "--boundary\r\nContent-Type: image/jpeg\r\n\r\n\xff\xd8<Event<\0\xff\r\n"
+            + FakeDevice::alert(7, "linedetection", true, "dynChannelID");
+        for (const int size : {1, 7, 100, 10000}) {
+            AlertReader reader;
+            QStringList found;
+            for (qsizetype i = 0; i < data.size(); i += size) {
+                for (const auto &alert : reader.read(data.mid(i, size)))
+                    found << QString::number(alert.channel) + (alert.isMotion() ? " motion" : " other")
+                            + (alert.active ? " on" : " off");
+            }
+            QCOMPARE(found, QStringList({"3 motion on", "1 other off", "7 motion on"}));
+        }
+    }
+
+    void tellsWhichCameraSeesMotion()
+    {
+        MotionWatch::holdTime = 400;
+        MotionWatch::retryTime = 50;
+        const QString path = "/ISAPI/Event/notification/alertStream";
+        FakeDevice web;
+        web.documents[path] = "\r\n";
+        const Device device{.serialNumber = "S", .host = "127.0.0.1", .httpPort = web.serverPort()};
+        QString password = web.password;
+        MotionWatch watch([&](const Device &) { return MotionWatch::Access{device, {web.user, password}}; });
+        QSignalSpy changed(&watch, &MotionWatch::changed);
+        const auto moving = [&](int channel) { return watch.isMoving({device, channel}); };
+        watch.setDevices({device});
+        QTRY_COMPARE(web.listeners.size(), 1);
+        web.sendToListeners(FakeDevice::alert(1, "videoloss", false) + FakeDevice::alert(2, "VMD", false)
+                            + FakeDevice::alert(2, "diskfull") + FakeDevice::alert(3, "VMD"));
+        QTRY_VERIFY(moving(3));
+        QVERIFY(!moving(1) && !moving(2));
+        QCOMPARE(changed.size(), 1);
+        for (int i = 0; i < 4; ++i) { // lasts as long as it is repeated
+            QTest::qWait(150);
+            QVERIFY(moving(3));
+            web.sendToListeners(FakeDevice::alert(3, "VMD"));
+        }
+        QTRY_VERIFY(!moving(3));
+        QCOMPARE(changed.size(), 2);
+
+        web.listeners.first()->disconnectFromHost(); // comes back by itself
+        QTRY_COMPARE(web.listeners.size(), 2);
+        watch.setDevices({device}); // nothing new
+        web.sendToListeners(FakeDevice::alert(1, "VMD"));
+        QTRY_VERIFY(moving(1));
+        watch.setDevices({});
+        QVERIFY(!moving(1));
+        QTRY_VERIFY(!web.listeners.last() || web.listeners.last()->state() != QAbstractSocket::ConnectedState);
+        for (const QString &request : std::as_const(web.requests))
+            QCOMPARE(request, "GET " + path); // listening changes nothing
+
+        // A refused login is not tried again, it could lock the account.
+        password = "wrong";
+        watch.setDevices({device});
+        QTRY_COMPARE(web.badLogins, 1);
+        QTest::qWait(300);
+        QCOMPARE(web.badLogins, 1);
+        MotionWatch::holdTime = 5000;
+        MotionWatch::retryTime = 10000;
     }
 
     void downloadsPeriod()

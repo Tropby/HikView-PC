@@ -10,7 +10,7 @@ class QSslCertificate;
 
 // The only place where requests are sent to a device's web server.
 //
-// There is no way to send anything but these six kinds of requests. Three of them only read, the
+// There is no way to send anything but these seven kinds of requests. Four of them only read, the
 // others move a camera or its lens when the user wants it. None can change the configuration of a device.
 // Keep it that way: this application is a viewer.
 namespace IsapiRequest {
@@ -18,6 +18,9 @@ namespace IsapiRequest {
 // Reads a document.
 QNetworkReply *get(QNetworkAccessManager &network, const Device &device,
                    const Credentials &credentials, const QString &path);
+// Listens to the events of a device. The answer does not end.
+QNetworkReply *watchEvents(QNetworkAccessManager &network, const Device &device,
+                           const Credentials &credentials);
 // Looks for recordings. The protocol wants the search terms as a POST request.
 QNetworkReply *searchRecordings(QNetworkAccessManager &network, const Device &device,
                                 const Credentials &credentials, const QByteArray &terms);

@@ -2,6 +2,7 @@
 
 #include <QCryptographicHash>
 #include <QHash>
+#include <QPointer>
 #include <QRegularExpression>
 #include <QSslConfiguration>
 #include <QSslSocket>
@@ -44,6 +45,23 @@ public:
     bool postOnly = false;
     std::optional<QSslConfiguration> encryption; // speaks HTTPS then
     int connections = 0;
+    QList<QPointer<QTcpSocket>> listeners; // to events; only accepted if there is a document for it
+
+    static QByteArray alert(int channel, const QByteArray &type, bool active = true, const QByteArray &tag = "channelID")
+    {
+        const QByteArray xml = "<EventNotificationAlert version=\"2.0\" xmlns=\"http://x/ver20\"><" + tag + '>'
+            + QByteArray::number(channel) + "</" + tag + "><eventType>" + type + "</eventType><eventState>"
+            + (active ? "active" : "inactive") + "</eventState></EventNotificationAlert>";
+        return "--boundary\r\nContent-Type: application/xml\r\nContent-Length: "
+            + QByteArray::number(xml.size()) + "\r\n\r\n" + xml + "\r\n";
+    }
+    void sendToListeners(const QByteArray &data)
+    {
+        for (const auto &socket : listeners) {
+            if (socket)
+                socket->write(data);
+        }
+    }
 
     // Smallest possible H.264 picture: 32x32 pixels, not compressed. The four
     // quarters have greys of their own: 0, 16, 32 and 48 lighter than the first one.
@@ -215,6 +233,11 @@ private:
             } else {
                 ++badLogins;
             }
+        }
+        if (path == u"/ISAPI/Event/notification/alertStream" && status == "200 OK") {
+            socket->write("HTTP/1.1 200 OK\r\nContent-Type: multipart/mixed; boundary=boundary\r\n\r\n" + body);
+            listeners << socket;
+            return;
         }
         socket->write("HTTP/1.1 " + status + "\r\nContent-Length: "
                       + QByteArray::number(body.size()) + "\r\n\r\n" + body);

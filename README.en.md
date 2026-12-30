@@ -30,6 +30,7 @@
 - 🔍 **Find devices** on the network via SADP and ONVIF, or add them by IP address, and name them
 - 🎥 **Live view** with up to 16 cameras, arranged by drag and drop
 - 🕹️ **PTZ**: pan, tilt and zoom cameras that support it, focus, call up presets
+- 🏃 **Motion** marked in the live view, can be switched off
 - 🎬 **Scenes** saved as tabs and shown one after the other automatically
 - ⏪ **Playback** from the recorder, up to nine cameras on a common clock
 - 🔎 **Enlarge the picture** with the mouse wheel, live and in playback
@@ -199,6 +200,20 @@ settings.
 </details>
 
 <details>
+<summary><b>🏃 Motion in the live view</b></summary>
+
+When a camera reports motion, its tile in the grid gets an orange border and the note “Motion”. Both disappear
+about five seconds after the last report. Crossing a line or entering an area counts as well. A camera shown
+large has no border and is therefore not marked.
+
+The program only listens for this, through the recorder for cameras connected to one. For anything to arrive,
+motion detection has to be switched on in the device with the action “Notify Surveillance Center”, and the user
+account needs the permission to receive alarms. Both can only be set in the web interface of the device; this
+program does not change them. Marking can be switched off in the settings.
+
+</details>
+
+<details>
 <summary><b>⚙️ Settings</b></summary>
 
 - Design: same as Windows, light or dark
@@ -207,6 +222,7 @@ settings.
 - Start in full screen
 - Show device list
 - Show controls for PTZ cameras
+- Mark motion in the live view
 - Cycle through scenes
 - Keep the screen on while video can be seen
 - Keep the cameras of all scenes connected
@@ -219,8 +235,9 @@ PC. This replaces everything that was there, and the program starts again. Passw
 you give a passphrase for the backup.
 
 **Lock …** leaves only watching, also after a restart. Live pictures, changing scenes, full screen,
-enlarging, sound, screenshots, playback with export and PTZ control still work. Device list, grid, choice
-of cameras, editing scenes and settings are gone until the password is entered through the padlock at
+enlarging, sound, screenshots and playback with export still work. The panel on the left only appears in
+playback, to choose cameras. PTZ control, grid and choice of cameras in the live view, editing devices and
+scenes, and settings are gone until the password is entered through the padlock at
 the top right or <kbd>Ctrl</kbd>+<kbd>,</kbd>. It stays valid the next time you lock if the field is left
 empty. This protects against accidents and curious hands, not against someone who can change the files of
 the program. If the password is forgotten, close the program and delete the line `locked=true` in

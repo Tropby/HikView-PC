@@ -21,8 +21,8 @@ LockDialog::LockDialog(Purpose purpose, const QByteArray &lock, QWidget *parent)
     setMinimumWidth(420);
     auto *text = new QLabel(
         locks ? tr("Danach lässt sich im Programm nur noch zusehen: Livebilder, Szenen und Aufnahmen. "
-                   "Kameras schwenken geht weiterhin. Geräte, Szenen und Einstellungen ändern geht erst "
-                   "wieder nach Eingabe des Passworts. Das gilt auch nach einem Neustart.")
+                   "Geräte, Szenen und Einstellungen ändern und Kameras schwenken geht erst wieder nach "
+                   "Eingabe des Passworts. Das gilt auch nach einem Neustart.")
               : tr("Das Programm ist gesperrt. Zum Ändern bitte das Passwort eingeben."), this);
     text->setWordWrap(true);
     auto *layout = new QFormLayout(this);

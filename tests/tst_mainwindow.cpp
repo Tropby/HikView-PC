@@ -651,9 +651,32 @@ private slots:
             QVERIFY(!m_window->isFullScreen());
             QVERIFY(!m_window->findChild<DevicePanel *>()->isVisible());
             shortcut(Qt::Key_W);
-            QVERIFY(m_window->findChild<PlaybackView *>()->isVisible());
+            auto *playback = m_window->findChild<PlaybackView *>();
+            QVERIFY(playback->isVisible());
+            // Here the devices are needed, but only to choose from them.
+            auto *panel = m_window->findChild<DevicePanel *>();
+            auto *tree = panel->findChild<QTreeWidget *>();
+            QVERIFY(tree->isVisible());
+            for (const QPushButton *button : panel->findChildren<QPushButton *>())
+                QVERIFY2(!button->isVisible(), qPrintable(button->text()));
+            QTreeWidgetItem *device = tree->topLevelItem(0)->child(0);
+            tree->setCurrentItem(device);
+            QStringList offered;
+            for (const QAction *action : tree->actions()) {
+                if (action->isVisible() && !action->isSeparator())
+                    offered << action->text();
+            }
+            QCOMPARE(offered, QStringList("Alle Kanäle ins Raster"));
+            tree->setFocus();
+            QTest::keyClick(tree, Qt::Key_F2);
+            QTest::keyClick(tree, Qt::Key_Delete);
+            QVERIFY(!QApplication::activeModalWidget());
+            emit tree->itemActivated(device->child(1), 0);
+            QVERIFY(playback->camera() && playback->camera()->channel == 2);
+            emit tree->itemActivated(device->child(0), 0);
             QTest::keyClick(m_window.get(), Qt::Key_L);
-            QVERIFY(m_grid->isVisible());
+            QVERIFY(m_grid->isVisible() && !panel->isVisible());
+            QVERIFY(m_grid->content().cameras[0]->channel == 1);
 
             QContextMenuEvent request(QContextMenuEvent::Keyboard, {}, {});
             QApplication::sendEvent(m_grid, &request);
@@ -691,7 +714,7 @@ private slots:
         QVERIFY(Settings::load().isLocked());
     }
 
-    void camerasCanBeMovedWhileLocked()
+    void camerasCannotBeMovedWhileLocked()
     {
         FakeCamera camera;
         camera.open = camera.plays = true;
@@ -715,29 +738,56 @@ private slots:
         restart();
         auto *ptz = m_window->findChild<PtzPanel *>();
         auto *devices = m_window->findChild<DevicePanel *>();
-        QVERIFY(!devices->isVisible()); // nothing to steer yet
-        QTRY_VERIFY_WITH_TIMEOUT(ptz->isVisible(), 15000);
-        QVERIFY(!devices->findChild<QTreeWidget *>()->isVisible());
-        for (const QPushButton *button : devices->findChildren<QPushButton *>())
-            QVERIFY(!button->isVisible());
-
-        auto *right = ptz->findChild<QToolButton *>("right");
-        QVERIFY(right);
-        const auto moves = [&] { return web.requests.count("PUT " + path + "/1/continuous"); };
-        QTest::mousePress(right, Qt::LeftButton);
-        QTRY_COMPARE(moves(), 1);
-        QTest::mouseRelease(right, Qt::LeftButton);
-        QTRY_COMPARE(moves(), 2); // stands still again
+        QTRY_VERIFY_WITH_TIMEOUT(m_grid->streamCount().visible == 1, 15000);
         m_grid->setFocus();
-        QTest::keyPress(m_grid, Qt::Key_Left, Qt::ShiftModifier);
-        QTRY_COMPARE(moves(), 3);
-        QTest::keyRelease(m_grid, Qt::Key_Left, Qt::ShiftModifier);
-        QTRY_COMPARE(moves(), 4);
+        QTest::keyClick(m_grid, Qt::Key_Left, Qt::ShiftModifier);
+        QTest::qWait(500);
+        QVERIFY(ptz->isHidden() && !devices->isVisible());
+        for (const QString &request : std::as_const(web.requests))
+            QVERIFY(!request.contains("PTZCtrl")); // not even asked for
+    }
 
-        // The pictures do not jump when a tile without such a camera is chosen.
-        m_grid->select(1);
-        QTRY_VERIFY(!ptz->isVisible());
-        QVERIFY(devices->isVisible());
+    void motionIsMarkedInTheLivePicture()
+    {
+        FakeCamera camera;
+        camera.open = camera.plays = true;
+        FakeDevice web;
+        web.documents["/ISAPI/Event/notification/alertStream"] = "\r\n";
+        const Device device{.serialNumber = "SERIAL-002", .host = "127.0.0.1", .httpPort = web.serverPort(),
+                            .rtspPort = camera.serverPort(), .title = "NVR"};
+        m_window.reset();
+        removeSettings();
+        QVERIFY(DeviceStore().save({device, web.user, web.password, {{1, "Tor"}, {2, "Hof"}}}));
+        SceneList scenes;
+        scenes.scenes.first().content.cameras[0] = Camera{device, 1, "Tor"};
+        scenes.scenes.first().content.cameras[1] = Camera{device, 2, "Hof"};
+        QVERIFY(SceneStore().save(scenes));
+        restart();
+        const auto marked = [this](int tile) { // the line around the tile
+            const QRect picture = m_grid->view(tile)->geometry();
+            const QImage image = m_grid->grab().toImage();
+            const double scale = image.devicePixelRatio();
+            for (int x = 0; x <= picture.left() && x < 10; ++x) {
+                if (image.pixel(QPointF((picture.left() - x) * scale, picture.center().y() * scale).toPoint()) == Theme::busy)
+                    return true;
+            }
+            return false;
+        };
+        QTRY_COMPARE_WITH_TIMEOUT(web.listeners.size(), 1, 15000); // one is enough for both cameras
+        QVERIFY(!marked(0) && !marked(1));
+        web.sendToListeners(FakeDevice::alert(2, "VMD"));
+        QTRY_VERIFY(marked(1));
+        QVERIFY(!marked(0));
+
+        // Can be switched off, and then nobody listens any more.
+        QTest::keyClick(m_grid, Qt::Key_Comma, Qt::ControlModifier);
+        auto *dialog = m_window->findChild<SettingsDialog *>();
+        QVERIFY(dialog);
+        dialog->findChild<QCheckBox *>("showMotion")->setChecked(false);
+        dialog->accept();
+        QVERIFY(!Settings::load().showMotion);
+        QVERIFY(!marked(1));
+        QTRY_VERIFY(!web.listeners.first() || web.listeners.first()->state() != QAbstractSocket::ConnectedState);
     }
 
     void startsInFullScreenIfWanted()

@@ -68,6 +68,15 @@ QNetworkReply *IsapiRequest::get(QNetworkAccessManager &network, const Device &d
     return withLogin(network, network.get(request), device, credentials);
 }
 
+QNetworkReply *IsapiRequest::watchEvents(QNetworkAccessManager &network, const Device &device,
+                                         const Credentials &credentials)
+{
+    QNetworkRequest request =
+        requestFor(device, QStringLiteral("/ISAPI/Event/notification/alertStream"));
+    request.setTransferTimeout(90s); // without any data; devices give a sign of life more often
+    return withLogin(network, network.get(request), device, credentials);
+}
+
 QNetworkReply *IsapiRequest::searchRecordings(QNetworkAccessManager &network, const Device &device,
                                               const Credentials &credentials,
                                               const QByteArray &terms)

@@ -229,7 +229,6 @@ DevicePanel::DevicePanel(QWidget *parent)
     layout->addWidget(m_tree, 1);
     layout->addWidget(m_message);
     layout->addWidget(m_status);
-    layout->addStretch(); // only has an effect while the tree is hidden
 
     m_add->setObjectName(QStringLiteral("primary"));
     m_add->setIcon(Theme::whiteIcon(Theme::Glyph::Add));
@@ -257,10 +256,13 @@ DevicePanel::DevicePanel(QWidget *parent)
     updateStatus();
 }
 
-void DevicePanel::setListVisible(bool visible)
+void DevicePanel::setEditable(bool on)
 {
-    for (QWidget *widget : std::initializer_list<QWidget *>{m_add, m_search, m_tree, m_status})
-        widget->setVisible(visible);
+    m_editable = on;
+    for (QWidget *widget : std::initializer_list<QWidget *>{m_add, m_search, m_status})
+        widget->setVisible(on);
+    m_foundGroup->setHidden(!on || m_foundGroup->childCount() == 0);
+    updateActions();
 }
 
 void DevicePanel::createActions()
@@ -718,6 +720,10 @@ void DevicePanel::activate(QTreeWidgetItem *item)
 void DevicePanel::openItem(DeviceItem *item)
 {
     showMessage({});
+    if (!m_editable && (!item->own || !item->credentials || item->channels.isEmpty())) {
+        showMessage(tr("Dieses Gerät ist nicht angemeldet. Das geht erst nach dem Entsperren."));
+        return;
+    }
     m_opening = item;
     if (item->busy)
         return;
@@ -1046,8 +1052,11 @@ void DevicePanel::selectChannel(int number)
 void DevicePanel::updateActions()
 {
     const DeviceItem *item = selectedDevice();
-    const bool usable = item && item->own && !item->busy;
-    m_fill->setEnabled(usable && item->credentials && !item->channels.isEmpty());
+    const bool ready = item && item->own && !item->busy;
+    m_fill->setEnabled(ready && item->credentials && !item->channels.isEmpty());
+    const bool usable = ready && m_editable;
+    for (QAction *action : {m_reload, m_edit, m_changeLogin, m_remove})
+        action->setVisible(m_editable);
     m_reload->setEnabled(usable && item->credentials);
     m_edit->setEnabled(usable);
     m_changeLogin->setEnabled(usable);

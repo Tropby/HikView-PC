@@ -20,6 +20,7 @@ struct TileFrame
     QColor state = {};      // dot in front of the title
     QString badge = {};     // behind the title; may be empty
     bool strongBadge = false;
+    QString alarm = {};     // on the right, with a bright line around the tile; may be empty
 
     void paint(QPainter &painter) const;
 

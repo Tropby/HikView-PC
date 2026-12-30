@@ -48,6 +48,7 @@ Settings Settings::load(const QString &path)
     result.cycleScenes = file.value("cycleScenes", result.cycleScenes).toBool();
     result.keepConnected = file.value("keepConnected", result.keepConnected).toBool();
     result.showPtz = file.value("showPtz", result.showPtz).toBool();
+    result.showMotion = file.value("showMotion", result.showMotion).toBool();
     result.keepAwake = file.value("keepAwake", result.keepAwake).toBool();
     result.locked = file.value("locked", result.locked).toBool();
     result.lock = file.value("lock").toByteArray();
@@ -78,6 +79,7 @@ bool Settings::save(const QString &path) const
     file.setValue("keepConnected", keepConnected);
     file.setValue("showPtz", showPtz);
     file.setValue("ptzSpeed", ptzSpeed);
+    file.setValue("showMotion", showMotion);
     file.setValue("keepAwake", keepAwake);
     file.setValue("locked", locked);
     file.setValue("lock", lock);

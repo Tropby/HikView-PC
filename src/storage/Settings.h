@@ -22,6 +22,7 @@ struct Settings
     Language language = Language::System;
     bool showPtz = true; // for cameras that can be turned or zoomed
     int ptzSpeed = 50;   // percent
+    bool showMotion = true; // mark live pictures whose camera reports motion
     bool keepAwake = true; // screen stays on while video can be seen
 
     // Nothing can be changed until the password is entered.

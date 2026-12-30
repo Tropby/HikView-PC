@@ -1,5 +1,6 @@
 #include "ui/MainWindow.h"
 
+#include "isapi/MotionWatch.h"
 #include "system/SingleInstance.h"
 #include "ui/BackupDialog.h"
 #include "ui/DevicePanel.h"
@@ -74,6 +75,12 @@ MainWindow::MainWindow(QWidget *parent)
     , m_playback(new PlaybackView(accessLookup(m_devices), this))
     , m_exports(new ExportList(accessLookup(m_devices), this))
     , m_ptz(new PtzPanel(accessLookup(m_devices), this))
+    , m_motion(new MotionWatch([devices = m_devices](const Device &device) -> std::optional<MotionWatch::Access> {
+        const auto account = devices->account(device);
+        if (!account || !account->credentials)
+            return std::nullopt;
+        return MotionWatch::Access{account->device, *account->credentials};
+    }, this))
     , m_bar(new QToolBar(this))
     , m_splitter(new QSplitter(this))
     , m_stateDot(new QLabel(this))
@@ -106,10 +113,11 @@ MainWindow::MainWindow(QWidget *parent)
     m_devices->layout()->addWidget(m_ptz);
     m_ptz->setSpeed(m_settings.ptzSpeed);
     m_ptz->takeKeysFrom(m_grid);
-    m_ptz->installEventFilter(this);
-    m_exports->installEventFilter(this);
     m_devices->layout()->addWidget(m_load);
     connect(m_grid, &GridView::streamsChanged, m_load, &LoadPanel::updateStreams);
+    m_grid->setMotionLookup([this](const Camera &camera) { return m_motion->isMoving(camera); });
+    connect(m_motion, &MotionWatch::changed, m_grid, &GridView::updateMotion);
+    connect(m_grid, &GridView::streamsChanged, this, &MainWindow::updateMotion);
 
     auto *right = new QWidget(this);
     auto *column = new QVBoxLayout(right);
@@ -146,6 +154,8 @@ MainWindow::~MainWindow()
     m_awakeTimer.stop();
     m_cycleTimer.stop();
     delete m_load;
+    m_grid->setMotionLookup({});
+    delete m_motion;
     m_grid->disconnect(this);
     m_playback->disconnect(this);
     delete m_playback;
@@ -188,6 +198,7 @@ void MainWindow::connectParts()
             return content.updateDevice(account->device, account->channels);
         });
         m_ptz->refreshDevice(device);
+        m_motion->refreshDevice(device);
         m_grid->refreshDevice(device);
         m_playback->refreshDevice(device);
         updatePtz();
@@ -712,32 +723,20 @@ void MainWindow::updateLock()
     m_editSettings->setToolTip(locked ? tr("Entsperren, um etwas zu ändern (Strg+Komma)")
                                       : tr("Einstellungen (Strg+Komma)"));
     m_editSettings->setIcon(Theme::icon(locked ? Glyph::Lock : Glyph::Settings));
+    m_devices->setEditable(!locked);
     m_grid->setEditable(!locked);
     m_sceneBar->setEditable(!locked);
-    m_devices->setListVisible(!locked);
-    m_controlsNeeded = !m_ptz->isHidden() || !m_exports->isHidden();
     updateActions();
     updateDevicesVisible();
     updatePtz();
     activeArea()->setFocus();
 }
 
-// While locked the panel only holds the PTZ control, the exports and the load. It appears when it is
-// needed for the first time and then stays, so that the pictures do not jump with every choice.
+// While locked it is only needed to choose what to play, and then it has to be there.
 void MainWindow::updateDevicesVisible()
 {
-    const bool wanted = m_settings.isLocked() ? m_controlsNeeded : m_settings.showDevices;
+    const bool wanted = m_settings.isLocked() ? isPlayback() : m_settings.showDevices;
     m_devices->setVisible(wanted && !m_fullScreen->isChecked());
-}
-
-bool MainWindow::eventFilter(QObject *watched, QEvent *event)
-{
-    if (event->type() == QEvent::ShowToParent && (watched == m_ptz || watched == m_exports)
-        && !m_controlsNeeded) {
-        m_controlsNeeded = true;
-        updateDevicesVisible();
-    }
-    return QMainWindow::eventFilter(watched, event);
 }
 
 void MainWindow::chooseBackup(SettingsDialog *settings)
@@ -778,6 +777,9 @@ void MainWindow::applySettings(const Settings &settings)
     m_settings.language = settings.language;
     m_settings.showPtz = settings.showPtz;
     updatePtz();
+    m_settings.showMotion = settings.showMotion;
+    updateMotion();
+    m_grid->updateMotion();
     m_settings.keepAwake = settings.keepAwake;
     updateAwake();
     m_settings.startFullScreen = settings.startFullScreen;
@@ -1017,7 +1019,7 @@ void MainWindow::updateState()
 void MainWindow::updatePtz()
 {
     const auto camera = m_grid->selectedCamera();
-    if (isPlayback() || !m_settings.showPtz || !camera) {
+    if (isPlayback() || !m_settings.showPtz || m_settings.isLocked() || !camera) {
         m_ptz->setCamera(std::nullopt);
         return;
     }
@@ -1026,6 +1028,19 @@ void MainWindow::updatePtz()
     const bool playing = activeView()->player().state() == VlcPlayer::State::Playing;
     if (playing || !m_ptz->isFor(*camera))
         m_ptz->setCamera(playing ? camera : std::nullopt);
+}
+
+// A device is asked once its picture proves that the login works, and as long as it is used.
+void MainWindow::updateMotion()
+{
+    QList<Device> devices;
+    if (m_settings.showMotion) {
+        for (const auto &used : m_grid->usedDevices()) {
+            if (used.playing || m_motion->isWatching(used.device))
+                devices.append(used.device);
+        }
+    }
+    m_motion->setDevices(devices);
 }
 
 bool MainWindow::isPlayback() const { return m_showPlayback->isChecked(); }
@@ -1050,6 +1065,7 @@ void MainWindow::setPlayback(bool on)
     if (on && camera && (m_playback->layoutKind() == GridLayout::Single || !m_playback->camera()))
         m_playback->showCamera(*camera);
     updateActions();
+    updateDevicesVisible();
     m_devices->setCurrentCamera(on ? m_playback->camera() : camera);
     updateSound();
     updateState();

@@ -50,6 +50,16 @@ public:
         int pending = 0;    // still without a picture
     };
     StreamCount streamCount() const;
+    // Devices of all streams, also of those in the background.
+    struct UsedDevice
+    {
+        Device device;
+        bool playing = false; // so its login works
+    };
+    QList<UsedDevice> usedDevices() const;
+    // Tells whether a camera sees motion; updateMotion() has to be called when that changes.
+    void setMotionLookup(std::function<bool(const Camera &)> lookup) { m_isMoving = std::move(lookup); }
+    void updateMotion() { update(); }
 
     int selected() const { return m_selected; }
     void select(int tile);
@@ -149,6 +159,7 @@ private:
     void updateIdleColor(Tile &tile);
 
     AccessLookup m_lookup;
+    std::function<bool(const Camera &)> m_isMoving;
     std::vector<std::unique_ptr<Stream>> m_streams;
     QList<Tile> m_tiles;
     QList<GridContent> m_background;

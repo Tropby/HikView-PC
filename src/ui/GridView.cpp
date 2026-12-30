@@ -633,6 +633,24 @@ GridView::StreamCount GridView::streamCount() const
     return count;
 }
 
+QList<GridView::UsedDevice> GridView::usedDevices() const
+{
+    QList<UsedDevice> result;
+    for (const auto &stream : m_streams) {
+        if (!stream->camera)
+            continue;
+        const bool playing = stream->view->player().state() == State::Playing;
+        const auto known = std::ranges::find_if(result, [&](const UsedDevice &used) {
+            return used.device.isSameAs(stream->camera->device);
+        });
+        if (known == result.end())
+            result.append({stream->camera->device, playing});
+        else
+            known->playing = known->playing || playing;
+    }
+    return result;
+}
+
 void GridView::setDark(bool on)
 {
     m_dark = on;
@@ -690,6 +708,8 @@ void GridView::paintEvent(QPaintEvent *)
             if (const QString zoom = view(i)->zoomText(); !zoom.isEmpty())
                 frame.badge += QStringLiteral(" · ") + zoom;
             frame.strongBadge = !wantsSubStream(i);
+            if (m_isMoving && m_isMoving(*tile.shown))
+                frame.alarm = tr("Bewegung");
         }
         frame.paint(painter);
     }

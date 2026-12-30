@@ -30,6 +30,7 @@
 - 🔍 **Geräte finden** im Netz per SADP und ONVIF, oder mit der IP-Adresse eintragen und benennen
 - 🎥 **Livebild** mit bis zu 16 Kameras, frei belegbar per Drag & Drop
 - 🕹️ **PTZ**: schwenkbare Kameras drehen, neigen und zoomen, scharf stellen, Presets aufrufen
+- 🏃 **Bewegung** im Livebild markieren, abschaltbar
 - 🎬 **Szenen** als Reiter speichern und automatisch nacheinander zeigen
 - ⏪ **Wiedergabe** vom Rekorder, bis zu neun Kameras nach einer gemeinsamen Uhr
 - 🔎 **Bild vergrößern** mit dem Mausrad, live und bei der Wiedergabe
@@ -201,6 +202,20 @@ Einstellungen ausblenden.
 </details>
 
 <details>
+<summary><b>🏃 Bewegung im Livebild</b></summary>
+
+Meldet eine Kamera Bewegung, bekommt ihr Feld im Raster einen orangen Rand und den Hinweis „Bewegung“. Beides
+verschwindet etwa fünf Sekunden nach der letzten Meldung. Auch das Überschreiten einer Linie oder das Betreten
+eines Bereichs zählt. Eine groß gezeigte Kamera hat keinen Rand und wird deshalb nicht markiert.
+
+Das Programm hört dafür nur zu, bei Kameras am Rekorder über den Rekorder. Damit etwas ankommt, muss auf dem
+Gerät die Bewegungserkennung eingeschaltet und bei den Aktionen „Überwachungszentrale benachrichtigen“ gewählt
+sein, und das Benutzerkonto braucht das Recht, Alarme zu empfangen. Beides stellt nur die Weboberfläche des
+Geräts ein, dieses Programm ändert daran nichts. Abschalten lässt sich die Markierung in den Einstellungen.
+
+</details>
+
+<details>
 <summary><b>⚙️ Einstellungen</b></summary>
 
 - Design: wie Windows, hell oder dunkel
@@ -209,6 +224,7 @@ Einstellungen ausblenden.
 - Im Vollbild starten
 - Geräteliste anzeigen
 - Steuerung für schwenkbare Kameras anzeigen
+- Bewegung im Livebild markieren
 - Szenen automatisch wechseln
 - Bildschirm anlassen, solange Video zu sehen ist
 - Kameras aller Szenen verbunden halten
@@ -221,8 +237,9 @@ auch auf einem anderen PC. Dabei wird alles Bisherige ersetzt und das Programm s
 nur enthalten, wenn beim Sichern ein Kennwort vergeben wird.
 
 **Sperren …** lässt nur noch zusehen, auch nach einem Neustart. Livebilder, Szenenwechsel, Vollbild,
-Vergrößern, Ton, Screenshots, die Wiedergabe mit Export und die PTZ-Steuerung gehen weiter. Geräteliste,
-Raster, Belegung, Szenen bearbeiten und Einstellungen sind weg, bis über das Schloss oben rechts oder
+Vergrößern, Ton, Screenshots und die Wiedergabe mit Export gehen weiter. Die Leiste links erscheint nur
+bei der Wiedergabe, um Kameras auszuwählen. PTZ-Steuerung, Raster und Belegung im Livebild, Geräte und Szenen
+bearbeiten und Einstellungen sind weg, bis über das Schloss oben rechts oder
 <kbd>Strg</kbd>+<kbd>,</kbd> das Passwort eingegeben wird. Beim nächsten Sperren gilt es weiter, wenn das Feld
 leer bleibt. Das schützt vor Versehen und neugierigen Händen, nicht vor jemandem, der die Dateien des
 Programms ändern kann. Ist das Passwort vergessen, das Programm beenden und in `settings.ini` die Zeile

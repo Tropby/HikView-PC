@@ -13,7 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 - Back up devices, scenes and settings to a file and restore them, also on another PC. Passwords are
   included in encrypted form if a passphrase is given.
 - Type in a time during playback to jump to it: click the time at the bottom right or press <kbd>T</kbd>.
-- Lock the program: after that it can only be used for watching and moving cameras, changes need a password.
+- Lock the program: after that it can only be used for watching, changes need a password.
+- Cameras that report motion are marked in the live view. This can be switched off in the settings.
 - Size and place of the window and the width of the device list are kept for the next start.
 - Starting the program again brings the existing window to the front instead of opening another one.
 - The screen stays on while video can be seen. This can be switched off in the settings.

@@ -41,6 +41,7 @@ SettingsDialog::SettingsDialog(const Settings &settings, QWidget *parent)
     , m_fullScreen(new QCheckBox(tr("Im &Vollbild starten"), this))
     , m_devices(new QCheckBox(tr("&Geräteliste anzeigen"), this))
     , m_ptz(new QCheckBox(tr("Steuerung für schwenkbare Kameras (&PTZ) anzeigen"), this))
+    , m_motion(new QCheckBox(tr("Bewegung im Livebild &markieren"), this))
     , m_cycle(new QCheckBox(tr("Szenen &automatisch wechseln, alle"), this))
     , m_interval(new QSpinBox(this))
     , m_keepConnected(new QCheckBox(tr("Kameras aller Szenen &verbunden halten"), this))
@@ -78,6 +79,8 @@ SettingsDialog::SettingsDialog(const Settings &settings, QWidget *parent)
     m_devices->setChecked(settings.showDevices);
     m_ptz->setObjectName(QStringLiteral("showPtz"));
     m_ptz->setChecked(settings.showPtz);
+    m_motion->setObjectName(QStringLiteral("showMotion"));
+    m_motion->setChecked(settings.showMotion);
     m_cycle->setChecked(settings.cycleScenes);
     m_interval->setRange(Settings::minimumInterval, Settings::maximumInterval);
     m_interval->setSuffix(tr(" s"));
@@ -153,6 +156,8 @@ SettingsDialog::SettingsDialog(const Settings &settings, QWidget *parent)
                               "zum Fenster zurück.")));
     layout->addWidget(m_devices);
     layout->addWidget(m_ptz);
+    layout->addWidget(m_motion);
+    layout->addWidget(hint(tr("Nur bei Kameras und Rekordern, die Bewegungen melden.")));
     layout->addLayout(cycle);
     layout->addWidget(m_keepAwake);
     layout->addWidget(m_keepConnected);
@@ -194,6 +199,7 @@ Settings SettingsDialog::settings() const
     result.startFullScreen = m_fullScreen->isChecked();
     result.showDevices = m_devices->isChecked();
     result.showPtz = m_ptz->isChecked();
+    result.showMotion = m_motion->isChecked();
     result.cycleScenes = m_cycle->isChecked();
     result.cycleInterval = m_interval->value();
     result.keepConnected = m_keepConnected->isChecked();

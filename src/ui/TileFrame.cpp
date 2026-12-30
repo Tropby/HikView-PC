@@ -43,10 +43,27 @@ void TileFrame::paint(QPainter &painter) const
     painter.drawRoundedRect(area.adjusted(gap, gap, -gap, -gap), 8, 8);
     if (empty)
         return;
+    const QColor bright = QColor::fromRgba(Theme::busy);
+    if (!alarm.isEmpty()) { // around the line of the selected tile, so that both can be seen
+        painter.setPen(QPen(bright, 3));
+        painter.setBrush(Qt::NoBrush);
+        painter.drawRoundedRect(QRectF(area).adjusted(1.5, 1.5, -1.5, -1.5), 10, 10);
+    }
 
     const QFontMetrics font = painter.fontMetrics();
     QRect caption(area.left() + gap + 10, area.top() + gap + frame, area.width() - 2 * gap - 20,
                   captionHeight(font));
+    const int alarmWidth = font.horizontalAdvance(alarm) + 12;
+    if (!alarm.isEmpty() && caption.width() > 2 * alarmWidth) {
+        const QRect box(caption.right() - alarmWidth + 5, caption.center().y() - font.height() / 2 + 1,
+                        alarmWidth, font.height());
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(bright);
+        painter.drawRoundedRect(box, 4, 4);
+        painter.setPen(Qt::black);
+        painter.drawText(box, Qt::AlignCenter, alarm);
+        caption.setRight(box.left() - 8);
+    }
     painter.setPen(Qt::NoPen);
     painter.setBrush(state);
     painter.drawEllipse(QRect(caption.left(), caption.center().y() - 3, 8, 8));
