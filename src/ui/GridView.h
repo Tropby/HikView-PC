@@ -40,6 +40,8 @@ public:
     GridContent content() const;
     void setLayout(GridLayout layout);
     GridLayout layoutKind() const { return m_layout; }
+    // Whether the user can move and remove cameras with mouse and keyboard.
+    void setEditable(bool on);
 
     struct StreamCount
     {
@@ -154,6 +156,7 @@ private:
     GridLayout m_layout = GridLayout::Four;
     int m_selected = 0;
     bool m_enlarged = false;
+    bool m_editable = true;
     bool m_suspended = false;
     bool m_sound = false;
     bool m_dark = false;

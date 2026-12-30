@@ -229,6 +229,7 @@ DevicePanel::DevicePanel(QWidget *parent)
     layout->addWidget(m_tree, 1);
     layout->addWidget(m_message);
     layout->addWidget(m_status);
+    layout->addStretch(); // only has an effect while the tree is hidden
 
     m_add->setObjectName(QStringLiteral("primary"));
     m_add->setIcon(Theme::whiteIcon(Theme::Glyph::Add));
@@ -254,6 +255,12 @@ DevicePanel::DevicePanel(QWidget *parent)
     createActions();
     loadStore();
     updateStatus();
+}
+
+void DevicePanel::setListVisible(bool visible)
+{
+    for (QWidget *widget : std::initializer_list<QWidget *>{m_add, m_search, m_tree, m_status})
+        widget->setVisible(visible);
 }
 
 void DevicePanel::createActions()

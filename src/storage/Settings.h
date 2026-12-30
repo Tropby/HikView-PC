@@ -24,6 +24,11 @@ struct Settings
     int ptzSpeed = 50;   // percent
     bool keepAwake = true; // screen stays on while video can be seen
 
+    // Nothing can be changed until the password is entered.
+    bool locked = false;
+    QByteArray lock; // can only be opened with the password, see Secret::seal(); kept after unlocking
+    bool isLocked() const { return locked && !lock.isEmpty(); }
+
     // As Qt describes them. Empty: not known yet.
     QByteArray window;   // place and size
     QByteArray splitter; // width of the device list

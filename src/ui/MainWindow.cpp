@@ -7,6 +7,7 @@
 #include "ui/GridView.h"
 #include "ui/LiveView.h"
 #include "ui/LoadPanel.h"
+#include "ui/LockDialog.h"
 #include "ui/PlaybackView.h"
 #include "ui/PtzPanel.h"
 #include "ui/SceneBar.h"
@@ -105,6 +106,8 @@ MainWindow::MainWindow(QWidget *parent)
     m_devices->layout()->addWidget(m_ptz);
     m_ptz->setSpeed(m_settings.ptzSpeed);
     m_ptz->takeKeysFrom(m_grid);
+    m_ptz->installEventFilter(this);
+    m_exports->installEventFilter(this);
     m_devices->layout()->addWidget(m_load);
     connect(m_grid, &GridView::streamsChanged, m_load, &LoadPanel::updateStreams);
 
@@ -127,7 +130,7 @@ MainWindow::MainWindow(QWidget *parent)
     restoreGeometry(m_settings.window); // also looks after screens that are gone
 
     connectParts();
-    m_devices->setVisible(m_settings.showDevices);
+    updateLock();
     showScene(m_scenes.current, false);
     setCycling(m_settings.cycleScenes);
     m_awakeTimer.setInterval(2000);
@@ -167,7 +170,7 @@ void MainWindow::connectParts()
         if (isPlayback()) {
             m_playback->setCamera(camera);
             selectionChanged();
-        } else {
+        } else if (!m_settings.isLocked()) { // the keys for a channel number still work
             m_grid->setCamera(m_grid->selected(), camera);
         }
     });
@@ -268,7 +271,7 @@ void MainWindow::createActions()
     m_showDevices->setChecked(m_settings.showDevices);
     connect(m_showDevices, &QAction::toggled, this, [this](bool on) {
         m_settings.showDevices = on;
-        m_devices->setVisible(on && !m_fullScreen->isChecked());
+        updateDevicesVisible();
         activeArea()->setFocus();
         saveSettings();
     });
@@ -357,9 +360,7 @@ void MainWindow::createActions()
     m_fullScreen->setShortcuts({Qt::Key_F, Qt::Key_F11});
     connect(m_fullScreen, &QAction::toggled, this, &MainWindow::setFullScreen);
 
-    m_editSettings = add(tr("Einstellungen"), tr("Einstellungen (Strg+Komma)"),
-                         Qt::CTRL | Qt::Key_Comma);
-    m_editSettings->setIcon(Theme::icon(Glyph::Settings));
+    m_editSettings = add({}, {}, Qt::CTRL | Qt::Key_Comma); // see updateLock()
     connect(m_editSettings, &QAction::triggered, this, &MainWindow::editSettings);
 
     m_reconnect = add(tr("Neu verbinden"), {}, Qt::Key_F5);
@@ -497,7 +498,8 @@ void MainWindow::showScene(int index, bool byUser)
         return;
     if (m_fullScreen->isChecked())
         showNotice(scene.name);
-    saveScenes(); // the automatic change would write to the disk all day long
+    if (!m_settings.isLocked())
+        saveScenes(); // the automatic change would write to the disk all day long
 }
 
 void MainWindow::stepScene(int direction, bool byUser)
@@ -653,8 +655,11 @@ void MainWindow::cycleTick()
         m_sceneBar->setCountdown(tr("noch %1 s").arg(m_secondsLeft));
 }
 
+// While the program is locked this is the way to unlock it.
 void MainWindow::editSettings()
 {
+    if (m_settings.isLocked())
+        return askToUnlock();
     auto *dialog = new SettingsDialog(m_settings, this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     connect(dialog, &QDialog::accepted, this, [this, dialog] { applySettings(dialog->settings()); });
@@ -667,7 +672,72 @@ void MainWindow::editSettings()
         backup->open();
     });
     connect(dialog, &SettingsDialog::restoreRequested, this, [this, dialog] { chooseBackup(dialog); });
+    connect(dialog, &SettingsDialog::lockRequested, this, [this, dialog] { askToLock(dialog); });
     dialog->open();
+}
+
+void MainWindow::askToLock(SettingsDialog *settings)
+{
+    auto *dialog = new LockDialog(LockDialog::Purpose::Lock, m_settings.lock, settings);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    connect(dialog, &QDialog::accepted, this, [this, dialog, settings] {
+        settings->accept(); // what has been changed there counts
+        m_settings.lock = dialog->lock();
+        m_settings.locked = true;
+        saveScenes(); // comes back with the scene that is visible now
+        saveSettings();
+        updateLock();
+        showNotice(tr("Gesperrt"));
+    });
+    dialog->open();
+}
+
+void MainWindow::askToUnlock()
+{
+    auto *dialog = new LockDialog(LockDialog::Purpose::Unlock, m_settings.lock, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    connect(dialog, &QDialog::accepted, this, [this] {
+        m_settings.locked = false;
+        saveSettings();
+        updateLock();
+        showNotice(tr("Entsperrt"));
+    });
+    dialog->open();
+}
+
+void MainWindow::updateLock()
+{
+    const bool locked = m_settings.isLocked();
+    m_editSettings->setText(locked ? tr("Entsperren") : tr("Einstellungen"));
+    m_editSettings->setToolTip(locked ? tr("Entsperren, um etwas zu ändern (Strg+Komma)")
+                                      : tr("Einstellungen (Strg+Komma)"));
+    m_editSettings->setIcon(Theme::icon(locked ? Glyph::Lock : Glyph::Settings));
+    m_grid->setEditable(!locked);
+    m_sceneBar->setEditable(!locked);
+    m_devices->setListVisible(!locked);
+    m_controlsNeeded = !m_ptz->isHidden() || !m_exports->isHidden();
+    updateActions();
+    updateDevicesVisible();
+    updatePtz();
+    activeArea()->setFocus();
+}
+
+// While locked the panel only holds the PTZ control, the exports and the load. It appears when it is
+// needed for the first time and then stays, so that the pictures do not jump with every choice.
+void MainWindow::updateDevicesVisible()
+{
+    const bool wanted = m_settings.isLocked() ? m_controlsNeeded : m_settings.showDevices;
+    m_devices->setVisible(wanted && !m_fullScreen->isChecked());
+}
+
+bool MainWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::ShowToParent && (watched == m_ptz || watched == m_exports)
+        && !m_controlsNeeded) {
+        m_controlsNeeded = true;
+        updateDevicesVisible();
+    }
+    return QMainWindow::eventFilter(watched, event);
 }
 
 void MainWindow::chooseBackup(SettingsDialog *settings)
@@ -733,7 +803,9 @@ void MainWindow::showTileMenu(const QPoint &globalPosition)
 {
     auto *menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
+    const bool locked = m_settings.isLocked();
     QMenu *choose = menu->addMenu(tr("Kamera wählen"));
+    choose->menuAction()->setVisible(!locked);
     const auto current = m_grid->selectedCamera();
     const auto accounts = m_devices->accounts();
     for (const DevicePanel::Account &account : accounts) {
@@ -766,6 +838,7 @@ void MainWindow::showTileMenu(const QPoint &globalPosition)
     scenes->addActions({m_previousScene, m_nextScene, m_cycle});
     QMenu *layouts = menu->addMenu(tr("Raster"));
     layouts->addActions(m_layouts->actions());
+    layouts->menuAction()->setVisible(!locked);
     menu->addActions({m_subStream, m_sound, m_reconnect, m_fullScreen});
     menu->addSeparator();
     menu->addActions({m_screenshot, m_screenshotOfAll});
@@ -824,7 +897,7 @@ void MainWindow::changeEvent(QEvent *event)
 
 void MainWindow::setFullScreen(bool on)
 {
-    m_devices->setVisible(!on && m_settings.showDevices);
+    updateDevicesVisible();
     m_bar->setVisible(!on);
     m_sceneBar->setVisible(!on && !isPlayback());
     m_grid->setDark(on);
@@ -976,13 +1049,7 @@ void MainWindow::setPlayback(bool on)
     // A grid the user has put together stays as it is.
     if (on && camera && (m_playback->layoutKind() == GridLayout::Single || !m_playback->camera()))
         m_playback->showCamera(*camera);
-    updateLayoutActions();
-
-    // What only makes sense for live pictures.
-    for (QAction *action : {m_subStream, m_reconnect, m_cycle, m_previousScene, m_nextScene, m_clear}) {
-        action->setEnabled(!on);
-        action->setVisible(!on);
-    }
+    updateActions();
     m_devices->setCurrentCamera(on ? m_playback->camera() : camera);
     updateSound();
     updateState();
@@ -1002,14 +1069,32 @@ QWidget *MainWindow::activeArea() const
     return m_grid;
 }
 
+void MainWindow::updateActions()
+{
+    const auto offer = [](std::initializer_list<QAction *> actions, bool on) {
+        for (QAction *action : actions) {
+            action->setEnabled(on);
+            action->setVisible(on);
+        }
+    };
+    const bool live = !isPlayback();
+    const bool locked = m_settings.isLocked();
+    offer({m_reconnect, m_previousScene, m_nextScene}, live);
+    offer({m_subStream, m_cycle, m_clear}, live && !locked);
+    offer({m_previous, m_next}, !live || !locked); // in playback this is not saved
+    offer({m_showDevices, m_search, m_add}, !locked);
+    updateLayoutActions();
+}
+
 // Recorders can hardly play more than nine recordings at once, so there are fewer grids.
 void MainWindow::updateLayoutActions()
 {
     const GridLayout current = isPlayback() ? m_playback->layoutKind() : m_grid->layoutKind();
     for (QAction *action : m_layouts->actions()) {
         const auto layout = GridLayout(action->data().toInt());
-        const bool offered = !isPlayback() || layout == GridLayout::Single
-            || layout == GridLayout::Four || layout == GridLayout::Nine;
+        const bool offered = isPlayback() ? layout == GridLayout::Single || layout == GridLayout::Four
+                                                || layout == GridLayout::Nine
+                                          : !m_settings.isLocked();
         action->setEnabled(offered);
         action->setVisible(offered);
         action->setChecked(layout == current);

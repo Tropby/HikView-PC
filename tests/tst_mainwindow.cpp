@@ -7,9 +7,11 @@
 #include "ui/GridView.h"
 #include "ui/LiveView.h"
 #include "ui/LoadPanel.h"
+#include "ui/LockDialog.h"
 #include "ui/Language.h"
 #include "ui/MainWindow.h"
 #include "ui/PlaybackView.h"
+#include "ui/PtzPanel.h"
 #include "ui/SceneBar.h"
 #include "ui/SettingsDialog.h"
 #include "ui/Theme.h"
@@ -574,6 +576,168 @@ private slots:
         store.load();
         QCOMPARE(store.entries().size(), 1);
         QCOMPARE(store.entries().first().password.value_or(QString()), "p");
+    }
+
+    void lockedProgramCannotBeChanged()
+    {
+        m_grid->setCamera(0, Camera{m_device, 1, "Tor"});
+        m_window->findChild<QToolButton *>("addScene")->click();
+        QCOMPARE(tabs()->count(), 2);
+        tabs()->setCurrentIndex(0);
+        const auto shortcut = [this](Qt::Key key, Qt::KeyboardModifiers modifiers = {}) {
+            m_grid->setFocus();
+            QTest::keyClick(m_grid, key, modifiers);
+        };
+        const auto type = [](QDialog *dialog, const char *name, const QString &text) {
+            dialog->findChild<QLineEdit *>(name)->setText(text);
+        };
+        const auto lock = [&](const QString &password, const QString &again) {
+            shortcut(Qt::Key_Comma, Qt::ControlModifier);
+            auto *settings = m_window->findChild<SettingsDialog *>();
+            QVERIFY(settings);
+            settings->findChild<QCheckBox *>("keepAwake")->setChecked(false);
+            settings->findChild<QPushButton *>("lock")->click();
+            auto *dialog = settings->findChild<LockDialog *>();
+            QVERIFY(dialog);
+            type(dialog, "password", password);
+            type(dialog, "again", again);
+            dialog->accept();
+        };
+        lock("abcd", "abce");
+        QVERIFY(!Settings::load().isLocked());
+        auto *open = m_window->findChild<LockDialog *>();
+        type(open, "again", "abcd");
+        open->accept();
+        QVERIFY(Settings::load().isLocked());
+        QVERIFY(!Settings::load().keepAwake); // changed in the same dialog
+        QFile file(Settings::defaultPath());
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QVERIFY(!file.readAll().contains("abcd"));
+        file.close();
+
+        for (const bool afterRestart : {false, true}) {
+            if (afterRestart)
+                restart();
+            QTRY_VERIFY(!m_window->findChild<SettingsDialog *>());
+            QVERIFY(!m_window->findChild<DevicePanel *>()->isVisible());
+            QVERIFY(!m_window->findChild<QToolButton *>("addScene")->isVisible());
+            QVERIFY(!tabs()->isMovable());
+            QVERIFY(m_grid->view(1)->statusText() == "Keine Kamera");
+            const SceneList before = SceneStore().load();
+            shortcut(Qt::Key_Delete);
+            shortcut(Qt::Key_PageDown);
+            shortcut(Qt::Key_2);
+            shortcut(Qt::Key_3, Qt::ControlModifier);
+            shortcut(Qt::Key_G);
+            shortcut(Qt::Key_A);
+            shortcut(Qt::Key_N, Qt::ControlModifier);
+            emit tabs()->tabBarDoubleClicked(0);
+            emit tabs()->customContextMenuRequested(tabs()->tabRect(0).center());
+            QTest::qWait(1200); // a digit is waited for
+            QVERIFY(!QApplication::activeModalWidget() && !QApplication::activePopupWidget());
+            QVERIFY(!m_window->findChild<DevicePanel *>()->isVisible());
+            QVERIFY(m_grid->content().cameras[0] && m_grid->content().cameras[0]->channel == 1);
+            QCOMPARE(m_grid->layoutKind(), before.scenes.first().content.layout);
+            QVERIFY(!Settings::load().cycleScenes);
+
+            // Watching still works.
+            shortcut(Qt::Key_Tab, Qt::ControlModifier);
+            QCOMPARE(tabs()->currentIndex(), 1);
+            QCOMPARE(SceneStore().load().current, 0);
+            shortcut(Qt::Key_Tab, Qt::ControlModifier);
+            shortcut(Qt::Key_F);
+            QVERIFY(m_window->isFullScreen());
+            shortcut(Qt::Key_Escape);
+            QVERIFY(!m_window->isFullScreen());
+            QVERIFY(!m_window->findChild<DevicePanel *>()->isVisible());
+            shortcut(Qt::Key_W);
+            QVERIFY(m_window->findChild<PlaybackView *>()->isVisible());
+            QTest::keyClick(m_window.get(), Qt::Key_L);
+            QVERIFY(m_grid->isVisible());
+
+            QContextMenuEvent request(QContextMenuEvent::Keyboard, {}, {});
+            QApplication::sendEvent(m_grid, &request);
+            auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+            QVERIFY(menu);
+            QStringList texts;
+            for (const QAction *action : menu->actions()) {
+                if (action->isVisible() && !action->isSeparator())
+                    texts << action->text();
+            }
+            menu->close();
+            QVERIFY(texts.contains("Entsperren") && texts.contains("Szene"));
+            for (const char *text : {"Kamera wählen", "Raster", "Substream", "Feld leeren (Entf)", "Einstellungen"})
+                QVERIFY2(!texts.contains(QString(text)), text);
+            for (const QAction *action : menu->findChildren<QAction *>())
+                QVERIFY(action->text() != "Raster" || !action->isVisible());
+        }
+
+        shortcut(Qt::Key_Comma, Qt::ControlModifier);
+        QVERIFY(!m_window->findChild<SettingsDialog *>());
+        auto *unlock = m_window->findChild<LockDialog *>();
+        QVERIFY(unlock);
+        type(unlock, "password", "falsch");
+        unlock->accept();
+        QCOMPARE(unlock->findChild<QLabel *>("problem")->text(), "Das Passwort stimmt nicht.");
+        QVERIFY(Settings::load().isLocked());
+        type(unlock, "password", "abcd");
+        unlock->accept();
+        QVERIFY(!Settings::load().isLocked());
+        QVERIFY(m_window->findChild<DevicePanel *>()->isVisible());
+        QVERIFY(m_window->findChild<QToolButton *>("addScene")->isVisible());
+        QTRY_VERIFY(!m_window->findChild<LockDialog *>());
+
+        lock({}, {}); // with the same password as before
+        QVERIFY(Settings::load().isLocked());
+    }
+
+    void camerasCanBeMovedWhileLocked()
+    {
+        FakeCamera camera;
+        camera.open = camera.plays = true;
+        FakeDevice web;
+        const QString path = "/ISAPI/PTZCtrl/channels";
+        web.documents = {{path, "<PTZChannelList><PTZChannel><id>1</id><videoInputID>1</videoInputID><panSupport>true</panSupport>"
+                                "<tiltSupport>true</tiltSupport><zoomSupport>true</zoomSupport></PTZChannel></PTZChannelList>"},
+                         {path + "/1/continuous", "<ResponseStatus/>"}};
+        const Device dome{.serialNumber = "SERIAL-002", .host = "127.0.0.1", .httpPort = web.serverPort(),
+                          .rtspPort = camera.serverPort(), .title = "Dome"};
+        m_window.reset();
+        removeSettings();
+        QVERIFY(DeviceStore().save({dome, web.user, web.password, {{1, "Tor"}}}));
+        SceneList scenes;
+        scenes.scenes.first().content.cameras[0] = Camera{dome, 1, "Tor"};
+        QVERIFY(SceneStore().save(scenes));
+        Settings settings;
+        settings.locked = true;
+        settings.lock = "x";
+        QVERIFY(settings.save());
+        restart();
+        auto *ptz = m_window->findChild<PtzPanel *>();
+        auto *devices = m_window->findChild<DevicePanel *>();
+        QVERIFY(!devices->isVisible()); // nothing to steer yet
+        QTRY_VERIFY_WITH_TIMEOUT(ptz->isVisible(), 15000);
+        QVERIFY(!devices->findChild<QTreeWidget *>()->isVisible());
+        for (const QPushButton *button : devices->findChildren<QPushButton *>())
+            QVERIFY(!button->isVisible());
+
+        auto *right = ptz->findChild<QToolButton *>("right");
+        QVERIFY(right);
+        const auto moves = [&] { return web.requests.count("PUT " + path + "/1/continuous"); };
+        QTest::mousePress(right, Qt::LeftButton);
+        QTRY_COMPARE(moves(), 1);
+        QTest::mouseRelease(right, Qt::LeftButton);
+        QTRY_COMPARE(moves(), 2); // stands still again
+        m_grid->setFocus();
+        QTest::keyPress(m_grid, Qt::Key_Left, Qt::ShiftModifier);
+        QTRY_COMPARE(moves(), 3);
+        QTest::keyRelease(m_grid, Qt::Key_Left, Qt::ShiftModifier);
+        QTRY_COMPARE(moves(), 4);
+
+        // The pictures do not jump when a tile without such a camera is chosen.
+        m_grid->select(1);
+        QTRY_VERIFY(!ptz->isVisible());
+        QVERIFY(devices->isVisible());
     }
 
     void startsInFullScreenIfWanted()

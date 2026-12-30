@@ -35,6 +35,7 @@
 - 🔎 **Enlarge the picture** with the mouse wheel, live and in playback
 - 🎞️ **Single pictures and slow motion** in playback, forwards and backwards
 - 💾 **Export** of a period as MP4, with no loss of picture quality
+- 🔒 **Lock**: watching only, changes need a password
 - 🎨 **Light or dark** with an accent colour of your choice
 - 🌍 **English and German**
 - ⌨️ **Mouse and keyboard**: everything important works with both
@@ -216,6 +217,14 @@ runs only once: starting it again brings the existing window to the front.
 **Back up …** saves devices, scenes and settings to a file, **Restore …** takes them over, also on another
 PC. This replaces everything that was there, and the program starts again. Passwords are only included if
 you give a passphrase for the backup.
+
+**Lock …** leaves only watching, also after a restart. Live pictures, changing scenes, full screen,
+enlarging, sound, screenshots, playback with export and PTZ control still work. Device list, grid, choice
+of cameras, editing scenes and settings are gone until the password is entered through the padlock at
+the top right or <kbd>Ctrl</kbd>+<kbd>,</kbd>. It stays valid the next time you lock if the field is left
+empty. This protects against accidents and curious hands, not against someone who can change the files of
+the program. If the password is forgotten, close the program and delete the line `locked=true` in
+`settings.ini`.
 
 At the bottom you see whether there is a new version. The program only looks for it when the settings are
 opened: it asks GitHub for the latest version and sends nothing about devices or settings. Nothing is

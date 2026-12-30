@@ -35,6 +35,7 @@
 - 🔎 **Bild vergrößern** mit dem Mausrad, live und bei der Wiedergabe
 - 🎞️ **Einzelbild und Zeitlupe** bei der Wiedergabe, vor und zurück
 - 💾 **Export** eines Zeitraums als MP4, das Bild ohne Qualitätsverlust
+- 🔒 **Sperren**: nur zusehen, Änderungen nur mit Passwort
 - 🎨 **Hell oder dunkel** mit eigener Akzentfarbe
 - 🌍 **Deutsch und Englisch**
 - ⌨️ **Maus und Tastatur**: alles Wichtige geht mit beiden
@@ -218,6 +219,14 @@ nur einmal: Ein zweiter Start holt das vorhandene Fenster nach vorne.
 **Sichern …** speichert Geräte, Szenen und Einstellungen in einer Datei, **Wiederherstellen …** übernimmt sie,
 auch auf einem anderen PC. Dabei wird alles Bisherige ersetzt und das Programm startet neu. Passwörter sind
 nur enthalten, wenn beim Sichern ein Kennwort vergeben wird.
+
+**Sperren …** lässt nur noch zusehen, auch nach einem Neustart. Livebilder, Szenenwechsel, Vollbild,
+Vergrößern, Ton, Screenshots, die Wiedergabe mit Export und die PTZ-Steuerung gehen weiter. Geräteliste,
+Raster, Belegung, Szenen bearbeiten und Einstellungen sind weg, bis über das Schloss oben rechts oder
+<kbd>Strg</kbd>+<kbd>,</kbd> das Passwort eingegeben wird. Beim nächsten Sperren gilt es weiter, wenn das Feld
+leer bleibt. Das schützt vor Versehen und neugierigen Händen, nicht vor jemandem, der die Dateien des
+Programms ändern kann. Ist das Passwort vergessen, das Programm beenden und in `settings.ini` die Zeile
+`locked=true` löschen.
 
 Unten steht, ob es eine neue Version gibt. Danach sieht das Programm nur, wenn die Einstellungen geöffnet
 werden: Es fragt GitHub nach der neuesten Version und sendet dabei nichts über Geräte oder Einstellungen.

@@ -127,6 +127,8 @@ add_library(hikview_ui STATIC
     src/ui/LiveView.h
     src/ui/LoadPanel.cpp
     src/ui/LoadPanel.h
+    src/ui/LockDialog.cpp
+    src/ui/LockDialog.h
     src/ui/LoginDialog.cpp
     src/ui/LoginDialog.h
     src/ui/MainWindow.cpp

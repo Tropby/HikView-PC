@@ -269,6 +269,7 @@ private slots:
         Settings settings;
         settings.accent = "#2f6fde";
         settings.window = "here";
+        settings.lock = "from";
         QVERIFY(settings.save(from.settings));
 
         const QString file = m_dir.filePath("sub/x.hikview");
@@ -279,6 +280,7 @@ private slots:
         saved.close();
 
         settings.window = "there";
+        settings.lock = "to";
         settings.accent = "#123456";
         QVERIFY(settings.save(to.settings));
         Backup backup;
@@ -305,6 +307,7 @@ private slots:
         QVERIFY(SceneStore(to.scenes).load().scenes.first().content.cameras[2]);
         QCOMPARE(Settings::load(to.settings).accent, "#2f6fde");
         QCOMPARE(Settings::load(to.settings).window, "there");
+        QCOMPARE(Settings::load(to.settings).lock, "to");
         QVERIFY(QFile::exists(to.settings + ".previous"));
         QVERIFY(!QFile::exists(to.settings + ".new"));
 

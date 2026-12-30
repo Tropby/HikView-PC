@@ -78,9 +78,11 @@ Backup::Result Backup::save(const QString &file, const QString &passphrase, cons
         devices.append(object);
         passwords.append(entry.password ? QJsonValue(*entry.password) : QJsonValue());
     }
-    // Where the window is belongs to this computer.
+    // Where the window is and who may change something belongs to this computer.
     Settings settings = Settings::load(paths.settings);
     settings.window.clear();
+    settings.locked = false;
+    settings.lock.clear();
     settings.splitter.clear();
     const QString settingsFile = folder.filePath(QStringLiteral("settings.ini"));
     if (!settings.save(settingsFile))
@@ -182,6 +184,8 @@ Backup::Result Backup::restore(const QString &passphrase, const Paths &paths) co
     Settings settings = Settings::load(settingsFile);
     const Settings before = Settings::load(paths.settings);
     settings.window = before.window;
+    settings.locked = before.locked;
+    settings.lock = before.lock;
     settings.splitter = before.splitter;
     if (!settings.save(paths.settings + ending))
         return Result::CannotWrite;

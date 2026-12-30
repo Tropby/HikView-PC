@@ -193,6 +193,14 @@ void GridView::setEnlarged(bool on)
     emit selectionChanged();
 }
 
+void GridView::setEditable(bool on)
+{
+    if (on == m_editable)
+        return;
+    m_editable = on;
+    syncAll(); // empty tiles say what can be done with them
+}
+
 void GridView::showTitle(int index)
 {
     m_tiles.at(index).stream->view->showBanner(m_tiles.at(index).shown->title()
@@ -390,7 +398,8 @@ void GridView::sync(const QList<int> &tiles)
             if (!tile.stream)
                 tile.stream = freeStream();
             tile.stream->view->setIdleText(
-                tr("Kamera hierher ziehen,\nlinks doppelklicken oder Rechtsklick"));
+                m_editable ? tr("Kamera hierher ziehen,\nlinks doppelklicken oder Rechtsklick")
+                           : tr("Keine Kamera"));
         }
     }
     for (const auto &[index, before] : zooms.asKeyValueRange()) {
@@ -705,7 +714,7 @@ void GridView::mousePressEvent(QMouseEvent *event)
 
 void GridView::mouseMoveEvent(QMouseEvent *event)
 {
-    if (!(event->buttons() & Qt::LeftButton) || m_pressTile < 0 || m_enlarged
+    if (!(event->buttons() & Qt::LeftButton) || m_pressTile < 0 || m_enlarged || !m_editable
         || !m_tiles.at(m_pressTile).assigned
         || (event->position().toPoint() - m_pressPosition).manhattanLength()
             < QApplication::startDragDistance())
@@ -757,15 +766,18 @@ void GridView::keyPressEvent(QKeyEvent *event)
     case Qt::Key_Down: move(0, 1); break;
     case Qt::Key_Return:
     case Qt::Key_Enter: emit activated(); break;
-    case Qt::Key_Delete: setCamera(m_selected, std::nullopt); break;
+    case Qt::Key_Delete:
+        if (m_editable)
+            setCamera(m_selected, std::nullopt);
+        break;
     default: QWidget::keyPressEvent(event);
     }
 }
 
 void GridView::dragEnterEvent(QDragEnterEvent *event)
 {
-    if (event->mimeData()->hasFormat(cameraMimeType())
-        || event->mimeData()->hasFormat(tileMimeType()))
+    if (m_editable && (event->mimeData()->hasFormat(cameraMimeType())
+                       || event->mimeData()->hasFormat(tileMimeType())))
         event->acceptProposedAction();
 }
 

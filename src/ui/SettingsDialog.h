@@ -20,6 +20,7 @@ public:
 signals:
     void backupRequested();
     void restoreRequested();
+    void lockRequested();
 
 private:
     void chooseAccent(int index);

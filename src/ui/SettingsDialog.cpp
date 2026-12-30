@@ -165,13 +165,18 @@ SettingsDialog::SettingsDialog(const Settings &settings, QWidget *parent)
     auto *restore = new QPushButton(tr("&Wiederherstellen …"), this);
     restore->setObjectName(QStringLiteral("restore"));
     restore->setToolTip(tr("Eine Sicherung übernehmen, auch von einem anderen PC"));
-    for (QPushButton *button : {backup, restore})
+    auto *lock = new QPushButton(tr("Spe&rren …"), this);
+    lock->setObjectName(QStringLiteral("lock"));
+    lock->setToolTip(tr("Nur noch zusehen lassen, Änderungen nur mit Passwort"));
+    for (QPushButton *button : {backup, restore, lock})
         button->setAutoDefault(false);
     connect(backup, &QPushButton::clicked, this, &SettingsDialog::backupRequested);
     connect(restore, &QPushButton::clicked, this, &SettingsDialog::restoreRequested);
+    connect(lock, &QPushButton::clicked, this, &SettingsDialog::lockRequested);
     auto *files = new QHBoxLayout;
     files->addWidget(backup);
     files->addWidget(restore);
+    files->addWidget(lock);
     files->addStretch(1);
     layout->addLayout(files);
     layout->addSpacing(4);

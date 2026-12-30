@@ -7,6 +7,7 @@ class QCheckBox;
 class QLabel;
 class QSpinBox;
 class QTabBar;
+class QToolButton;
 
 // Row above the grid: one tab per scene and the automatic change between them.
 class SceneBar : public QWidget
@@ -20,6 +21,8 @@ public:
     void setScenes(const QStringList &names, int current);
     void setInterval(int seconds);
     void setCountdown(const QString &text);
+    // Otherwise the scenes can only be chosen.
+    void setEditable(bool on);
 
 signals:
     void sceneChosen(int index);
@@ -33,7 +36,9 @@ signals:
 private:
     void showMenu(const QPoint &position);
 
+    bool m_editable = true;
     QTabBar *m_tabs;
+    QToolButton *m_add;
     QCheckBox *m_cycle;
     QSpinBox *m_interval;
     QLabel *m_countdown;

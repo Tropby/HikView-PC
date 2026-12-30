@@ -41,6 +41,7 @@ public:
 protected:
     void changeEvent(QEvent *event) override;
     void closeEvent(QCloseEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
     bool nativeEvent(const QByteArray &type, void *message, qintptr *result) override;
 
 private:
@@ -63,6 +64,8 @@ private:
     LiveView *activeView() const;
     QWidget *activeArea() const;
     void updateLayoutActions();
+    void updateActions();
+    void updateDevicesVisible();
 
     // Scenes
     void showScene(int index, bool byUser);
@@ -83,6 +86,9 @@ private:
     void editSettings();
     void chooseBackup(SettingsDialog *settings);
     void askToRestore(const QString &file, SettingsDialog *settings);
+    void askToLock(SettingsDialog *settings);
+    void askToUnlock();
+    void updateLock();
     void applySettings(const Settings &settings);
     void saveSettings();
     void showAgain();
@@ -94,6 +100,7 @@ private:
     Settings m_settings;
     QTimer m_cycleTimer{this}; // ticks once per second
     int m_secondsLeft = 0;
+    bool m_controlsNeeded = false; // while locked: there is something to show beside the pictures
     CursorHider m_cursorHider;
     KeepAwake m_keepAwake;
     QTimer m_awakeTimer{this};

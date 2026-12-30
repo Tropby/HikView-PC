@@ -27,6 +27,9 @@ class DevicePanel : public QWidget
 public:
     explicit DevicePanel(QWidget *parent = nullptr);
 
+    // Without its list of devices only the widgets added from outside are left.
+    void setListVisible(bool visible);
+
     void search();
     // Asks for the address and login of a device the search did not find.
     void addDevice();

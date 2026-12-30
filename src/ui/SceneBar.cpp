@@ -16,6 +16,7 @@
 SceneBar::SceneBar(QAction *cycle, QWidget *parent)
     : QWidget(parent)
     , m_tabs(new QTabBar(this))
+    , m_add(new QToolButton(this))
     , m_cycle(new QCheckBox(tr("Automatisch wechseln alle"), this))
     , m_interval(new QSpinBox(this))
     , m_countdown(new QLabel(this))
@@ -23,12 +24,10 @@ SceneBar::SceneBar(QAction *cycle, QWidget *parent)
     setObjectName(QStringLiteral("sceneBar"));
     m_tabs->setDrawBase(false);
     m_tabs->setExpanding(false);
-    m_tabs->setMovable(true);
     m_tabs->setUsesScrollButtons(true);
     m_tabs->setElideMode(Qt::ElideNone);
     m_tabs->setFocusPolicy(Qt::NoFocus); // the arrow keys belong to the grid
     m_tabs->setContextMenuPolicy(Qt::CustomContextMenu);
-    m_tabs->setToolTip(tr("Klick: Szene zeigen, Doppelklick: umbenennen, Rechtsklick: mehr"));
     m_tabs->setAccessibleName(tr("Szenen"));
 
     const QList<QToolButton *> arrows = m_tabs->findChildren<QToolButton *>();
@@ -38,12 +37,11 @@ SceneBar::SceneBar(QAction *cycle, QWidget *parent)
         arrow->setAccessibleName(arrow->toolTip());
     }
 
-    auto *add = new QToolButton(this);
-    add->setObjectName(QStringLiteral("addScene"));
-    add->setIcon(Theme::icon(Theme::Glyph::Add));
-    add->setToolTip(tr("Neue Szene"));
-    add->setAccessibleName(add->toolTip());
-    add->setFocusPolicy(Qt::NoFocus);
+    m_add->setObjectName(QStringLiteral("addScene"));
+    m_add->setIcon(Theme::icon(Theme::Glyph::Add));
+    m_add->setToolTip(tr("Neue Szene"));
+    m_add->setAccessibleName(m_add->toolTip());
+    m_add->setFocusPolicy(Qt::NoFocus);
 
     m_cycle->setFocusPolicy(Qt::NoFocus);
     m_cycle->setToolTip(tr("Zeigt alle Szenen nacheinander (A)"));
@@ -59,7 +57,7 @@ SceneBar::SceneBar(QAction *cycle, QWidget *parent)
     auto *layout = new QHBoxLayout(this);
     layout->setContentsMargins(0, 0, 4, 0);
     layout->addWidget(m_tabs);
-    layout->addWidget(add);
+    layout->addWidget(m_add);
     layout->addStretch(1);
     layout->addWidget(m_cycle);
     layout->addWidget(m_interval);
@@ -68,14 +66,24 @@ SceneBar::SceneBar(QAction *cycle, QWidget *parent)
     connect(m_tabs, &QTabBar::currentChanged, this, &SceneBar::sceneChosen);
     connect(m_tabs, &QTabBar::tabMoved, this, &SceneBar::sceneMoved);
     connect(m_tabs, &QTabBar::tabBarDoubleClicked, this, [this](int index) {
-        if (index >= 0)
+        if (index >= 0 && m_editable)
             emit renameRequested(index);
     });
     connect(m_tabs, &QWidget::customContextMenuRequested, this, &SceneBar::showMenu);
-    connect(add, &QToolButton::clicked, this, &SceneBar::addRequested);
+    connect(m_add, &QToolButton::clicked, this, &SceneBar::addRequested);
     connect(m_cycle, &QCheckBox::toggled, cycle, &QAction::setChecked);
     connect(cycle, &QAction::toggled, m_cycle, &QCheckBox::setChecked);
     connect(m_interval, &QSpinBox::valueChanged, this, &SceneBar::intervalChanged);
+    setEditable(true);
+}
+
+void SceneBar::setEditable(bool on)
+{
+    m_editable = on;
+    m_tabs->setMovable(on);
+    m_tabs->setToolTip(on ? tr("Klick: Szene zeigen, Doppelklick: umbenennen, Rechtsklick: mehr") : QString());
+    for (QWidget *widget : std::initializer_list<QWidget *>{m_add, m_cycle, m_interval})
+        widget->setVisible(on);
 }
 
 void SceneBar::setScenes(const QStringList &names, int current)
@@ -109,7 +117,7 @@ void SceneBar::setCountdown(const QString &text)
 void SceneBar::showMenu(const QPoint &position)
 {
     const int index = m_tabs->tabAt(position);
-    if (index < 0)
+    if (index < 0 || !m_editable)
         return;
     auto *menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);

@@ -14,6 +14,7 @@ Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionsnu
   Passwörter kommen verschlüsselt mit, wenn dafür ein Kennwort vergeben wird.
 - Bei der Wiedergabe eine Uhrzeit eintippen und dorthin springen: Uhrzeit unten rechts anklicken oder
   <kbd>T</kbd> drücken.
+- Programm sperren: Danach lässt sich nur noch zusehen und schwenken, Änderungen gehen erst nach Eingabe eines Passworts.
 - Fenstergröße, Platz und Breite der Geräteliste bleiben beim nächsten Start erhalten.
 - Ein zweiter Start öffnet kein weiteres Fenster, sondern holt das vorhandene nach vorne.
 - Der Bildschirm bleibt an, solange Video zu sehen ist. Das lässt sich in den Einstellungen abschalten.

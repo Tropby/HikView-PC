@@ -450,6 +450,10 @@ links doppelklicken oder Rechtsklick</source>
 double-click one on the left or right-click</translation>
     </message>
     <message>
+        <source>Keine Kamera</source>
+        <translation>No camera</translation>
+    </message>
+    <message>
         <source>Verbinde …</source>
         <translation>Connecting …</translation>
     </message>
@@ -556,6 +560,57 @@ Noch ohne Bild: %3</source>
         <translation>Visible: %1
 In the background: %2
 Still without a picture: %3</translation>
+    </message>
+</context>
+<context>
+    <name>LockDialog</name>
+    <message>
+        <source>Sperren</source>
+        <translation>Lock</translation>
+    </message>
+    <message>
+        <source>Entsperren</source>
+        <translation>Unlock</translation>
+    </message>
+    <message>
+        <source>Danach lässt sich im Programm nur noch zusehen: Livebilder, Szenen und Aufnahmen. Kameras schwenken geht weiterhin. Geräte, Szenen und Einstellungen ändern geht erst wieder nach Eingabe des Passworts. Das gilt auch nach einem Neustart.</source>
+        <translation>After that the program can only be used for watching: live pictures, scenes and recordings. Cameras can still be moved. Changing devices, scenes and settings needs the password. This also applies after a restart.</translation>
+    </message>
+    <message>
+        <source>Das Programm ist gesperrt. Zum Ändern bitte das Passwort eingeben.</source>
+        <translation>The program is locked. Please enter the password to change something.</translation>
+    </message>
+    <message>
+        <source>&amp;Passwort</source>
+        <translation>&amp;Password</translation>
+    </message>
+    <message>
+        <source>leer: wie beim letzten Mal</source>
+        <translation>empty: same as last time</translation>
+    </message>
+    <message>
+        <source>&amp;Wiederholen</source>
+        <translation>&amp;Repeat</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Das Passwort braucht mindestens %1 Zeichen.</source>
+        <translation>The password needs at least %1 characters.</translation>
+    </message>
+    <message>
+        <source>Die beiden Passwörter sind verschieden.</source>
+        <translation>The two passwords are different.</translation>
+    </message>
+    <message>
+        <source>Das Passwort stimmt nicht.</source>
+        <translation>The password is wrong.</translation>
+    </message>
+    <message>
+        <source>Das Passwort konnte nicht gespeichert werden.</source>
+        <translation>The password could not be saved.</translation>
     </message>
 </context>
 <context>
@@ -846,6 +901,22 @@ Still without a picture: %3</translation>
     <message>
         <source>Gesichert: %1</source>
         <translation>Backed up: %1</translation>
+    </message>
+    <message>
+        <source>Gesperrt</source>
+        <translation>Locked</translation>
+    </message>
+    <message>
+        <source>Entsperrt</source>
+        <translation>Unlocked</translation>
+    </message>
+    <message>
+        <source>Entsperren</source>
+        <translation>Unlock</translation>
+    </message>
+    <message>
+        <source>Entsperren, um etwas zu ändern (Strg+Komma)</source>
+        <translation>Unlock to change something (Ctrl+comma)</translation>
     </message>
     <message>
         <source>Sicherung öffnen</source>
@@ -1462,6 +1533,14 @@ Stored in %2</translation>
     <message>
         <source>Eine Sicherung übernehmen, auch von einem anderen PC</source>
         <translation>Take over a backup, also from another PC</translation>
+    </message>
+    <message>
+        <source>Spe&amp;rren …</source>
+        <translation>Loc&amp;k …</translation>
+    </message>
+    <message>
+        <source>Nur noch zusehen lassen, Änderungen nur mit Passwort</source>
+        <translation>Allow only watching, changes need a password</translation>
     </message>
     <message>
         <source>Akzentfarbe wählen</source>

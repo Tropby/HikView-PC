@@ -49,6 +49,8 @@ Settings Settings::load(const QString &path)
     result.keepConnected = file.value("keepConnected", result.keepConnected).toBool();
     result.showPtz = file.value("showPtz", result.showPtz).toBool();
     result.keepAwake = file.value("keepAwake", result.keepAwake).toBool();
+    result.locked = file.value("locked", result.locked).toBool();
+    result.lock = file.value("lock").toByteArray();
     result.window = file.value("window").toByteArray();
     result.splitter = file.value("splitter").toByteArray();
     result.ptzSpeed = std::clamp(file.value("ptzSpeed", result.ptzSpeed).toInt(), 10, 100);
@@ -77,6 +79,8 @@ bool Settings::save(const QString &path) const
     file.setValue("showPtz", showPtz);
     file.setValue("ptzSpeed", ptzSpeed);
     file.setValue("keepAwake", keepAwake);
+    file.setValue("locked", locked);
+    file.setValue("lock", lock);
     file.setValue("window", window);
     file.setValue("splitter", splitter);
     file.sync();
