@@ -134,6 +134,9 @@ The timeline shows one day: blue is continuous recording, orange was triggered b
 A click jumps to that point, the mouse wheel zooms, dragging moves the visible part. Gaps are skipped.
 All times are those of the recorder's own clock.
 
+The time at the bottom right can be clicked and overwritten, for example with `14:35`, `14:35:20` or just
+`1435`. <kbd>Enter</kbd> jumps there on the chosen day, <kbd>Esc</kbd> cancels.
+
 With 2×2 and 3×3 several cameras play side by side on a common clock. New tiles are filled with the
 cameras of the live view; they are placed and swapped in the same way. The timeline shows the
 recordings of the selected tile in full colour and those of the others in pale. The pictures can be
@@ -275,6 +278,7 @@ point at them. As in the Task Manager, CPU and GPU relate to the whole processor
 | Forward and back 10 seconds | Buttons | <kbd>←</kbd> <kbd>→</kbd>, one minute with <kbd>Shift</kbd> |
 | Back and forward one picture | Buttons | <kbd>,</kbd> and <kbd>.</kbd> |
 | Speed, also slow motion | Selection | <kbd>+</kbd> and <kbd>−</kbd> |
+| Jump to a time | Click the time | <kbd>T</kbd>, time, <kbd>Enter</kbd> |
 | Change day | Buttons, calendar | <kbd>Ctrl</kbd>+<kbd>←</kbd>/<kbd>→</kbd> |
 | Select tile | Click | <kbd>Tab</kbd> |
 | Enlarge the picture | Mouse wheel, drag | as in the live view |

@@ -12,6 +12,8 @@ Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionsnu
 - Die Einstellungen zeigen, ob es eine neue Version gibt. Beim Programmstart wird nicht danach gesucht.
 - Geräte, Szenen und Einstellungen in einer Datei sichern und wiederherstellen, auch auf einem anderen PC.
   Passwörter kommen verschlüsselt mit, wenn dafür ein Kennwort vergeben wird.
+- Bei der Wiedergabe eine Uhrzeit eintippen und dorthin springen: Uhrzeit unten rechts anklicken oder
+  <kbd>T</kbd> drücken.
 - Fenstergröße, Platz und Breite der Geräteliste bleiben beim nächsten Start erhalten.
 - Ein zweiter Start öffnet kein weiteres Fenster, sondern holt das vorhandene nach vorne.
 - Der Bildschirm bleibt an, solange Video zu sehen ist. Das lässt sich in den Einstellungen abschalten.

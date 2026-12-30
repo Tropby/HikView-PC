@@ -16,6 +16,7 @@ class QDateEdit;
 class QLabel;
 class QPushButton;
 class QTimeEdit;
+class TimeField;
 class Timeline;
 
 // The playback mode: pictures, day with its recordings, controls and the choice of a period
@@ -54,6 +55,8 @@ public:
     const PlaybackGroup &player() const { return *m_player; }
     void togglePlaying();
     void jump(int seconds);
+    // On the shown day. In a gap it goes on with the next recording.
+    void jumpTo(const QTime &time);
     void setSound(bool on);
 
     // The period to export.
@@ -112,7 +115,7 @@ private:
     QPushButton *m_previousFrame;
     QPushButton *m_nextFrame;
     QComboBox *m_rate;
-    QLabel *m_time;
+    TimeField *m_time;
     QPushButton *m_export;
     QWidget *m_exportBar;
     QTimeEdit *m_from;

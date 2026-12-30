@@ -3,6 +3,7 @@
 #include "ui/LiveView.h"
 #include "ui/PlaybackGrid.h"
 #include "ui/Theme.h"
+#include "ui/TimeField.h"
 #include "ui/Timeline.h"
 
 #include <QCalendarWidget>
@@ -162,15 +163,26 @@ QWidget *PlaybackView::createControls()
     m_rate->setToolTip(tr("Geschwindigkeit (+ und −)"));
     m_rate->setAccessibleName(tr("Geschwindigkeit"));
     m_rate->setFocusPolicy(Qt::NoFocus);
-    m_time = new QLabel(this);
-    m_time->setMinimumWidth(fontMetrics().horizontalAdvance(QStringLiteral("00:00:00")) + 4);
-    m_time->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    m_time = new TimeField(this);
+    m_time->setFixedWidth(fontMetrics().horizontalAdvance(QStringLiteral("00:00:00")) + 24);
+    m_time->setToolTip(tr("Uhrzeit; anklicken oder T, um zu einer anderen zu springen, z. B. 14:35"));
+    m_time->setAccessibleName(tr("Uhrzeit"));
 
     connect(m_previousDay, &QPushButton::clicked, this, [this] { stepDay(-1); });
     connect(m_nextDay, &QPushButton::clicked, this, [this] { stepDay(+1); });
     connect(m_play, &QPushButton::clicked, this, &PlaybackView::togglePlaying);
     connect(m_back, &QPushButton::clicked, this, [this] { jump(-10); });
     connect(m_forward, &QPushButton::clicked, this, [this] { jump(10); });
+    connect(m_time, &TimeField::cancelled, this, [this] { setFocus(); });
+    connect(m_time, &TimeField::chosen, this, [this](const QTime &time) {
+        if (!time.isValid()) {
+            view()->showBanner(tr("Bitte eine Uhrzeit eingeben, z. B. 14:35"));
+            m_time->selectAll();
+            return;
+        }
+        setFocus();
+        jumpTo(time);
+    });
     connect(m_export, &QPushButton::toggled, this, &PlaybackView::setExporting);
     connect(m_rate, &QComboBox::currentIndexChanged, this,
             [this] { m_player->setRate(m_rate->currentData().toDouble()); });
@@ -524,6 +536,25 @@ void PlaybackView::jump(int seconds)
     m_player->seek(target);
 }
 
+void PlaybackView::jumpTo(const QTime &time)
+{
+    const auto blocks = m_player->blocks();
+    if (blocks.isEmpty())
+        return;
+    const QDateTime wanted(day(), time, QTimeZone::UTC);
+    const QString format = QStringLiteral("HH:mm:ss");
+    // Not even a jump to the next day, which is what happens at the end of the recordings.
+    if (wanted >= blocks.last().end) {
+        view()->showBanner(tr("Die Aufnahmen enden um %1").arg(blocks.last().end.toString(format)));
+        return;
+    }
+    m_player->seek(wanted);
+    m_player->play();
+    if (m_player->position() > wanted)
+        view()->showBanner(tr("Keine Aufnahme um %1, weiter ab %2")
+                               .arg(time.toString(format), m_player->position().toString(format)));
+}
+
 void PlaybackView::changeRate(int direction)
 {
     m_rate->setCurrentIndex(std::clamp(m_rate->currentIndex() + direction, 0, m_rate->count() - 1));
@@ -701,8 +732,11 @@ void PlaybackView::updateControls()
     for (QWidget *widget : std::initializer_list<QWidget *>{m_play, m_back, m_forward, m_previousFrame,
                                                           m_nextFrame, m_rate, m_export})
         widget->setEnabled(any);
+    if (!any && m_time->hasFocus())
+        setFocus();
+    m_time->setEnabled(any);
     m_nextDay->setEnabled(day() < m_date->maximumDate());
-    m_time->setText(any ? m_player->position().toString(QStringLiteral("HH:mm:ss")) : QString());
+    m_time->setTime(any ? m_player->position().time() : QTime());
     if (m_rate->currentData().toDouble() != m_player->rate()) {
         const QSignalBlocker blocker(m_rate);
         m_rate->setCurrentIndex(m_rate->findData(m_player->rate()));
@@ -730,6 +764,7 @@ void PlaybackView::keyPressEvent(QKeyEvent *event)
     case Qt::Key_Plus: changeRate(+1); break;
     case Qt::Key_Minus: changeRate(-1); break;
     case Qt::Key_E: m_export->isEnabled() ? m_export->toggle() : void(); break;
+    case Qt::Key_T: m_time->setFocus(Qt::ShortcutFocusReason); break;
     case Qt::Key_I:
     case Qt::Key_O:
         if (!position.isValid() || m_player->blocks().isEmpty())

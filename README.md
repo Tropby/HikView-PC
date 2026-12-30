@@ -135,6 +135,9 @@ Die Zeitleiste zeigt einen Tag: Blau sind durchgehende Aufnahmen, Orange solche 
 Alarm. Ein Klick springt an die Stelle, das Mausrad vergrößert, Ziehen verschiebt den Ausschnitt.
 Lücken werden übersprungen. Alle Zeiten sind die der Uhr des Rekorders.
 
+Die Uhrzeit unten rechts lässt sich anklicken und überschreiben, zum Beispiel mit `14:35`, `14:35:20` oder
+kurz `1435`. <kbd>Enter</kbd> springt am gewählten Tag dorthin, <kbd>Esc</kbd> bricht ab.
+
 Mit 2×2 und 3×3 laufen mehrere Kameras nebeneinander nach einer gemeinsamen Uhr. Neue Felder werden
 mit den Kameras des Livebilds gefüllt; belegt und getauscht wird wie dort. Kräftig zeigt die
 Zeitleiste die Aufnahmen des gewählten Felds, blass die der übrigen. Die Bilder können um etwa eine
@@ -277,6 +280,7 @@ darauf zeigt. CPU und GPU sind wie im Task-Manager auf den ganzen Prozessor bezo
 | 10 Sekunden vor und zurück | Schaltflächen | <kbd>←</kbd> <kbd>→</kbd>, mit <kbd>Umschalt</kbd> eine Minute |
 | Ein Bild zurück und vor | Schaltflächen | <kbd>,</kbd> und <kbd>.</kbd> |
 | Geschwindigkeit, auch Zeitlupe | Auswahl | <kbd>+</kbd> und <kbd>−</kbd> |
+| Zu einer Uhrzeit springen | Klick auf die Uhrzeit | <kbd>T</kbd>, Uhrzeit, <kbd>Enter</kbd> |
 | Tag wechseln | Schaltflächen, Kalender | <kbd>Strg</kbd>+<kbd>←</kbd>/<kbd>→</kbd> |
 | Feld wählen | Klick | <kbd>Tab</kbd> |
 | Bild vergrößern | Mausrad, Ziehen | wie beim Livebild |

@@ -989,6 +989,18 @@ The unfinished file will be deleted.</translation>
         <translation>Speed</translation>
     </message>
     <message>
+        <source>Uhrzeit; anklicken oder T, um zu einer anderen zu springen, z. B. 14:35</source>
+        <translation>Time; click or press T to jump to another one, e.g. 14:35</translation>
+    </message>
+    <message>
+        <source>Uhrzeit</source>
+        <translation>Time</translation>
+    </message>
+    <message>
+        <source>Bitte eine Uhrzeit eingeben, z. B. 14:35</source>
+        <translation>Please enter a time, e.g. 14:35</translation>
+    </message>
+    <message>
         <source>Anfang</source>
         <translation>Start</translation>
     </message>
@@ -1077,6 +1089,14 @@ The “Playback” permission is granted on the device.</translation>
     <message>
         <source>Ende der Aufnahmen</source>
         <translation>End of the recordings</translation>
+    </message>
+    <message>
+        <source>Die Aufnahmen enden um %1</source>
+        <translation>The recordings end at %1</translation>
+    </message>
+    <message>
+        <source>Keine Aufnahme um %1, weiter ab %2</source>
+        <translation>No recording at %1, continuing from %2</translation>
     </message>
     <message>
         <source>%1:%2 min</source>

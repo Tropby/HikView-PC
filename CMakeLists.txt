@@ -151,6 +151,8 @@ add_library(hikview_ui STATIC
     src/ui/Theme.h
     src/ui/TileFrame.cpp
     src/ui/TileFrame.h
+    src/ui/TimeField.cpp
+    src/ui/TimeField.h
     src/ui/Timeline.cpp
     src/ui/Timeline.h
     src/ui/UpdateCheck.cpp

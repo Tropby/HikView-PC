@@ -6,6 +6,7 @@
 #include "player/VlcRecorder.h"
 #include "ui/PlaybackView.h"
 #include "ui/Screenshot.h"
+#include "ui/TimeField.h"
 #include "ui/Timeline.h"
 
 #include <QComboBox>
@@ -175,6 +176,81 @@ private slots:
         m_view->setActive(true);
         QVERIFY(player().isPlaying());
         QCOMPARE(m_web->requests.size(), 1);
+    }
+
+    void readsTypedTimes_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QTime>("time");
+        QTest::newRow("colon") << QString("14:35") << QTime(14, 35);
+        QTest::newRow("seconds") << QString(" 14:35:20 ") << QTime(14, 35, 20);
+        QTest::newRow("dot") << QString("9.05") << QTime(9, 5);
+        QTest::newRow("number pad") << QString("9,05,30") << QTime(9, 5, 30);
+        QTest::newRow("digits") << QString("1435") << QTime(14, 35);
+        QTest::newRow("three digits") << QString("935") << QTime(9, 35);
+        QTest::newRow("all digits") << QString("143520") << QTime(14, 35, 20);
+        QTest::newRow("hour") << QString("7") << QTime(7, 0);
+        QTest::newRow("too late") << QString("24:00") << QTime();
+        QTest::newRow("minutes") << QString("1275") << QTime();
+        QTest::newRow("unfinished") << QString("14:") << QTime();
+        QTest::newRow("empty") << QString() << QTime();
+    }
+    void readsTypedTimes()
+    {
+        QFETCH(QString, text);
+        QTEST(TimeField::parse(text), "time");
+    }
+
+    void jumpsToTypedTime()
+    {
+        createView();
+        auto *field = m_view->findChild<TimeField *>();
+        QVERIFY(!field->isEnabled());
+        m_web->documents[m_path] =
+            FakeDevice::found({"2026-12-28T08:00:00Z 2026-12-28T09:00:00Z timing",
+                               "2026-12-28T10:00:00Z 2026-12-28T11:00:00Z motion"});
+        m_view->setActive(true);
+        m_view->setCamera(Camera{m_device, 2, "Hof"});
+        QTRY_VERIFY(player().isPlaying());
+        QVERIFY(QTest::qWaitForWindowActive(m_view.get()));
+        QCOMPARE(field->text(), "10:55:00");
+        QSignalSpy activated(m_view.get(), &PlaybackView::activated);
+        const auto type = [&](const QString &text) {
+            m_view->setFocus();
+            QTest::keyClick(m_view.get(), Qt::Key_T);
+            QVERIFY(field->hasFocus());
+            QTest::keyClicks(field, text);
+            QCOMPARE(field->text(), text);
+            QTest::keyClick(field, Qt::Key_Return);
+        };
+        type("0830");
+        QCOMPARE(player().position(), at("2026-12-28T08:30:00Z"));
+        QCOMPARE(field->text(), "08:30:00");
+        QVERIFY(m_view->hasFocus());
+
+        type("9:30"); // in a gap
+        QCOMPARE(player().position(), at("2026-12-28T10:00:00Z"));
+        type("12"); // after the last one
+        QCOMPARE(player().position(), at("2026-12-28T10:00:00Z"));
+        QCOMPARE(m_view->day(), QDate(2026, 12, 28));
+        QVERIFY(player().isPlaying());
+
+        type("99"); // stays there to be corrected
+        QVERIFY(field->hasFocus());
+        QCOMPARE(field->selectedText(), "99");
+        emit m_view->findChild<Timeline *>()->timeChosen(at("2026-12-28T08:10:00Z")); // takes the focus
+        QCOMPARE(field->text(), "08:10:00");
+
+        QTest::mouseClick(field, Qt::LeftButton);
+        QCOMPARE(field->selectedText(), "08:10:00");
+        QTest::keyClicks(field, "1x0"); // no letters
+        QCOMPARE(field->text(), "10");
+        m_view->jump(10); // the running time does not disturb
+        QCOMPARE(field->text(), "10");
+        QTest::keyClick(field, Qt::Key_Escape);
+        QCOMPARE(field->text(), "08:10:10");
+        QVERIFY(m_view->hasFocus());
+        QCOMPARE(activated.count(), 0); // Enter was meant for the field
     }
 
     void playsFaster()
