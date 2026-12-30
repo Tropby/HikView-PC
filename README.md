@@ -208,6 +208,10 @@ Einstellungen ausblenden.
 - Szenen automatisch wechseln
 - Kameras aller Szenen verbunden halten
 
+Unten steht, ob es eine neue Version gibt. Danach sieht das Programm nur, wenn die Einstellungen geöffnet
+werden: Es fragt GitHub nach der neuesten Version und sendet dabei nichts über Geräte oder Einstellungen.
+Heruntergeladen wird nichts, der Link führt zur Seite der Version.
+
 </details>
 
 <details>

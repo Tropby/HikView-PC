@@ -10,6 +10,7 @@
 #include "ui/SceneBar.h"
 #include "ui/SettingsDialog.h"
 #include "ui/Theme.h"
+#include "ui/UpdateCheck.h"
 
 #include <QAbstractNativeEventFilter>
 #include <QAction>
@@ -24,9 +25,12 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QSpinBox>
 #include <QStandardPaths>
 #include <QTabBar>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QToolButton>
 #include <QTcpServer>
 #include <QFile>
@@ -44,7 +48,11 @@ class TestMainWindow : public QObject
     Q_OBJECT
 
 private slots:
-    void initTestCase() { QStandardPaths::setTestModeEnabled(true); } // not the real settings
+    void initTestCase()
+    {
+        QStandardPaths::setTestModeEnabled(true); // not the real settings
+        UpdateCheck::address = QUrl("http://127.0.0.1:9"); // nor the real server
+    }
     void init()
     {
         removeSettings();
@@ -368,6 +376,49 @@ private slots:
         emit m_window->findChild<DevicePanel *>()->deviceRemoved(m_device);
         for (const Scene &scene : SceneStore().load().scenes)
             QVERIFY(!scene.content.cameras[0]);
+    }
+
+    void settingsShowNewVersion_data()
+    {
+        QTest::addColumn<QByteArray>("target");
+        QTest::addColumn<QString>("text");
+        const QByteArray tag = "https://github.com/Tropby/HikView-PC/releases/tag/v";
+        QTest::newRow("newer") << QByteArray(tag + "0.12.10")
+                               << QString("<a href=\"%1\">Version 0.12.10 ist verfügbar</a>")
+                                      .arg(QString::fromLatin1(tag + "0.12.10"));
+        QTest::newRow("same") << QByteArray(tag + "0.12.9") << QString("Das ist die neueste Version.");
+        QTest::newRow("older") << QByteArray(tag + "0.9.0") << QString("Das ist die neueste Version.");
+        QTest::newRow("useless") << QByteArray("https://example.org/\"><b>")
+                                 << QString("Es ließ sich nicht feststellen, ob es eine neue Version gibt.");
+    }
+    void settingsShowNewVersion()
+    {
+        QFETCH(QByteArray, target);
+        QFETCH(QString, text);
+        QTcpServer server;
+        int requests = 0;
+        connect(&server, &QTcpServer::newConnection, this, [&] {
+            QTcpSocket *socket = server.nextPendingConnection();
+            connect(socket, &QTcpSocket::readyRead, socket, [&requests, socket, target] {
+                ++requests;
+                socket->readAll();
+                socket->write("HTTP/1.1 302 Found\r\nContent-Length: 0\r\nLocation: " + target + "\r\n\r\n");
+            });
+        });
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        const auto restore = qScopeGuard([address = UpdateCheck::address] {
+            UpdateCheck::address = address;
+            QCoreApplication::setApplicationVersion({});
+        });
+        UpdateCheck::address = QUrl(QString("http://127.0.0.1:%1").arg(server.serverPort()));
+        QCoreApplication::setApplicationVersion("0.12.9");
+        restart();
+        QTest::qWait(300);
+        QCOMPARE(requests, 0); // not at start
+        SettingsDialog dialog({});
+        const auto labels = dialog.findChildren<QLabel *>("hint");
+        QTRY_VERIFY(std::ranges::any_of(labels, [&](QLabel *label) { return label->text() == text; }));
+        QCOMPARE(requests, 1);
     }
 
     void startsInFullScreenIfWanted()

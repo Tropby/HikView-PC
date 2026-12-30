@@ -143,13 +143,16 @@ add_library(hikview_ui STATIC
     src/ui/TileFrame.h
     src/ui/Timeline.cpp
     src/ui/Timeline.h
+    src/ui/UpdateCheck.cpp
+    src/ui/UpdateCheck.h
 )
 target_link_libraries(hikview_ui PUBLIC
     hikview_player hikview_discovery hikview_isapi hikview_storage hikview_system
     PRIVATE dwmapi)
 
 # Qt also uses the icon named IDI_ICON1 for the windows. The .ico is made from the .svg.
-add_executable(HikViewPC WIN32 src/main.cpp resources/app.rc)
+configure_file(resources/app.rc.in app.rc @ONLY)
+add_executable(HikViewPC WIN32 src/main.cpp "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
 target_link_libraries(HikViewPC PRIVATE hikview_ui)
 
 foreach(target hikview_core hikview_discovery hikview_isapi hikview_player hikview_storage

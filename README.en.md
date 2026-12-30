@@ -206,6 +206,10 @@ settings.
 - Cycle through scenes
 - Keep the cameras of all scenes connected
 
+At the bottom you see whether there is a new version. The program only looks for it when the settings are
+opened: it asks GitHub for the latest version and sends nothing about devices or settings. Nothing is
+downloaded; the link leads to the page of that version.
+
 </details>
 
 <details>

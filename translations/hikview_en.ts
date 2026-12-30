@@ -1277,6 +1277,26 @@ Gespeichert in %2</source>
 Stored in %2</translation>
     </message>
     <message>
+        <source>Sucht nach einer neuen Version …</source>
+        <translation>Looking for a new version …</translation>
+    </message>
+    <message>
+        <source>Neue Version</source>
+        <translation>New version</translation>
+    </message>
+    <message>
+        <source>Es ließ sich nicht feststellen, ob es eine neue Version gibt.</source>
+        <translation>It could not be found out whether there is a new version.</translation>
+    </message>
+    <message>
+        <source>Version %1 ist verfügbar</source>
+        <translation>Version %1 is available</translation>
+    </message>
+    <message>
+        <source>Das ist die neueste Version.</source>
+        <translation>This is the latest version.</translation>
+    </message>
+    <message>
         <source>Übernehmen</source>
         <translation>Apply</translation>
     </message>

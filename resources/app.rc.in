@@ -1,0 +1,35 @@
+#include <winver.h>
+
+IDI_ICON1 ICON "@CMAKE_CURRENT_SOURCE_DIR@/resources/HikView-PC.ico"
+
+// What Windows shows in the properties of the file. The task manager uses FileDescription as the
+// name of the program.
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+PRODUCTVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "000004B0" // no particular language, Unicode
+        BEGIN
+            VALUE "CompanyName", "HikView-PC contributors"
+            VALUE "FileDescription", "HikView-PC"
+            VALUE "FileVersion", "@PROJECT_VERSION@"
+            VALUE "InternalName", "HikViewPC"
+            VALUE "LegalCopyright", "Copyright (c) 2026 HikView-PC contributors, MIT License"
+            VALUE "OriginalFilename", "HikViewPC.exe"
+            VALUE "ProductName", "HikView-PC"
+            VALUE "ProductVersion", "@PROJECT_VERSION@"
+            VALUE "Comments", "https://github.com/Tropby/HikView-PC"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0000, 1200
+    END
+END

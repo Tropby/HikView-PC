@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+### Added
+
+- The settings show whether there is a new version. The program does not look for it at start.
+- The file properties of `HikViewPC.exe` contain version, product name and copyright.
+
 ## [0.12.0] – 2026-12-30
 
 ### Added

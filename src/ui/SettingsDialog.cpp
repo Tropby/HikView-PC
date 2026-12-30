@@ -1,5 +1,7 @@
 #include "ui/SettingsDialog.h"
 
+#include "ui/UpdateCheck.h"
+
 #include <QCheckBox>
 #include <QColorDialog>
 #include <QComboBox>
@@ -97,6 +99,26 @@ SettingsDialog::SettingsDialog(const Settings &settings, QWidget *parent)
     about->setTextInteractionFlags(Qt::TextSelectableByMouse);
     about->setWordWrap(true);
 
+    // Only looked for here, never when the program starts.
+    auto *update = new QLabel(tr("Sucht nach einer neuen Version …"), this);
+    update->setObjectName(QStringLiteral("hint"));
+    update->setAccessibleName(tr("Neue Version"));
+    update->setTextInteractionFlags(Qt::TextBrowserInteraction);
+    update->setOpenExternalLinks(true);
+    auto *check = new UpdateCheck(this);
+    connect(check, &UpdateCheck::finished, update, [update](const QVersionNumber &latest) {
+        const auto own = QVersionNumber::fromString(QCoreApplication::applicationVersion());
+        if (latest.isNull())
+            update->setText(tr("Es ließ sich nicht feststellen, ob es eine neue Version gibt."));
+        else if (latest > own)
+            update->setText(QStringLiteral("<a href=\"%1\">%2</a>")
+                                .arg(UpdateCheck::page(latest).toString(),
+                                     tr("Version %1 ist verfügbar").arg(latest.toString())));
+        else
+            update->setText(tr("Das ist die neueste Version."));
+    });
+    check->start();
+
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     buttons->button(QDialogButtonBox::Ok)->setText(tr("Übernehmen"));
     buttons->button(QDialogButtonBox::Cancel)->setText(tr("Abbrechen"));
@@ -134,6 +156,7 @@ SettingsDialog::SettingsDialog(const Settings &settings, QWidget *parent)
                               "Rechenleistung, Speicher und Netzwerk.")));
     layout->addSpacing(12);
     layout->addWidget(about);
+    layout->addWidget(update);
     layout->addWidget(buttons);
 }
 

@@ -7,6 +7,11 @@ Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionsnu
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Die Einstellungen zeigen, ob es eine neue Version gibt. Beim Programmstart wird nicht danach gesucht.
+- Die Dateieigenschaften von `HikViewPC.exe` enthalten Version, Produktname und Copyright.
+
 ## [0.12.0] – 2026-12-30
 
 ### Neu
