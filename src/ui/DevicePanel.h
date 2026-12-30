@@ -8,6 +8,7 @@
 #include <QTimer>
 #include <QWidget>
 
+#include <functional>
 #include <optional>
 
 class DeviceItem;
@@ -74,11 +75,15 @@ private:
     void openItem(DeviceItem *item);
     void askForLogin(DeviceItem *item);
     void askForLogin(DeviceItem *item, const QString &user, bool remember, const QString &problem);
+    // Shows the certificate of a device. Trusting it puts it into the device given to answer.
+    void askForTrust(const Device &device, const DeviceLogin::Result &result,
+                     const std::function<void(const Device &)> &trust, const std::function<void()> &refuse = {});
     void logIn(DeviceItem *item, const Credentials &credentials, bool remember, bool quiet = false);
     void loginFinished(DeviceItem *item, const DeviceLogin::Result &result,
                        const Credentials &credentials, bool remember, bool quiet);
     bool save(const DeviceItem *item, const std::optional<Device> &before = {});
     void editSelected();
+    void checkAddress(DeviceItem *item, const Device &now);
     void changeDevice(DeviceItem *item, const Device &now);
     DeviceItem *otherOwnItem(const Device &device, const DeviceItem *item) const;
     void askForChannelCount();

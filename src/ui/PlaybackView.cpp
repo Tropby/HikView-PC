@@ -431,6 +431,10 @@ void PlaybackView::searchFinished(int tile, Error error, const QList<Recording> 
     case Error::Unreachable:
         track.setMessage(tr("Das Gerät antwortet nicht. Stimmt die Adresse?"));
         break;
+    case Error::Untrusted:
+        track.setMessage(tr("Das Zertifikat des Geräts hat sich geändert.\n"
+                            "Bitte das Gerät links mit „Kanäle neu laden“ prüfen."));
+        break;
     case Error::NotAllowed:
         track.setMessage(tr("Dieses Benutzerkonto darf keine Aufnahmen ansehen.\n"
                             "Das Recht „Wiedergabe“ wird am Gerät vergeben."));

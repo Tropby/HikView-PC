@@ -4,6 +4,9 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QSslCertificate>
+#include <QSslConfiguration>
+#include <QSslError>
 #include <QUrl>
 
 #include <memory>
@@ -13,10 +16,12 @@ using namespace std::chrono_literals;
 
 namespace {
 
+constexpr auto untrusted = "untrustedCertificate";
+
 QNetworkRequest requestFor(const Device &device, const QString &path)
 {
     QUrl url;
-    url.setScheme(QStringLiteral("http"));
+    url.setScheme(device.https ? QStringLiteral("https") : QStringLiteral("http"));
     url.setHost(device.host);
     url.setPort(device.httpPort);
     url.setPath(path);
@@ -25,14 +30,23 @@ QNetworkRequest requestFor(const Device &device, const QString &path)
     // Never carry the login to another address.
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                          QNetworkRequest::ManualRedirectPolicy);
+    request.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
     return request;
 }
 
 // Answers the request for a login once. Being asked again means that it was refused, and
 // further attempts would lock the account.
 QNetworkReply *withLogin(QNetworkAccessManager &network, QNetworkReply *reply,
-                         const Credentials &credentials)
+                         const Device &device, const Credentials &credentials)
 {
+    QObject::connect(reply, &QNetworkReply::sslErrors, reply, [reply, trusted = device.certificate] {
+        const QByteArray print =
+            IsapiRequest::fingerprint(reply->sslConfiguration().peerCertificate());
+        if (!print.isEmpty() && print == trusted)
+            reply->ignoreSslErrors();
+        else
+            reply->setProperty(untrusted, true);
+    });
     QObject::connect(&network, &QNetworkAccessManager::authenticationRequired, reply,
                      [reply, credentials, asked = std::make_shared<bool>(false)](
                          QNetworkReply *asking, QAuthenticator *authenticator) {
@@ -51,7 +65,7 @@ QNetworkReply *IsapiRequest::get(QNetworkAccessManager &network, const Device &d
 {
     QNetworkRequest request = requestFor(device, path);
     request.setTransferTimeout(8s);
-    return withLogin(network, network.get(request), credentials);
+    return withLogin(network, network.get(request), device, credentials);
 }
 
 QNetworkReply *IsapiRequest::searchRecordings(QNetworkAccessManager &network, const Device &device,
@@ -61,7 +75,7 @@ QNetworkReply *IsapiRequest::searchRecordings(QNetworkAccessManager &network, co
     QNetworkRequest request = requestFor(device, QStringLiteral("/ISAPI/ContentMgmt/search"));
     request.setTransferTimeout(20s); // recorders have to look through their disks
     request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/xml"));
-    return withLogin(network, network.post(request, terms), credentials);
+    return withLogin(network, network.post(request, terms), device, credentials);
 }
 
 QNetworkReply *IsapiRequest::downloadRecording(QNetworkAccessManager &network, const Device &device,
@@ -72,7 +86,7 @@ QNetworkReply *IsapiRequest::downloadRecording(QNetworkAccessManager &network, c
     request.setTransferTimeout(20s); // without any data
     request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/xml"));
     return withLogin(network, post ? network.post(request, terms) : network.get(request, terms),
-                     credentials);
+                     device, credentials);
 }
 
 QString IsapiRequest::ptzPath(bool proxy)
@@ -93,7 +107,7 @@ QNetworkReply *IsapiRequest::movePtz(QNetworkAccessManager &network, const Devic
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
         "<PTZData version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\">"
         "<pan>%1</pan><tilt>%2</tilt><zoom>%3</zoom></PTZData>\n").arg(pan).arg(tilt).arg(zoom);
-    return withLogin(network, network.put(request, speeds.toUtf8()), credentials);
+    return withLogin(network, network.put(request, speeds.toUtf8()), device, credentials);
 }
 
 QNetworkReply *IsapiRequest::moveFocus(QNetworkAccessManager &network, const Device &device,
@@ -111,7 +125,7 @@ QNetworkReply *IsapiRequest::moveFocus(QNetworkAccessManager &network, const Dev
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
         "<FocusData version=\"2.0\" xmlns=\"http://www.isapi.org/ver20/XMLSchema\">"
         "<focus>%1</focus></FocusData>\n").arg(speed);
-    return withLogin(network, network.put(request, data.toUtf8()), credentials);
+    return withLogin(network, network.put(request, data.toUtf8()), device, credentials);
 }
 
 // The manuals list 33 to 46 and 92 to 105 as "special presets". The neighbours are left out as well
@@ -131,7 +145,17 @@ QNetworkReply *IsapiRequest::callPreset(QNetworkAccessManager &network, const De
         device, ptzPath(proxy) + QStringLiteral("/%1/presets/%2/goto").arg(ptzChannel).arg(preset));
     request.setTransferTimeout(3s);
     request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/xml"));
-    return withLogin(network, network.put(request, QByteArray()), credentials);
+    return withLogin(network, network.put(request, QByteArray()), device, credentials);
+}
+
+QByteArray IsapiRequest::fingerprint(const QSslCertificate &certificate)
+{
+    return certificate.isNull() ? QByteArray() : certificate.digest(QCryptographicHash::Sha256).toHex();
+}
+
+bool IsapiRequest::isUntrusted(const QNetworkReply *reply)
+{
+    return reply->property(untrusted).toBool();
 }
 
 int IsapiRequest::httpStatus(const QNetworkReply *reply)

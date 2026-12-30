@@ -13,12 +13,17 @@ namespace Json {
 
 QJsonObject fromDevice(const Device &device)
 {
-    return {{"serialNumber", device.serialNumber},
-            {"host", device.host},
-            {"httpPort", device.httpPort},
-            {"rtspPort", device.rtspPort},
-            {"title", device.title},
-            {"name", device.name}};
+    QJsonObject object{{"serialNumber", device.serialNumber},
+                       {"host", device.host},
+                       {"httpPort", device.httpPort},
+                       {"rtspPort", device.rtspPort},
+                       {"title", device.title},
+                       {"name", device.name}};
+    if (device.https) {
+        object.insert("https", true);
+        object.insert("certificate", QString::fromLatin1(device.certificate));
+    }
+    return object;
 }
 
 std::optional<Device> toDevice(const QJsonObject &object)
@@ -30,6 +35,8 @@ std::optional<Device> toDevice(const QJsonObject &object)
     device.rtspPort = quint16(object.value("rtspPort").toInt(554));
     device.title = object.value("title").toString();
     device.name = object.value("name").toString();
+    device.https = object.value("https").toBool();
+    device.certificate = object.value("certificate").toString().toLatin1();
     if (device.host.isEmpty())
         return std::nullopt;
     return device;

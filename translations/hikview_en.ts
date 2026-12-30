@@ -4,6 +4,10 @@
 <context>
     <name>DeviceDialog</name>
     <message>
+        <source>Anmeldung über &amp;HTTPS</source>
+        <translation>Log in via &amp;HTTPS</translation>
+    </message>
+    <message>
         <source>Gerät bearbeiten</source>
         <translation>Edit device</translation>
     </message>
@@ -57,10 +61,6 @@
     <message>
         <source>Das Gerät antwortet nicht auf seinem Web-Port.</source>
         <translation>The device does not respond on its web port.</translation>
-    </message>
-    <message>
-        <source>Das Gerät verlangt HTTPS. Das wird noch nicht unterstützt.</source>
-        <translation>The device requires HTTPS. This is not supported yet.</translation>
     </message>
     <message>
         <source>Unter dieser Adresse antwortet kein Hikvision-Gerät.</source>
@@ -143,6 +143,34 @@
         <translation>The saved passwords cannot be read with this Windows account. Please log in again.</translation>
     </message>
     <message>
+        <source>Nicht geändert: Das Zertifikat wurde nicht bestätigt.</source>
+        <translation>Not changed: the certificate was not confirmed.</translation>
+    </message>
+    <message>
+        <source>Zertifikat geändert</source>
+        <translation>Certificate changed</translation>
+    </message>
+    <message>
+        <source>Zertifikat bestätigen</source>
+        <translation>Confirm certificate</translation>
+    </message>
+    <message>
+        <source>%1 (%2) hat ein anderes Zertifikat als bisher.
+
+Das ist normal, wenn das Gerät ausgetauscht, zurückgesetzt oder aktualisiert wurde. Sonst könnte sich jemand dazwischengeschaltet haben. Benutzer und Passwort wurden nicht gesendet.</source>
+        <translation>%1 (%2) has a different certificate than before.
+
+That is normal if the device was replaced, reset or updated. Otherwise somebody could be intercepting the connection. User name and password were not sent.</translation>
+    </message>
+    <message>
+        <source>Fingerabdruck (SHA-256):</source>
+        <translation>Fingerprint (SHA-256):</translation>
+    </message>
+    <message>
+        <source>Vertrauen</source>
+        <translation>Trust</translation>
+    </message>
+    <message>
         <source>Kanalanzahl</source>
         <translation>Number of channels</translation>
     </message>
@@ -167,12 +195,32 @@
         <translation>Edit …</translation>
     </message>
     <message>
+        <source>Das Gerät verlangt HTTPS unter einer anderen Adresse. Bitte die Adresse mit https:// eintragen.</source>
+        <translation>The device requires HTTPS at another address. Please enter the address with https://.</translation>
+    </message>
+    <message>
+        <source>Das Zertifikat des Geräts wurde noch nicht bestätigt.</source>
+        <translation>The certificate of the device has not been confirmed yet.</translation>
+    </message>
+    <message>
+        <source>Das Gerät hat ein anderes Zertifikat als bisher. Die Anmeldedaten wurden nicht gesendet.</source>
+        <translation>The device has a different certificate than before. The login data was not sent.</translation>
+    </message>
+    <message>
         <source>Diese Adresse gehört schon zu „%1“.</source>
         <translation>This address already belongs to “%1”.</translation>
     </message>
     <message>
         <source>Nicht geändert: Unter %1 antwortet das Gerät „%2“.</source>
         <translation>Not changed: the device answering at %1 is “%2”.</translation>
+    </message>
+    <message>
+        <source>%1 (%2) nutzt HTTPS, aber sein Zertifikat lässt sich nicht überprüfen. Bei Kameras und Rekordern ist das üblich, weil sie es selbst ausstellen.
+
+Mit „Vertrauen“ merkt sich HikView-PC das Zertifikat und warnt, falls es sich ändert.</source>
+        <translation>%1 (%2) uses HTTPS, but its certificate cannot be verified. That is common with cameras and recorders because they issue it themselves.
+
+If you choose “Trust”, HikView-PC remembers the certificate and warns you if it changes.</translation>
     </message>
     <message>
         <source>Dieses Gerät hat noch kein Passwort und liefert deshalb kein Bild. Bitte zuerst mit dem SADP-Tool oder im Browser aktivieren. HikView-PC ändert nichts an Geräten.</source>
@@ -444,6 +492,14 @@ Still without a picture: %3</translation>
     <message>
         <source>z. B. 192.168.1.64</source>
         <translation>e.g. 192.168.1.64</translation>
+    </message>
+    <message>
+        <source>Anmeldung über &amp;HTTPS</source>
+        <translation>Log in via &amp;HTTPS</translation>
+    </message>
+    <message>
+        <source>Nur nötig, wenn das Gerät kein HTTP mehr annimmt. Leitet es selbst auf HTTPS um, geht das von allein.</source>
+        <translation>Only needed if the device no longer accepts HTTP. If it redirects to HTTPS by itself, that works automatically.</translation>
     </message>
     <message>
         <source>&amp;Adresse</source>
@@ -868,6 +924,12 @@ Please open the device on the left.</translation>
         <translation>The device does not respond. Is the address correct?</translation>
     </message>
     <message>
+        <source>Das Zertifikat des Geräts hat sich geändert.
+Bitte das Gerät links mit „Kanäle neu laden“ prüfen.</source>
+        <translation>The certificate of the device has changed.
+Please check the device on the left with “Reload channels”.</translation>
+    </message>
+    <message>
         <source>Dieses Benutzerkonto darf keine Aufnahmen ansehen.
 Das Recht „Wiedergabe“ wird am Gerät vergeben.</source>
         <translation>This account may not watch recordings.
@@ -1030,6 +1092,14 @@ The “Playback” permission is granted on the device.</translation>
     <message>
         <source>Szenen</source>
         <translation>Scenes</translation>
+    </message>
+    <message>
+        <source>Vorherige Szenen</source>
+        <translation>Previous scenes</translation>
+    </message>
+    <message>
+        <source>Weitere Szenen</source>
+        <translation>More scenes</translation>
     </message>
     <message>
         <source>Neue Szene</source>

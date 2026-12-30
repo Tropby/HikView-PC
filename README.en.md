@@ -76,6 +76,11 @@ can also be entered by IP address and ports.
 If the account may not read the channel list of a recorder, only channel 1 appears. The number of
 channels can then be set by right-clicking the device.
 
+If a device redirects to HTTPS, the program follows by itself. If it no longer accepts HTTP at all, tick
+“Log in via HTTPS” or enter an address with `https://`. The first time, the program shows the
+fingerprint of the certificate and asks whether to trust the device. If the certificate changes later,
+it warns you and sends no login data. The video itself still comes unencrypted via RTSP.
+
 </details>
 
 <details>

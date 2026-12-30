@@ -1,4 +1,5 @@
 #include "FakeDevice.h"
+#include "TestCertificates.h"
 #include "ui/DeviceDialog.h"
 #include "ui/DevicePanel.h"
 #include "ui/LoginDialog.h"
@@ -423,6 +424,84 @@ private slots:
         QCOMPARE(m_panel->accounts().first().device.host, "127.0.0.1");
     }
 
+    void certificateIsConfirmedOnce()
+    {
+        FakeDevice secure;
+        secure.encryption = TestCertificates::configuration();
+        secure.documents = m_fake->documents;
+        const auto question = [this] { return m_panel->findChild<QMessageBox *>(); };
+        const auto answer = [&](QMessageBox::StandardButton button) {
+            question()->button(button)->click();
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        };
+        m_panel->addDevice();
+        auto *address = dialog()->findChild<QLineEdit *>("address");
+        auto *https = dialog()->findChild<QCheckBox *>("https");
+        https->setChecked(true);
+        QCOMPARE(dialog()->device().httpPort, 443);
+        https->setChecked(false);
+        QCOMPARE(dialog()->device().httpPort, 80);
+        address->setText(QString("https://127.0.0.1:%1").arg(secure.serverPort()));
+        QVERIFY(https->isChecked());
+        const auto fields = dialog()->findChildren<QLineEdit *>();
+        fields.at(0)->setText(secure.user);
+        fields.at(1)->setText(secure.password);
+        QSignalSpy cameras(m_panel.get(), &DevicePanel::cameraChosen);
+        dialog()->accept();
+        QTRY_VERIFY(question());
+        QVERIFY(question()->text().contains("SHA-256"));
+        QVERIFY(secure.requests.isEmpty());
+        answer(QMessageBox::Yes);
+        QTRY_COMPARE(cameras.count(), 1);
+        QVERIFY(m_panel->accounts().first().device.https);
+
+        // The search knows nothing of HTTPS.
+        restart();
+        m_panel->showFound({fakeDevice()}, true);
+        const Device stored = m_panel->accounts().first().device;
+        QVERIFY(stored.https);
+        QCOMPARE(stored.httpPort, secure.serverPort());
+        const auto reload = [&] {
+            m_tree->setCurrentItem(first());
+            m_tree->actions().at(1)->trigger();
+        };
+        const auto before = secure.requests.size();
+        reload();
+        QTRY_VERIFY(secure.requests.size() > before);
+        QTest::qWait(300);
+        QVERIFY(!question());
+
+        secure.encryption = TestCertificates::configuration(true);
+        const auto requests = secure.requests.size();
+        reload();
+        QTRY_VERIFY(question());
+        QCOMPARE(question()->defaultButton(), question()->button(QMessageBox::Cancel));
+        answer(QMessageBox::Cancel);
+        QCOMPARE(secure.requests.size(), requests);
+        QCOMPARE(m_panel->accounts().first().device.certificate, stored.certificate);
+        QVERIFY(m_panel->accounts().first().credentials);
+
+        // Back to HTTP, and again to HTTPS by way of the edit dialog
+        QSignalSpy replaced(m_panel.get(), &DevicePanel::deviceReplaced);
+        edit("127.0.0.1", m_fake->serverPort(), 554, true, false);
+        QTRY_COMPARE(replaced.count(), 1);
+        QVERIFY(!m_panel->accounts().first().device.https);
+        QVERIFY(m_panel->accounts().first().device.certificate.isEmpty());
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        edit("127.0.0.1", secure.serverPort(), 554, true, true);
+        QTRY_VERIFY(question());
+        answer(QMessageBox::Cancel);
+        QVERIFY(message().contains("Nicht geändert"));
+        QVERIFY(!m_panel->accounts().first().device.https);
+        edit("127.0.0.1", secure.serverPort(), 554, true, true);
+        QTRY_VERIFY(question());
+        answer(QMessageBox::Yes);
+        QTRY_COMPARE(replaced.count(), 2);
+        QVERIFY(m_panel->accounts().first().device.https);
+        QVERIFY(m_panel->accounts().first().device.certificate != stored.certificate);
+        QCOMPARE(m_panel->accounts().size(), 1);
+    }
+
     void channelCountCanBeEntered()
     {
         m_panel->showFound({fakeDevice()}, true); // the fake refuses the channel list
@@ -560,15 +639,22 @@ private:
     QString text(int row) const { return (own()->childCount() > 0 ? own() : found())->child(row)->text(0); }
     QString message() const { return m_panel->findChild<QLabel *>("message")->text(); }
     void activate(QTreeWidgetItem *item) { emit m_tree->itemActivated(item, 0); }
-    void edit(const QString &address, int httpPort, int rtspPort, bool chooseFirst = true)
+    void edit(const QString &address, int httpPort, int rtspPort, bool chooseFirst = true,
+              bool https = false)
     {
         if (chooseFirst)
             m_tree->setCurrentItem(first());
+        // A dialog may just have been closed. Windows needs a moment until keys arrive here again.
+        QTRY_VERIFY(!QApplication::activeModalWidget());
+        m_panel->activateWindow();
         m_tree->setFocus();
+        QTRY_COMPARE(QApplication::activeWindow(), m_panel->window());
+        QTRY_COMPARE(QApplication::focusWidget(), m_tree);
         QTest::keyClick(m_tree, Qt::Key_F2);
         auto *edit = m_panel->findChild<DeviceDialog *>();
         QVERIFY(edit);
         edit->findChild<QLineEdit *>("address")->setText(address);
+        edit->findChild<QCheckBox *>("https")->setChecked(https);
         edit->findChild<QSpinBox *>("httpPort")->setValue(httpPort);
         edit->findChild<QSpinBox *>("rtspPort")->setValue(rtspPort);
         edit->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();

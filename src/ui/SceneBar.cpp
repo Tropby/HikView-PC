@@ -31,6 +31,13 @@ SceneBar::SceneBar(QAction *cycle, QWidget *parent)
     m_tabs->setToolTip(tr("Klick: Szene zeigen, Doppelklick: umbenennen, Rechtsklick: mehr"));
     m_tabs->setAccessibleName(tr("Szenen"));
 
+    const QList<QToolButton *> arrows = m_tabs->findChildren<QToolButton *>();
+    for (QToolButton *arrow : arrows) {
+        const bool left = arrow->arrowType() == Qt::LeftArrow;
+        arrow->setToolTip(left ? tr("Vorherige Szenen") : tr("Weitere Szenen"));
+        arrow->setAccessibleName(arrow->toolTip());
+    }
+
     auto *add = new QToolButton(this);
     add->setObjectName(QStringLiteral("addScene"));
     add->setIcon(Theme::icon(Theme::Glyph::Add));

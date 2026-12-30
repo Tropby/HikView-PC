@@ -5,6 +5,8 @@
 #include <QLoggingCategory>
 #include <QNetworkProxy>
 #include <QNetworkReply>
+#include <QSslCertificate>
+#include <QSslConfiguration>
 
 #include <array>
 
@@ -59,11 +61,23 @@ void DeviceLogin::readDeviceInfo(QNetworkReply *reply)
     const QByteArray body = reply->readAll();
     m_result.httpStatus = status;
 
+    if (status == 0 && IsapiRequest::isUntrusted(reply)) {
+        m_result.certificate =
+            IsapiRequest::fingerprint(reply->sslConfiguration().peerCertificate());
+        return finish(m_device.certificate.isEmpty() ? Error::UntrustedCertificate
+                                                     : Error::ChangedCertificate);
+    }
     if (status == 0)
         return finish(Error::Unreachable);
     if (status >= 300 && status < 400) {
         const QUrl target = reply->header(QNetworkRequest::LocationHeader).toUrl();
-        return finish(target.scheme() == u"https" ? Error::HttpsRequired : Error::NotHikvision);
+        if (target.scheme() != u"https" || m_device.https)
+            return finish(Error::NotHikvision);
+        if (target.host().compare(m_device.host, Qt::CaseInsensitive) != 0)
+            return finish(Error::HttpsElsewhere);
+        m_device.https = true;
+        m_device.httpPort = quint16(target.port(Device::usualHttpPort(true)));
+        return start();
     }
     if (status == 401) {
         const auto checks = IsapiMessages::records(body, "userCheck");
@@ -119,5 +133,6 @@ void DeviceLogin::readNextDocument(QNetworkReply *reply)
 void DeviceLogin::finish(Error error)
 {
     m_result.error = error;
+    m_result.device = m_device;
     emit finished(m_result);
 }

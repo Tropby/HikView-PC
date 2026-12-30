@@ -45,9 +45,22 @@ LoginDialog::LoginDialog(const Device &device, bool isNew, const QString &user, 
         m_address->setPlaceholderText(tr("z. B. 192.168.1.64"));
         m_httpPort = port(device.httpPort);
         m_rtspPort = port(device.rtspPort);
-        QWidget::setTabOrder({m_address, m_httpPort, m_rtspPort, m_user, m_password, m_remember});
+        m_https = new QCheckBox(tr("Anmeldung über &HTTPS"), this);
+        m_https->setObjectName(QStringLiteral("https"));
+        m_https->setToolTip(tr("Nur nötig, wenn das Gerät kein HTTP mehr annimmt. Leitet es selbst auf "
+                               "HTTPS um, geht das von allein."));
+        connect(m_https, &QCheckBox::toggled, this, [this](bool on) {
+            if (m_httpPort->value() == Device::usualHttpPort(!on))
+                m_httpPort->setValue(Device::usualHttpPort(on));
+        });
+        connect(m_address, &QLineEdit::textChanged, this, [this](const QString &text) {
+            if (text.trimmed().startsWith(QStringLiteral("https://"), Qt::CaseInsensitive))
+                m_https->setChecked(true);
+        });
+        QWidget::setTabOrder({m_address, m_httpPort, m_https, m_rtspPort, m_user, m_password, m_remember});
         layout->addRow(tr("&Adresse"), m_address);
         layout->addRow(tr("&Web-Port"), m_httpPort);
+        layout->addRow(QString(), m_https);
         layout->addRow(tr("&RTSP-Port"), m_rtspPort);
     } else {
         const QString name = device.displayName();
@@ -98,8 +111,9 @@ Device LoginDialog::device() const
     Device device = m_device;
     if (m_address) {
         device = Device::fromAddress(m_address->text()).value_or(Device{});
-        if (device.httpPort == 80) // none given in the address
+        if (device.httpPort == Device::usualHttpPort(device.https)) // none given in the address
             device.httpPort = quint16(m_httpPort->value());
+        device.https = m_https->isChecked();
         device.rtspPort = quint16(m_rtspPort->value());
     }
     if (m_name)

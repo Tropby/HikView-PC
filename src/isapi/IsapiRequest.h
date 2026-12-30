@@ -6,6 +6,7 @@
 
 class QNetworkAccessManager;
 class QNetworkReply;
+class QSslCertificate;
 
 // The only place where requests are sent to a device's web server.
 //
@@ -46,5 +47,10 @@ bool isPosition(int preset);
 QString ptzPath(bool proxy); // of the list of channels
 
 int httpStatus(const QNetworkReply *reply); // 0: no answer
+
+// With HTTPS nothing is sent, not even the login, until the certificate is valid or the one in
+// Device::certificate.
+QByteArray fingerprint(const QSslCertificate &certificate);
+bool isUntrusted(const QNetworkReply *reply); // it failed because of the certificate
 
 } // namespace IsapiRequest

@@ -14,6 +14,7 @@ public:
     enum class Error {
         None,
         Unreachable,
+        Untrusted,    // another certificate than the one the user has confirmed
         LoginRejected,
         NotAllowed,   // the account may not play recordings
         NotSupported, // the device does not know recordings

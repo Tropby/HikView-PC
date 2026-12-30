@@ -27,6 +27,7 @@
 #include <QSpinBox>
 #include <QStandardPaths>
 #include <QTabBar>
+#include <QToolButton>
 #include <QTcpServer>
 #include <QFile>
 #include <QRegularExpression>
@@ -55,6 +56,28 @@ private slots:
     {
         m_window.reset();
         removeSettings();
+    }
+
+    void manyScenesCanBeReached()
+    {
+        Theme::apply(Settings::Design::Light);
+        QAction cycle;
+        SceneBar bar(&cycle);
+        bar.resize(700, 40);
+        QStringList names;
+        for (int i = 1; i <= 19; ++i)
+            names << QString("Szene %1").arg(i);
+        bar.setScenes(names, 0);
+        bar.show();
+        auto *scenes = bar.findChild<QTabBar *>();
+        const auto arrows = scenes->findChildren<QToolButton *>();
+        QCOMPARE(arrows.size(), 2);
+        QTRY_VERIFY(arrows.at(0)->isVisible() && arrows.at(1)->isVisible());
+        for (const QToolButton *arrow : arrows)
+            QVERIFY(arrow->width() >= 30 && !arrow->toolTip().isEmpty());
+        for (int i = 0; i < 19; ++i)
+            QTest::mouseClick(arrows.at(1), Qt::LeftButton);
+        QVERIFY(scenes->tabRect(18).right() <= scenes->width());
     }
 
     void gridIsRestoredAndStartsByItself()

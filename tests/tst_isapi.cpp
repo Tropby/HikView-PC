@@ -1,4 +1,6 @@
 #include "FakeDevice.h"
+#include "TestCertificates.h"
+#include "isapi/RecordingSearch.h"
 #include "isapi/DeviceLogin.h"
 #include "isapi/IsapiMessages.h"
 #include "isapi/ProgramStreamFilter.h"
@@ -41,7 +43,11 @@ class TestIsapi : public QObject
 
     static DeviceLogin::Result logIn(quint16 port, const Credentials &credentials)
     {
-        DeviceLogin login({.host = "127.0.0.1", .httpPort = port}, credentials);
+        return logIn(Device{.host = "127.0.0.1", .httpPort = port}, credentials);
+    }
+    static DeviceLogin::Result logIn(const Device &device, const Credentials &credentials)
+    {
+        DeviceLogin login(device, credentials);
         DeviceLogin::Result result;
         bool done = false;
         connect(&login, &DeviceLogin::finished, &login, [&](const DeviceLogin::Result &r) {
@@ -160,8 +166,8 @@ private slots:
         QTest::newRow("404") << QByteArray("404 Not Found") << QByteArray() << Error::NotHikvision;
         QTest::newRow("500") << QByteArray("500 Oops") << QByteArray() << Error::UnexpectedReply;
         QTest::newRow("router") << QByteArray("200 OK") << QByteArray("<html/>") << Error::NotHikvision;
-        QTest::newRow("https") << QByteArray("302 Found\r\nLocation: https://127.0.0.1/")
-                               << QByteArray() << Error::HttpsRequired;
+        QTest::newRow("https") << QByteArray("302 Found\r\nLocation: https://127.0.0.2/")
+                               << QByteArray() << Error::HttpsElsewhere;
     }
 
     void reportsOtherProblems()
@@ -172,6 +178,48 @@ private slots:
         device.statuses.insert("/ISAPI/System/deviceInfo", status);
         device.documents.insert("/ISAPI/System/deviceInfo", body);
         QTEST(logIn(device.serverPort(), {device.user, device.password}).error, "error");
+    }
+
+    void httpsNeedsAConfirmedCertificate()
+    {
+        FakeDevice plain, secure;
+        secure.encryption = TestCertificates::configuration();
+        const QString path = "/ISAPI/System/deviceInfo";
+        secure.documents[path] = FakeDevice::info();
+        plain.documents[path] = "moved";
+        plain.statuses[path] = "302 Found\r\nLocation: https://127.0.0.1:"
+            + QByteArray::number(secure.serverPort()) + path.toLatin1();
+        Device device{.host = "127.0.0.1", .httpPort = plain.serverPort()};
+        const auto run = [&] { return logIn(device, {secure.user, secure.password}); };
+        auto result = run();
+        QCOMPARE(result.error, Error::UntrustedCertificate);
+        QVERIFY(secure.requests.isEmpty());
+        QVERIFY(result.device.https);
+        QCOMPARE(result.device.httpPort, secure.serverPort());
+        QCOMPARE(result.certificate, TestCertificates::configuration().localCertificate()
+                                         .digest(QCryptographicHash::Sha256).toHex());
+
+        device = result.device;
+        device.certificate = result.certificate;
+        result = run();
+        QCOMPARE(result.error, Error::None);
+        QCOMPARE(result.model, "DS-TEST");
+        QCOMPARE(secure.badLogins, 0);
+
+        // Somebody else answers.
+        const auto requests = secure.requests.size();
+        secure.encryption = TestCertificates::configuration(true);
+        result = run();
+        QCOMPARE(result.error, Error::ChangedCertificate);
+        QVERIFY(result.certificate != device.certificate);
+        QCOMPARE(secure.requests.size(), requests);
+        const QDateTime day = Recordings::parseTime("2026-12-28T00:00:00Z");
+        RecordingSearch search(device, {secure.user, secure.password}, 1, day, day.addDays(1));
+        QSignalSpy finished(&search, &RecordingSearch::finished);
+        search.start();
+        QVERIFY(finished.wait(10'000));
+        QCOMPARE(finished.first().first().value<RecordingSearch::Error>(), RecordingSearch::Error::Untrusted);
+        QCOMPARE(secure.requests.size(), requests);
     }
 
     void reportsUnreachable()

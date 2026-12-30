@@ -3,8 +3,12 @@
 #include <QCryptographicHash>
 #include <QHash>
 #include <QRegularExpression>
+#include <QSslConfiguration>
+#include <QSslSocket>
 #include <QTcpServer>
 #include <QTcpSocket>
+
+#include <optional>
 
 // Web server of a simulated Hikvision device with digest login.
 class FakeDevice : public QTcpServer
@@ -38,6 +42,8 @@ public:
     QByteArrayList answers;  // for the next requests with contents, before the documents
     int badLogins = 0;
     bool postOnly = false;
+    std::optional<QSslConfiguration> encryption; // speaks HTTPS then
+    int connections = 0;
 
     // Smallest possible H.264 picture: 32x32 pixels of one grey, not compressed.
     static QByteArray picture(int number)
@@ -139,6 +145,19 @@ public:
                 + "</metadataDescriptor></metadataMatches></searchMatchItem>";
         }
         return xml + "</matchList></CMSearchResult>";
+    }
+
+protected:
+    void incomingConnection(qintptr handle) override
+    {
+        ++connections;
+        auto *socket = encryption ? new QSslSocket(this) : new QTcpSocket(this);
+        socket->setSocketDescriptor(handle);
+        if (auto *encrypted = qobject_cast<QSslSocket *>(socket)) {
+            encrypted->setSslConfiguration(*encryption);
+            encrypted->startServerEncryption();
+        }
+        addPendingConnection(socket);
     }
 
 private:

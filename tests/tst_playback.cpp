@@ -195,7 +195,7 @@ private slots:
         const auto speed = [&] {
             QTest::qWait(300);
             [&] { QTRY_COMPARE_WITH_TIMEOUT(m_view->view()->player().state(), State::Playing, 10'000); }();
-            QTest::qWait(500);
+            QTest::qWait(1000); // at first the time catches up
             const QDateTime from = player().position();
             QElapsedTimer timer;
             timer.start();

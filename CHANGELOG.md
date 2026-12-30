@@ -5,6 +5,17 @@
 Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionsnummern nach
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Neu
+
+- Geräte, die HTTPS verlangen. Das Zertifikat wird einmal bestätigt; ändert es sich später, warnt das
+  Programm und sendet keine Anmeldedaten.
+
+### Behoben
+
+- Die Pfeile zum Blättern bei vielen Szenen sind jetzt zu erkennen.
+
 ## [0.11.0] – 2026-12-30
 
 ### Neu

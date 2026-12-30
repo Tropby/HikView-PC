@@ -7,9 +7,11 @@ std::optional<Device> Device::fromAddress(const QString &address)
     const QString text = address.trimmed();
     const QUrl url(text.contains(QStringLiteral("://")) ? text : QStringLiteral("http://") + text,
                    QUrl::StrictMode);
-    if (!url.isValid() || url.scheme() != u"http" || url.host().isEmpty() || url.port(80) == 0)
+    const bool https = url.scheme() == u"https";
+    const int port = url.port(usualHttpPort(https));
+    if (!url.isValid() || (!https && url.scheme() != u"http") || url.host().isEmpty() || port == 0)
         return std::nullopt;
-    return Device{.host = url.host(), .httpPort = quint16(url.port(80))};
+    return Device{.host = url.host(), .httpPort = quint16(port), .https = https};
 }
 
 bool Device::isSameAs(const Device &other) const

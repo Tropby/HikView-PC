@@ -1,5 +1,6 @@
 #include "ui/DeviceDialog.h"
 
+#include <QCheckBox>
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QLabel>
@@ -15,6 +16,7 @@ DeviceDialog::DeviceDialog(const Device &device, std::function<QString(const Dev
     , m_address(new QLineEdit(device.host.contains(u':') ? u'[' + device.host + u']' : device.host, this))
     , m_httpPort(new QSpinBox(this))
     , m_rtspPort(new QSpinBox(this))
+    , m_https(new QCheckBox(tr("Anmeldung über &HTTPS"), this))
 {
     setWindowTitle(tr("Gerät bearbeiten"));
     setMinimumWidth(360);
@@ -27,6 +29,12 @@ DeviceDialog::DeviceDialog(const Device &device, std::function<QString(const Dev
         port->setRange(1, 65535);
     m_httpPort->setValue(device.httpPort);
     m_rtspPort->setValue(device.rtspPort);
+    m_https->setObjectName(QStringLiteral("https"));
+    m_https->setChecked(device.https);
+    connect(m_https, &QCheckBox::toggled, this, [this](bool on) {
+        if (m_httpPort->value() == Device::usualHttpPort(!on))
+            m_httpPort->setValue(Device::usualHttpPort(on));
+    });
 
     auto *hint = new QLabel(tr("Gilt nur in HikView-PC. Am Gerät selbst ändert sich nichts."), this);
     hint->setObjectName(QStringLiteral("status"));
@@ -43,6 +51,7 @@ DeviceDialog::DeviceDialog(const Device &device, std::function<QString(const Dev
     layout->addRow(tr("&Name"), m_name);
     layout->addRow(tr("&Adresse"), m_address);
     layout->addRow(tr("&Web-Port"), m_httpPort);
+    layout->addRow(QString(), m_https);
     layout->addRow(tr("&RTSP-Port"), m_rtspPort);
     layout->addRow(hint);
     layout->addRow(problem);
@@ -54,6 +63,8 @@ DeviceDialog::DeviceDialog(const Device &device, std::function<QString(const Dev
     connect(m_address, &QLineEdit::textChanged, this, [this, ok, problem] {
         ok->setEnabled(Device::fromAddress(m_address->text()).has_value());
         problem->hide();
+        if (m_address->text().trimmed().startsWith(QStringLiteral("https://"), Qt::CaseInsensitive))
+            m_https->setChecked(true);
     });
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(buttons, &QDialogButtonBox::accepted, this, [this, problem, check = std::move(check)] {
@@ -74,8 +85,13 @@ Device DeviceDialog::device() const
     if (const auto entered = Device::fromAddress(m_address->text())) {
         device.host = entered->host;
         // A port in the address counts more than the field.
-        device.httpPort = entered->httpPort != 80 ? entered->httpPort : quint16(m_httpPort->value());
+        device.httpPort = entered->httpPort != Device::usualHttpPort(entered->https)
+            ? entered->httpPort : quint16(m_httpPort->value());
     }
+    device.https = m_https->isChecked();
+    // What was confirmed for one address says nothing about another.
+    if (!device.https || device.host != m_device.host)
+        device.certificate.clear();
     device.rtspPort = quint16(m_rtspPort->value());
     return device;
 }

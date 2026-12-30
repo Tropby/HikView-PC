@@ -18,7 +18,10 @@ private slots:
         QVERIFY(check("cam:8080", "cam", 8080));
         QVERIFY(check("http://cam:8080/doc/page", "cam", 8080));
         QVERIFY(check("[fe80::1]", "fe80::1", 80));
-        for (const char *text : {"", "  ", "https://cam", "rtsp://cam", "192.168 .1.64", "cam:abc",
+        QVERIFY(check("https://cam", "cam", 443));
+        QVERIFY(check("https://cam:8443", "cam", 8443));
+        QVERIFY(Device::fromAddress("https://cam")->https && !Device::fromAddress("cam")->https);
+        for (const char *text : {"", "  ", "rtsp://cam", "192.168 .1.64", "cam:abc",
                                  "cam:0", "http://"})
             QVERIFY2(!Device::fromAddress(text), text);
     }

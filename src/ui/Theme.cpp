@@ -168,6 +168,9 @@ QPushButton:default:disabled { background: @pressed; color: @mutedText; border-c
 QTabBar { background: transparent; }
 QTabBar::tab { background: @surface; color: @text; border: 1px solid @border; border-radius: 8px;
                padding: 6px 14px; margin-right: 6px; font-weight: 600; }
+QTabBar::scroller { width: 68px; }
+QTabBar::tear { width: 0; image: none; }
+QWidget#sceneBar QTabBar QToolButton { padding: 0; margin: 0 0 0 4px; }
 QTabBar::tab:hover { border-color: @strongBorder; }
 QTabBar::tab:selected { background: @selected; color: @selectedText; border-color: @accent; }
 

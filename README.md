@@ -76,6 +76,11 @@ Von selbst sucht das Programm nicht. Hat ein Gerät eine neue IP-Adresse bekomme
 Darf das Benutzerkonto die Kanalliste eines Rekorders nicht lesen, erscheint nur Kanal 1. Die
 Anzahl der Kanäle lässt sich dann per Rechtsklick auf das Gerät festlegen.
 
+Leitet ein Gerät auf HTTPS um, folgt das Programm von allein. Nimmt es gar kein HTTP mehr an, hilft
+der Haken „Anmeldung über HTTPS“ oder eine Adresse mit `https://`. Beim ersten Mal zeigt das Programm
+den Fingerabdruck des Zertifikats und fragt, ob es dem Gerät vertrauen soll. Ändert sich das Zertifikat
+später, warnt es und sendet keine Anmeldedaten. Das Videobild kommt weiterhin unverschlüsselt per RTSP.
+
 </details>
 
 <details>

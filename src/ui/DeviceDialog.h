@@ -6,6 +6,7 @@
 
 #include <functional>
 
+class QCheckBox;
 class QLineEdit;
 class QSpinBox;
 
@@ -26,4 +27,5 @@ private:
     QLineEdit *m_address;
     QSpinBox *m_httpPort;
     QSpinBox *m_rtspPort;
+    QCheckBox *m_https;
 };

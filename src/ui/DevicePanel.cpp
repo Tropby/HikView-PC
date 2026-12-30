@@ -43,8 +43,14 @@ QString loginProblem(const DeviceLogin::Result &result)
                               "Bitte später erneut versuchen.");
     case Error::Unreachable:
         return DevicePanel::tr("Das Gerät antwortet nicht auf seinem Web-Port.");
-    case Error::HttpsRequired:
-        return DevicePanel::tr("Das Gerät verlangt HTTPS. Das wird noch nicht unterstützt.");
+    case Error::HttpsElsewhere:
+        return DevicePanel::tr("Das Gerät verlangt HTTPS unter einer anderen Adresse. Bitte die "
+                               "Adresse mit https:// eintragen.");
+    case Error::UntrustedCertificate:
+        return DevicePanel::tr("Das Zertifikat des Geräts wurde noch nicht bestätigt.");
+    case Error::ChangedCertificate:
+        return DevicePanel::tr("Das Gerät hat ein anderes Zertifikat als bisher. Die Anmeldedaten "
+                               "wurden nicht gesendet.");
     case Error::NotHikvision:
         return DevicePanel::tr("Unter dieser Adresse antwortet kein Hikvision-Gerät.");
     case Error::UnexpectedReply:
@@ -408,6 +414,10 @@ void DevicePanel::showFound(const QList<DiscoveredDevice> &devices, bool searchF
         if (item) {
             device.rtspPort = item->device.rtspPort;
             device.name = item->device.name;
+            device.https = item->device.https;
+            device.certificate = item->device.certificate;
+            if (device.https) // the search only tells the port for HTTP
+                device.httpPort = item->device.httpPort;
             if (device.serialNumber.isEmpty())
                 device.serialNumber = item->device.serialNumber;
             if (device.title.isEmpty())
@@ -476,6 +486,7 @@ void DevicePanel::addDevice()
             item = addItem(device, false);
         if (!item->busy) {
             item->device.httpPort = device.httpPort;
+            item->device.https = device.https;
             item->device.rtspPort = device.rtspPort;
             if (!device.name.isEmpty())
                 item->device.name = device.name;
@@ -522,7 +533,8 @@ void DevicePanel::editSelected()
         m_opening = nullptr;
         showMessage({});
         const Device now = dialog->device();
-        const bool moved = now.host != item->device.host || now.httpPort != item->device.httpPort;
+        const bool moved = now.host != item->device.host || now.httpPort != item->device.httpPort
+            || now.https != item->device.https;
         if (!moved || !item->credentials) {
             if (moved || now.rtspPort != item->device.rtspPort || now.name != item->device.name) {
                 changeDevice(item, now);
@@ -531,43 +543,99 @@ void DevicePanel::editSelected()
             return;
         }
 
-        // First of all one login, to see who answers there. If all cameras tried at once, a wrong
-        // password would lock the account.
-        item->busy = true;
-        item->refresh();
-        updateActions();
-        const Credentials credentials = *item->credentials;
-        auto *login = new DeviceLogin(now, credentials, this);
-        connect(login, &DeviceLogin::finished, this,
-                [this, login, item, now, credentials](const DeviceLogin::Result &result) {
-            login->deleteLater();
-            item->busy = false;
-            const bool ok = result.error == DeviceLogin::Error::None;
-            Device checked = now;
-            Device answered = now;
-            answered.serialNumber = result.serialNumber;
-            if (ok && !result.serialNumber.isEmpty()
-                && (now.serialNumber.isEmpty() || !now.isSameAs(answered))) {
-                if (const DeviceItem *other = otherOwnItem(answered, item)) {
-                    item->refresh();
-                    updateActions();
-                    showMessage(tr("Nicht geändert: Unter %1 antwortet das Gerät „%2“.")
-                                    .arg(now.host, other->device.displayName()));
-                    return;
-                }
-                // The camera has been replaced by another one.
-                checked.serialNumber = result.serialNumber;
-                checked.title = !result.model.isEmpty() ? result.model : result.name;
-            }
-            changeDevice(item, checked);
-            // An unreachable device may just be switched off, so the change is kept.
-            loginFinished(item, result, credentials, item->remember, false);
-            if (!ok)
-                emit deviceChanged(item->device);
-        });
-        login->start();
+        checkAddress(item, now);
     });
     dialog->open();
+}
+
+// First of all one login, to see who answers there. If all cameras tried at once, a wrong password
+// would lock the account.
+void DevicePanel::checkAddress(DeviceItem *item, const Device &now)
+{
+    using Error = DeviceLogin::Error;
+    item->busy = true;
+    item->refresh();
+    updateActions();
+    const Credentials credentials = *item->credentials;
+    auto *login = new DeviceLogin(now, credentials, this);
+    connect(login, &DeviceLogin::finished, this,
+            [this, login, item, now, credentials](const DeviceLogin::Result &result) {
+        login->deleteLater();
+        item->busy = false;
+        if (result.error == Error::UntrustedCertificate || result.error == Error::ChangedCertificate) {
+            item->refresh();
+            updateActions();
+            const Device before = item->device;
+            askForTrust(now, result, [this, before](const Device &trusted) {
+                DeviceItem *item = itemFor(before);
+                if (item && item->own && !item->busy && item->credentials)
+                    checkAddress(item, trusted);
+            }, [this] { showMessage(tr("Nicht geändert: Das Zertifikat wurde nicht bestätigt.")); });
+            return;
+        }
+        const bool ok = result.error == Error::None;
+        Device checked = now;
+        checked.https = result.device.https;
+        checked.httpPort = result.device.httpPort;
+        Device answered = now;
+        answered.serialNumber = result.serialNumber;
+        if (ok && !result.serialNumber.isEmpty()
+            && (now.serialNumber.isEmpty() || !now.isSameAs(answered))) {
+            if (const DeviceItem *other = otherOwnItem(answered, item)) {
+                item->refresh();
+                updateActions();
+                showMessage(tr("Nicht geändert: Unter %1 antwortet das Gerät „%2“.")
+                                .arg(now.host, other->device.displayName()));
+                return;
+            }
+            // The camera has been replaced by another one.
+            checked.serialNumber = result.serialNumber;
+            checked.title = !result.model.isEmpty() ? result.model : result.name;
+        }
+        changeDevice(item, checked);
+        // An unreachable device may just be switched off, so the change is kept.
+        loginFinished(item, result, credentials, item->remember, false);
+        if (!ok)
+            emit deviceChanged(item->device);
+    });
+    login->start();
+}
+
+void DevicePanel::askForTrust(const Device &device, const DeviceLogin::Result &result,
+                              const std::function<void(const Device &)> &trust,
+                              const std::function<void()> &refuse)
+{
+    const bool changed = result.error == DeviceLogin::Error::ChangedCertificate;
+    QString print = QString::fromLatin1(result.certificate).toUpper();
+    for (qsizetype i = 4; i < print.size(); i += 5)
+        print.insert(i, i == 39 ? u'\n' : u' ');
+    auto *question = new QMessageBox(
+        changed ? QMessageBox::Warning : QMessageBox::Question,
+        changed ? tr("Zertifikat geändert") : tr("Zertifikat bestätigen"),
+        (changed ? tr("%1 (%2) hat ein anderes Zertifikat als bisher.\n\nDas ist normal, wenn das Gerät "
+                      "ausgetauscht, zurückgesetzt oder aktualisiert wurde. Sonst könnte sich jemand "
+                      "dazwischengeschaltet haben. Benutzer und Passwort wurden nicht gesendet.")
+                 : tr("%1 (%2) nutzt HTTPS, aber sein Zertifikat lässt sich nicht überprüfen. Bei Kameras und "
+                      "Rekordern ist das üblich, weil sie es selbst ausstellen.\n\nMit „Vertrauen“ merkt sich "
+                      "HikView-PC das Zertifikat und warnt, falls es sich ändert."))
+                .arg(device.displayName(), device.host)
+            + QStringLiteral("\n\n") + tr("Fingerabdruck (SHA-256):") + u'\n' + print,
+        QMessageBox::Yes | QMessageBox::Cancel, this);
+    question->setTextFormat(Qt::PlainText);
+    question->button(QMessageBox::Yes)->setText(tr("Vertrauen"));
+    question->button(QMessageBox::Cancel)->setText(tr("Abbrechen"));
+    question->setDefaultButton(changed ? QMessageBox::Cancel : QMessageBox::Yes);
+    question->setAttribute(Qt::WA_DeleteOnClose);
+    Device trusted = device;
+    trusted.https = true;
+    trusted.httpPort = result.device.httpPort;
+    trusted.certificate = result.certificate;
+    connect(question, &QMessageBox::accepted, this, [trust, trusted] { trust(trusted); });
+    connect(question, &QMessageBox::rejected, this, [refuse] {
+        if (refuse)
+            refuse();
+    });
+    question->open();
 }
 
 void DevicePanel::changeDevice(DeviceItem *item, const Device &now)
@@ -725,8 +793,27 @@ void DevicePanel::loginFinished(DeviceItem *item, const DeviceLogin::Result &res
         showMessage(item->device.host + QStringLiteral(": ") + problem);
         if (result.error == Error::LoginRejected && !quiet)
             askForLogin(item, credentials.user, remember, problem);
+        if ((result.error == Error::UntrustedCertificate || result.error == Error::ChangedCertificate)
+            && !quiet) {
+            // The item may disappear while the question is open, so look it up again.
+            askForTrust(item->device, result, [this, credentials, remember](const Device &trusted) {
+                DeviceItem *item = itemFor(trusted);
+                if (!item)
+                    item = addItem(trusted, false);
+                if (item->busy)
+                    return;
+                item->device.https = true;
+                item->device.httpPort = trusted.httpPort;
+                item->device.certificate = trusted.certificate;
+                logIn(item, credentials, remember);
+            });
+        }
         return;
     }
+
+    item->device.https = result.device.https;
+    item->device.httpPort = result.device.httpPort;
+    item->device.certificate = result.device.certificate;
 
     if (item->device.serialNumber.isEmpty())
         item->device.serialNumber = result.serialNumber;

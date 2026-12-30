@@ -78,7 +78,8 @@ void RecordingSearch::read(QNetworkReply *reply)
     qCDebug(lcRecordings).noquote() << status << body;
     switch (status) {
     case 200: break;
-    case 0: return finish(Error::Unreachable);
+    case 0:
+        return finish(IsapiRequest::isUntrusted(reply) ? Error::Untrusted : Error::Unreachable);
     case 401: return finish(Error::LoginRejected);
     case 403: return finish(Error::NotAllowed);
     case 404:

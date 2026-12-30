@@ -27,6 +27,7 @@ private:
     QLineEdit *m_name = nullptr; // only for new devices
     QSpinBox *m_httpPort = nullptr;
     QSpinBox *m_rtspPort = nullptr;
+    QCheckBox *m_https = nullptr;
     QLineEdit *m_user;
     QLineEdit *m_password;
     QCheckBox *m_remember;

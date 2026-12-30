@@ -19,7 +19,9 @@ public:
         Unreachable,
         LoginRejected,
         AccountLocked,
-        HttpsRequired,
+        HttpsElsewhere,       // it sends us to another address
+        UntrustedCertificate, // nobody vouches for it and the user has not confirmed it yet
+        ChangedCertificate,   // it is not the one the user has confirmed
         NotHikvision,   // answers, but does not speak ISAPI
         UnexpectedReply,
     };
@@ -31,6 +33,10 @@ public:
         int httpStatus = 0;
         int attemptsLeft = -1;  // -1: the device did not tell
         int lockedSeconds = -1;
+        // How the device was reached. If it wants HTTPS, that is used on its own.
+        Device device;
+        // For the last two errors: confirming it means to put it into Device::certificate.
+        QByteArray certificate;
         QString name;
         QString model;
         QString serialNumber;
