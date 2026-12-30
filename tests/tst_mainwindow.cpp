@@ -11,6 +11,7 @@
 #include "ui/SettingsDialog.h"
 #include "ui/Theme.h"
 
+#include <QAbstractNativeEventFilter>
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
@@ -32,6 +33,8 @@
 #include <QTest>
 #include <QToolButton>
 #include <QTreeWidget>
+
+#include <qt_windows.h>
 
 #include <algorithm>
 
@@ -132,6 +135,56 @@ private slots:
         QVERIFY(m_window->isFullScreen());
         QTest::keyClick(m_grid, Qt::Key_F11);
         QTRY_VERIFY(!m_window->isFullScreen());
+    }
+
+    void maximizedWindowComesBackDirectly()
+    {
+        // Every size the window has on the screen, even if only for a moment
+        struct Sizes : QAbstractNativeEventFilter
+        {
+            HWND window = nullptr;
+            QList<QSize> seen;
+            bool nativeEventFilter(const QByteArray &, void *message, qintptr *) override
+            {
+                const auto *msg = static_cast<MSG *>(message);
+                RECT rect;
+                if (msg->hwnd == window && msg->message == WM_WINDOWPOSCHANGED
+                    && GetWindowRect(window, &rect)) {
+                    seen << QSize(rect.right - rect.left, rect.bottom - rect.top);
+                }
+                return false;
+            }
+        } sizes;
+
+        const QRect normal = m_window->geometry();
+        m_window->showMaximized();
+        QTRY_VERIFY(m_window->isMaximized());
+        QTest::qWait(300);
+        const QRect maximized = m_window->geometry();
+        for (int round = 0; round < 2; ++round) {
+            QTest::keyClick(m_grid, Qt::Key_F);
+            QTRY_VERIFY(m_window->isFullScreen());
+            QTRY_COMPARE(m_window->size(), m_window->screen()->size());
+            sizes.window = reinterpret_cast<HWND>(m_window->winId());
+            sizes.seen.clear();
+            qApp->installNativeEventFilter(&sizes);
+            QTest::keyClick(m_grid, Qt::Key_F);
+            QTRY_VERIFY(m_window->isMaximized());
+            QTest::qWait(300);
+            qApp->removeNativeEventFilter(&sizes);
+            QCOMPARE(m_window->geometry(), maximized);
+            QVERIFY(!sizes.seen.isEmpty());
+            for (const QSize &size : std::as_const(sizes.seen))
+                QVERIFY2(size.width() >= maximized.width(), qPrintable(QString::number(size.width())));
+        }
+        m_window->showNormal();
+        QTRY_COMPARE(m_window->geometry(), normal);
+        // From a normal window it goes back to the normal window.
+        QTest::keyClick(m_grid, Qt::Key_F);
+        QTRY_VERIFY(m_window->isFullScreen());
+        QTest::keyClick(m_grid, Qt::Key_F);
+        QTRY_COMPARE(m_window->geometry(), normal);
+        QVERIFY(!m_window->isMaximized());
     }
 
     void emptyTileIsNotEnlarged()

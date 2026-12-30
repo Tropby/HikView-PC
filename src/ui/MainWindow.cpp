@@ -27,6 +27,10 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include <qt_windows.h>
+
+#include <dwmapi.h>
+
 using Glyph = Theme::Glyph;
 
 namespace {
@@ -39,6 +43,14 @@ GridView::AccessLookup accessLookup(const DevicePanel *devices)
             return std::nullopt;
         return GridView::Access{account->device, *account->credentials, account->channels};
     };
+}
+
+WINDOWPLACEMENT placementOf(HWND window)
+{
+    WINDOWPLACEMENT placement{};
+    placement.length = sizeof(placement);
+    GetWindowPlacement(window, &placement);
+    return placement;
 }
 
 } // namespace
@@ -690,6 +702,10 @@ void MainWindow::setFullScreen(bool on)
     m_grid->setDark(on);
     if (on) {
         m_wasMaximized = isMaximized();
+        if (m_wasMaximized) {
+            const RECT place = placementOf(reinterpret_cast<HWND>(winId())).rcNormalPosition;
+            m_normalPlace.setCoords(place.left, place.top, place.right, place.bottom);
+        }
         activeArea()->setFocus();
         showFullScreen();
     } else {
@@ -697,10 +713,40 @@ void MainWindow::setFullScreen(bool on)
         m_grid->setEnlarged(false);
         m_playback->setEnlarged(false);
         if (m_wasMaximized)
-            showMaximized();
+            maximizeFromFullScreen();
         else
             showNormal();
     }
+}
+
+// Qt gives the window its normal size first and maximizes it after that, which flickers. Here it
+// keeps the size of the screen until it is maximized.
+void MainWindow::maximizeFromFullScreen()
+{
+    const auto window = reinterpret_cast<HWND>(winId());
+    const auto setAnimated = [window](bool on) {
+        const BOOL disabled = !on;
+        DwmSetWindowAttribute(window, DWMWA_TRANSITIONS_FORCEDISABLED, &disabled, sizeof(disabled));
+    };
+    setAnimated(false);
+    m_skipNormalSize = true;
+    showMaximized();
+    m_skipNormalSize = false;
+    setAnimated(true);
+
+    // Windows now takes the size of the screen for the normal one.
+    WINDOWPLACEMENT placement = placementOf(window);
+    placement.rcNormalPosition = {m_normalPlace.left(), m_normalPlace.top(),
+                                  m_normalPlace.right(), m_normalPlace.bottom()};
+    SetWindowPlacement(window, &placement);
+}
+
+bool MainWindow::nativeEvent(const QByteArray &type, void *message, qintptr *result)
+{
+    const auto *msg = static_cast<MSG *>(message);
+    if (m_skipNormalSize && msg->message == WM_WINDOWPOSCHANGING && !IsZoomed(msg->hwnd))
+        reinterpret_cast<WINDOWPOS *>(msg->lParam)->flags |= SWP_NOMOVE | SWP_NOSIZE;
+    return QMainWindow::nativeEvent(type, message, result);
 }
 
 void MainWindow::selectionChanged()

@@ -5,6 +5,12 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version numbers follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- A maximized window no longer jumps to its normal size for a moment when leaving full screen.
+
 ## [0.10.0] – 2026-12-30
 
 ### Added

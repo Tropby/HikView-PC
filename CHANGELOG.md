@@ -5,6 +5,12 @@
 Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionsnummern nach
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Behoben
+
+- Ein maximiertes Fenster springt beim Verlassen des Vollbilds nicht mehr kurz auf die normale Größe.
+
 ## [0.10.0] – 2026-12-30
 
 ### Neu

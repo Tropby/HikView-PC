@@ -32,6 +32,7 @@ public:
 protected:
     void changeEvent(QEvent *event) override;
     void closeEvent(QCloseEvent *event) override;
+    bool nativeEvent(const QByteArray &type, void *message, qintptr *result) override;
 
 private:
     void createActions();
@@ -41,6 +42,7 @@ private:
     void toggleEnlarged();
     void leaveFullScreen();
     void setFullScreen(bool on);
+    void maximizeFromFullScreen();
     void selectionChanged();
     void updateState();
     void showNotice(const QString &text);
@@ -106,5 +108,7 @@ private:
     QAction *m_nextScene = nullptr;
     QAction *m_editSettings = nullptr;
     bool m_wasMaximized = false;
+    bool m_skipNormalSize = false;
+    QRect m_normalPlace; // of the maximized window, as Windows counts it
     bool m_fullScreenByEnlarging = false;
 };
