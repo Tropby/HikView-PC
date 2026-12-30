@@ -49,6 +49,7 @@ private:
     void setPlayback(bool on);
     bool isPlayback() const;
     void updateSound();
+    void takeScreenshots(bool all);
     void updatePtz();
     LiveView *activeView() const;
     QWidget *activeArea() const;
@@ -97,6 +98,9 @@ private:
     QAction *m_clear = nullptr;
     QAction *m_reconnect = nullptr;
     QAction *m_sound = nullptr;
+    QAction *m_screenshot = nullptr;
+    QAction *m_screenshotOfAll = nullptr;
+    QAction *m_openScreenshots = nullptr;
     QAction *m_search = nullptr;
     QAction *m_add = nullptr;
     QAction *m_previous = nullptr;

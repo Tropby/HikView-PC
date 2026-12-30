@@ -58,9 +58,8 @@ public:
     void reconnect();
     // Used from the next attempt on; the running stream goes on.
     void setNextSource(const StreamSource &source) { m_source = source; }
-    // Speed of a recording. Whether the device goes along shows in streamTime().
-    void setRate(double rate);
-    qint64 streamTime() const; // ms, from an unknown starting point; -1: unknown
+    // ms, from an unknown starting point; -1: unknown. Runs at normal pace at any speed.
+    qint64 streamTime() const;
     void setMuted(bool muted);
 
     State state() const { return m_state; }
@@ -72,6 +71,7 @@ public:
 
 signals:
     void stateChanged();
+    void speedRefused(); // the device sends at normal speed
 
 private:
     void checkReachable();
@@ -87,7 +87,6 @@ private:
     State m_state = State::Idle;
     Error m_error = Error::None;
     bool m_muted = true;
-    double m_rate = 1;
     int m_failures = 0;
     int m_openSessions = 0;
 

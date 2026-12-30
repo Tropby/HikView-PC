@@ -7,8 +7,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+### Added
+
+- Screenshots of the selected camera with <kbd>B</kbd> or of all visible ones with
+  <kbd>Shift</kbd>+<kbd>B</kbd>, live and during playback. They are saved in “Pictures\HikView-PC”.
+
 ### Fixed
 
+- Fast playback of recordings (2×, 4× and 8×) works now, without sound. So far the recorder was never
+  asked for that speed.
+- Fast export also from recorders that only hand out whole files. So far these were recorded at normal
+  speed.
+- The playback time no longer stands still for three seconds at the beginning.
 - A maximized window no longer jumps to its normal size for a moment when leaving full screen.
 
 ## [0.10.0] – 2026-12-30

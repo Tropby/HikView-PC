@@ -1,5 +1,7 @@
 #include "player/VlcSession.h"
 
+#include "player/SpeedRelay.h"
+
 #include <vlc/vlc.h>
 
 #include <QEvent>
@@ -57,8 +59,20 @@ bool VlcSession::start()
         return false;
     installLoginHandler();
 
-    libvlc_media_t *media =
-        libvlc_media_new_location(m_vlc, m_source.url.toEncoded().constData());
+    QUrl url = m_source.url;
+    if (m_source.speed > 1) {
+        auto *relay = new SpeedRelay(url.host(), quint16(url.port(554)), m_source.speed, this);
+        connect(relay, &SpeedRelay::refused, this, [this] {
+            if (!m_retired)
+                emit speedRefused();
+        });
+        const quint16 port = relay->listen();
+        if (port == 0)
+            return false;
+        url.setHost(QStringLiteral("127.0.0.1"));
+        url.setPort(port);
+    }
+    libvlc_media_t *media = libvlc_media_new_location(m_vlc, url.toEncoded().constData());
     if (!media)
         return false;
     const auto addOption = [media](const QString &option) {
@@ -135,12 +149,6 @@ void VlcSession::showVideo()
     setMuted(m_muted);
     if (m_surface)
         m_surface->show();
-}
-
-void VlcSession::setRate(double rate)
-{
-    if (m_player)
-        libvlc_media_player_set_rate(m_player, float(rate));
 }
 
 qint64 VlcSession::streamTime() const

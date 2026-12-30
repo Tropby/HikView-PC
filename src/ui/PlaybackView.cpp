@@ -223,6 +223,8 @@ QDate PlaybackView::day() const { return m_date->date(); }
 LiveView *PlaybackView::view() const { return m_grid->view(m_grid->selected()); }
 LiveView *PlaybackView::view(int tile) const { return m_grid->view(tile); }
 std::optional<Camera> PlaybackView::camera() const { return m_grid->camera(m_grid->selected()); }
+std::optional<Camera> PlaybackView::camera(int tile) const { return m_grid->camera(tile); }
+int PlaybackView::selected() const { return m_grid->selected(); }
 GridLayout PlaybackView::layoutKind() const { return m_grid->layoutKind(); }
 bool PlaybackView::isEnlarged() const { return m_grid->isEnlarged(); }
 void PlaybackView::setEnlarged(bool on) { m_grid->setEnlarged(on); }
@@ -550,14 +552,19 @@ void PlaybackView::updateRange()
                             : tr("Das Ende muss nach dem Anfang liegen."));
 }
 
-// Camera and period in ISO 8601, for example "Hof 2026-12-28T08-30-00--08-31-00.mp4". Windows does
-// not allow colons in file names; the standard provides "--" in place of the slash.
-QString PlaybackView::exportName(const Camera &camera, const QDateTime &from, const QDateTime &to)
+QString PlaybackView::fileName(const Camera &camera)
 {
     static const QRegularExpression forbidden(QStringLiteral("[\\\\/:*?\"<>|\\x00-\\x1f]"));
     const QString name = camera.name.trimmed().isEmpty() ? tr("Kanal %1").arg(camera.channel)
                                                          : camera.name.trimmed();
-    return QString(name).replace(forbidden, QStringLiteral("_"))
+    return QString(name).replace(forbidden, QStringLiteral("_"));
+}
+
+// Camera and period in ISO 8601, for example "Hof 2026-12-28T08-30-00--08-31-00.mp4". Windows does
+// not allow colons in file names; the standard provides "--" in place of the slash.
+QString PlaybackView::exportName(const Camera &camera, const QDateTime &from, const QDateTime &to)
+{
+    return fileName(camera)
         + from.toString(QStringLiteral(" yyyy-MM-ddTHH-mm-ss")) + QStringLiteral("--")
         + to.toString(QStringLiteral("HH-mm-ss")) + QStringLiteral(".mp4");
 }
@@ -591,11 +598,8 @@ QList<ExportJob> PlaybackView::exportJobs(const QString &file) const
                                                .arg(number).arg(own.suffix()));
             }
         }
-        const auto first = std::ranges::find_if(recordings, [&](const Recording &recording) {
-            return recording.start <= part.start && part.start < recording.end;
-        });
         jobs.append({*camera(), part.start, part.end,
-                     first != recordings.end() ? first->uri : QString(), name});
+                     Recordings::within(recordings, part.start, part.end), name});
     }
     return jobs;
 }

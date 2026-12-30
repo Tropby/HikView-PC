@@ -9,6 +9,9 @@
 
 // Downloads a period of a channel as fast as the network and the device allow. The result is an
 // MPEG program stream, see ProgramStreamFilter.
+//
+// Some devices send exactly the period. Others only know whole files; of those the rest is thrown
+// away on arrival.
 class RecordingDownload : public QObject
 {
     Q_OBJECT
@@ -22,9 +25,9 @@ public:
     };
     Q_ENUM(Error)
 
-    // The example is an address from the recorder, see Recordings::source().
+    // The recordings are those the recorder has found for the period.
     RecordingDownload(const Device &device, const Credentials &credentials, int channel,
-                      const QDateTime &from, const QDateTime &to, const QString &example,
+                      const QDateTime &from, const QDateTime &to, const QList<Recording> &recordings,
                       const QString &file, QObject *parent = nullptr);
     ~RecordingDownload() override; // cancels; the file is left to the caller
 
@@ -38,6 +41,10 @@ signals:
 private:
     void request(bool post);
     void receive();
+    void dropReply();
+    void periodRefused();
+    void requestFile();
+    void fileCompleted();
     void completed();
     bool isWholeFile(qint64 bytes) const;
     void finish(Error error);
@@ -47,7 +54,10 @@ private:
     int m_channel;
     QDateTime m_from;
     QDateTime m_to;
-    QString m_example;
+    QDateTime m_doneUntil; // by the files so far
+    QString m_example; // address from the recorder, see Recordings::source()
+    QStringList m_files; // the same for every file on its disk that contains something of the period
+    int m_current = -1;   // the one that is being downloaded; -1: asking for the period
     QFile m_file;
     QNetworkAccessManager m_network;
     QNetworkReply *m_reply = nullptr;

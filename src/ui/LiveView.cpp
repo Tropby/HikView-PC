@@ -7,6 +7,42 @@
 
 #include <windows.h>
 
+namespace {
+
+// Cuts off the black bars beside or above and below the video. They are equally wide.
+QImage withoutBorder(const QImage &source)
+{
+    const QImage image = source.convertToFormat(QImage::Format_RGB32);
+    const int width = image.width();
+    const int height = image.height();
+    const auto isBlack = [&](int x, int y) { return (image.pixel(x, y) & 0xFFFFFF) == 0; };
+    const auto blackRow = [&](int y) {
+        for (int x = 0; x < width; ++x) {
+            if (!isBlack(x, y))
+                return false;
+        }
+        return true;
+    };
+    const auto blackColumn = [&](int x) {
+        for (int y = 0; y < height; ++y) {
+            if (!isBlack(x, y))
+                return false;
+        }
+        return true;
+    };
+    int top = 0;
+    while (top < height / 2 && blackRow(top) && blackRow(height - 1 - top))
+        ++top;
+    int left = 0;
+    while (left < width / 2 && blackColumn(left) && blackColumn(width - 1 - left))
+        ++left;
+    if (top >= height / 2 || left >= width / 2)
+        return image; // all black
+    return image.copy(left, top, width - 2 * left, height - 2 * top);
+}
+
+} // namespace
+
 LiveView::LiveView(QWidget *parent)
     : QWidget(parent)
     , m_banner(new QLabel(this))
@@ -116,14 +152,44 @@ void LiveView::holdPictures(const QList<LiveView *> &views)
         if (view->m_player->state() == VlcPlayer::State::Playing && view->isVisible())
             playing.append(view);
     }
+    const auto images = copyFromScreen(playing);
+    for (qsizetype i = 0; i < images.size(); ++i) {
+        playing[i]->m_picture = images[i];
+        playing[i]->update();
+    }
+}
+
+// libVLC could save pictures itself, but they stay empty if the graphics card has decoded them.
+QList<QImage> LiveView::pictures(const QList<LiveView *> &views)
+{
+    QList<LiveView *> playing;
+    for (LiveView *view : views) {
+        if (view->m_player->state() == VlcPlayer::State::Playing && view->isVisible()) {
+            view->hideBanner(); // would be in the picture
+            playing.append(view);
+        }
+    }
+    const auto images = copyFromScreen(playing);
+    QList<QImage> result;
+    for (const LiveView *view : views) {
+        const qsizetype i = playing.indexOf(view);
+        result.append(withoutBorder(i < 0 ? view->m_picture : images.value(i)));
+    }
+    return result;
+}
+
+// Empty if it fails.
+QList<QImage> LiveView::copyFromScreen(const QList<LiveView *> &playing)
+{
+    QList<QImage> result;
     if (playing.isEmpty())
-        return;
+        return result;
     // The picture is only in the graphics memory. Windows can copy it from the whole window.
     QWidget *top = playing.first()->window();
     const auto handle = reinterpret_cast<HWND>(top->winId());
     RECT area;
     if (!GetClientRect(handle, &area) || area.right <= 0 || area.bottom <= 0)
-        return;
+        return result;
     HDC screen = GetDC(nullptr);
     HDC memory = CreateCompatibleDC(screen);
     HBITMAP bitmap = CreateCompatibleBitmap(screen, area.right, area.bottom);
@@ -135,20 +201,24 @@ void LiveView::holdPictures(const QList<LiveView *> &views)
     if (copied) {
         const double ratio = top->devicePixelRatio();
         const QImage whole = QImage::fromHBITMAP(bitmap);
-        for (LiveView *view : std::as_const(playing)) {
-            view->m_picture = whole.copy(QRect(view->mapTo(top, QPoint()) * ratio, view->size() * ratio));
-            view->update();
-        }
+        for (const LiveView *view : playing)
+            result.append(whole.copy(QRect(view->mapTo(top, QPoint()) * ratio, view->size() * ratio)));
     }
     DeleteObject(bitmap);
     DeleteDC(memory);
     ReleaseDC(nullptr, screen);
+    return result;
 }
 
 void LiveView::dropPicture()
 {
     m_picture = {};
     update();
+}
+
+bool LiveView::hasPicture() const
+{
+    return m_player->state() == VlcPlayer::State::Playing || !m_picture.isNull();
 }
 
 void LiveView::paintEvent(QPaintEvent *)

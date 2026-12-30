@@ -28,11 +28,17 @@ Exporter::~Exporter()
 void Exporter::start()
 {
     m_download = new RecordingDownload(m_device, m_credentials, m_job.camera.channel, m_job.from,
-                                       m_job.to, m_job.example, m_downloadFile, this);
+                                       m_job.to, m_job.recordings, m_downloadFile, this);
     connect(m_download, &RecordingDownload::progressChanged, this, &Exporter::progressChanged);
     connect(m_download, &RecordingDownload::finished, this, &Exporter::downloaded,
             Qt::QueuedConnection);
     m_download->start();
+}
+
+StreamSource Exporter::playedSource() const
+{
+    return Recordings::source(m_device, m_job.camera.channel, m_credentials, m_job.from, m_job.to,
+                              m_job.recordings.isEmpty() ? QString() : m_job.recordings.first().uri);
 }
 
 double Exporter::progress() const
@@ -57,8 +63,7 @@ void Exporter::downloaded(RecordingDownload::Error error)
         return record(source);
     }
     }
-    record(Recordings::source(m_device, m_job.camera.channel, m_credentials, m_job.from, m_job.to,
-                              m_job.example));
+    record(playedSource());
 }
 
 void Exporter::record(const StreamSource &source)
@@ -72,8 +77,7 @@ void Exporter::record(const StreamSource &source)
         std::exchange(m_recorder, nullptr)->deleteLater();
         if (std::exchange(m_converting, false) && error != Error::None && error != Error::CannotWrite) {
             // What the device sent is of no use.
-            return record(Recordings::source(m_device, m_job.camera.channel, m_credentials,
-                                             m_job.from, m_job.to, m_job.example));
+            return record(playedSource());
         }
         QFile::remove(m_downloadFile);
         emit finished(error);

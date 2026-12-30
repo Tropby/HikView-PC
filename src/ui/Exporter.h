@@ -13,7 +13,7 @@ struct ExportJob
     Camera camera;
     QDateTime from;
     QDateTime to;
-    QString example; // address from the recorder of the file with the start, see Recordings::source()
+    QList<Recording> recordings; // those found by the recorder in this period
     QString file;
 };
 
@@ -41,6 +41,7 @@ signals:
 private:
     void downloaded(RecordingDownload::Error error);
     void record(const StreamSource &source);
+    StreamSource playedSource() const; // at normal speed
 
     ExportJob m_job;
     Device m_device;

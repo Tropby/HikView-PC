@@ -34,13 +34,13 @@ public:
     void showVideo();
     bool isOpened() const { return m_opened; }
     int decodedPictures() const;
-    void setRate(double rate);
     qint64 streamTime() const;
 
 signals:
     void loginRequested();
     void failed();
     void ended();
+    void speedRefused();
 
 private:
     static void onVlcEvent(const libvlc_event_t *event, void *self);

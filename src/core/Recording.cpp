@@ -86,14 +86,18 @@ QString Recordings::address(const Device &device, int channel, const QDateTime &
 std::optional<Recordings::File> Recordings::fileOf(const QString &uri)
 {
     const QUrlQuery query(uri.section(u'?', 1));
-    QString start = query.queryItemValue(QStringLiteral("starttime"), QUrl::FullyDecoded);
-    if (start.size() >= 15 && start.at(8) == u'T') { // 20261229T080000Z
-        for (const int position : {13, 11})
-            start.insert(position, u':');
-        for (const int position : {6, 4})
-            start.insert(position, u'-');
-    }
-    const File file{parseTime(start),
-                    query.queryItemValue(QStringLiteral("size")).toLongLong()};
+    const auto time = [&](const QString &name) {
+        QString text = query.queryItemValue(name, QUrl::FullyDecoded);
+        if (text.size() >= 15 && text.at(8) == u'T') { // 20261229T080000Z
+            for (const int position : {13, 11})
+                text.insert(position, u':');
+            for (const int position : {6, 4})
+                text.insert(position, u'-');
+        }
+        return parseTime(text);
+    };
+    const File file{time(QStringLiteral("starttime")), time(QStringLiteral("endtime")),
+                    query.queryItemValue(QStringLiteral("size")).toLongLong(),
+                    query.hasQueryItem(QStringLiteral("name"))};
     return file.start.isValid() ? std::optional(file) : std::nullopt;
 }

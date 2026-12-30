@@ -45,7 +45,9 @@ QString address(const Device &device, int channel, const QDateTime &from, const 
 struct File
 {
     QDateTime start;
+    QDateTime end;
     qint64 bytes = 0;
+    bool named = false; // can be downloaded by its name
 };
 std::optional<File> fileOf(const QString &uri);
 

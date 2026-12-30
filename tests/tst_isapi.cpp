@@ -190,7 +190,7 @@ private slots:
         const QByteArray second = FakeDevice::programStream(4, 5); // the clock starts anew
         ProgramStreamFilter whole;
         QByteArray result = whole.add(first);
-        whole.endOfPiece();
+        whole.nextPiece();
         result += whole.add(second);
         QVERIFY(whole.isUsable());
         QVERIFY(qAbs(whole.covered().count() - 8000) <= 40);
@@ -204,7 +204,7 @@ private slots:
         QByteArray same;
         for (const char byte : first)
             same += pieces.add(QByteArrayView(&byte, 1));
-        pieces.endOfPiece();
+        pieces.nextPiece();
         for (qsizetype i = 0; i < second.size(); i += 333)
             same += pieces.add(QByteArrayView(second).sliced(i, std::min<qsizetype>(333, second.size() - i)));
         QCOMPARE(same.size(), result.size());
@@ -219,7 +219,7 @@ private slots:
         device.postOnly = true;
         device.answers.prepend("<ResponseStatus/>");
         double progress = 0;
-        QCOMPARE(download(device, device.password, {}, &progress), RecordingDownload::Error::None);
+        QCOMPARE(download(device, device.password, QString(), &progress), RecordingDownload::Error::None);
         QCOMPARE(progress, 1.0);
         const QString path = " /ISAPI/ContentMgmt/download";
         QCOMPARE(device.requests, QStringList({"GET" + path, "POST" + path, "POST" + path}));
@@ -246,23 +246,82 @@ private slots:
         const QString address = "rtsp://10.0.0.9/Streaming/tracks/201/?starttime=20261228T074500Z"
                                 "&endtime=20261228T081000Z&name=ch01_08&size="
             + QString::number(file.size());
+        const QString nameless = QString(address).remove("&name=ch01_08");
         device.answers = {file};
-        QCOMPARE(download(device, device.password, address), DownloadError::NotOffered);
+        QCOMPARE(download(device, device.password, nameless), DownloadError::NotOffered);
         device.answers = {file};
         QCOMPARE(download(device, device.password, address + "000"), DownloadError::None);
         QVERIFY(device.contents.last().contains("rtsp://10.0.0.9/Streaming/tracks/201/?starttime"));
         QVERIFY(!device.contents.last().contains("name="));
     }
 
+    // As recorders do that refuse periods: "isSupportDownloadbyTime false"
+    void cutsWholeFiles()
+    {
+        FakeDevice device;
+        const auto recording = [](const char *start, const char *end, const char *name) {
+            const auto digits = [](const char *time) {
+                return QString("20261228T" + QString(time).remove(u':') + "Z");
+            };
+            const auto at = [](const char *time) {
+                return Recordings::parseTime("2026-12-28T" + QString(time) + "Z");
+            };
+            return Recording{at(start), at(end), false,
+                             "rtsp://10.0.0.9/Streaming/tracks/201/?starttime=" + digits(start)
+                                 + "&endtime=" + digits(end) + "&name=" + name + "&size=77"};
+        };
+        // The last one overlaps and has nothing new, the first one is not needed.
+        const QList<Recording> recordings{recording("07:00:00", "07:59:00", "no"),
+                                          recording("07:59:00", "08:00:40", "one"),
+                                          recording("08:00:40", "08:02:00", "two"),
+                                          recording("08:00:50", "08:01:30", "three")};
+        const QByteArray first = FakeDevice::programStream(100, 300);
+        const QByteArray second = FakeDevice::programStream(80, 5);
+        device.answers = {"<ResponseStatus/>", first, second};
+        device.statuses["/ISAPI/ContentMgmt/download"] = "200 OK";
+        double progress = 0;
+        QByteArray result;
+        QCOMPARE(download(device, device.password, recordings, &progress, &result),
+                 RecordingDownload::Error::None);
+        QCOMPARE(progress, 1.0);
+        QVERIFY(device.contents.last().contains("name=two"));
+        QCOMPARE(device.contents.size(), 3);
+        ProgramStreamFilter again;
+        again.add(result);
+        QVERIFY2(qAbs(again.covered().count() - 60'000) <= 200, qPrintable(QString::number(again.covered().count())));
+
+        // The same whatever the network makes of it
+        const auto cut = [&](qsizetype size) {
+            ProgramStreamFilter filter;
+            filter.nextPiece(std::chrono::seconds(60), std::chrono::seconds(70));
+            QByteArray part;
+            for (qsizetype i = 0; i < first.size(); i += size)
+                part += filter.add(QByteArrayView(first).sliced(i, std::min(size, first.size() - i)));
+            return filter.isPastEnd() ? part : QByteArray();
+        };
+        const QByteArray part = cut(first.size());
+        QVERIFY(part.size() > 1000);
+        QVERIFY(cut(1) == part);
+        QVERIFY(cut(777) == part);
+    }
+
 private:
-    // One minute of channel 2
     static RecordingDownload::Error download(FakeDevice &device, const QString &password,
                                              const QString &example = {}, double *progress = nullptr)
+    {
+        const QDateTime from = Recordings::parseTime("2026-12-28T08:00:00Z");
+        return download(device, password, QList{Recording{from, from.addSecs(60), false, example}}, progress);
+    }
+
+    // One minute of channel 2
+    static RecordingDownload::Error download(FakeDevice &device, const QString &password,
+                                             const QList<Recording> &recordings, double *progress,
+                                             QByteArray *result = nullptr)
     {
         QTemporaryDir folder;
         const QDateTime from = Recordings::parseTime("2026-12-28T08:00:00Z");
         RecordingDownload download({.host = "127.0.0.1", .httpPort = device.serverPort()},
-                                   {device.user, password}, 2, from, from.addSecs(60), example,
+                                   {device.user, password}, 2, from, from.addSecs(60), recordings,
                                    folder.filePath("x"));
         QSignalSpy finished(&download, &RecordingDownload::finished);
         download.start();
@@ -270,6 +329,8 @@ private:
             qFatal("download did not finish");
         if (progress)
             *progress = download.progress();
+        if (QFile file(folder.filePath("x")); result && file.open(QIODevice::ReadOnly))
+            *result = file.readAll();
         return finished.first().first().value<RecordingDownload::Error>();
     }
 };

@@ -12,6 +12,8 @@ RecordingTrack::RecordingTrack(LiveView *view, GridView::AccessLookup lookup, QO
     : QObject(parent), m_view(view), m_lookup(std::move(lookup))
 {
     connect(&m_view->player(), &VlcPlayer::stateChanged, this, &RecordingTrack::playerChanged);
+    connect(&m_view->player(), &VlcPlayer::speedRefused, this, &RecordingTrack::rateRejected,
+            Qt::QueuedConnection);
 }
 
 RecordingTrack::~RecordingTrack()
@@ -60,13 +62,16 @@ QDateTime RecordingTrack::playableFrom(const QDateTime &time) const
     return {};
 }
 
-StreamSource RecordingTrack::source() const
+StreamSource RecordingTrack::source()
 {
     const auto access = m_camera ? m_lookup(m_camera->device) : std::nullopt;
     if (!access)
         return {};
-    return Recordings::source(access->device, m_camera->channel, access->credentials, m_position,
-                              m_blockEnd, m_recordings.isEmpty() ? QString() : m_recordings.first().uri);
+    StreamSource source =
+        Recordings::source(access->device, m_camera->channel, access->credentials, m_position,
+                           m_blockEnd, m_recordings.isEmpty() ? QString() : m_recordings.first().uri);
+    source.speed = m_preview ? 1 : m_rate;
+    return source;
 }
 
 void RecordingTrack::start(const QDateTime &time, double rate, bool preview)
@@ -86,7 +91,6 @@ void RecordingTrack::start(const QDateTime &time, double rate, bool preview)
         stop();
         return;
     }
-    m_view->player().setRate(rate);
     m_view->player().open(stream);
 }
 
@@ -120,16 +124,6 @@ void RecordingTrack::setAnchor()
     m_sinceAnchor.start();
 }
 
-void RecordingTrack::setRate(double rate)
-{
-    if (rate == m_rate)
-        return;
-    m_rate = rate;
-    m_view->player().setRate(rate);
-    if (m_anchor.isValid())
-        setAnchor();
-}
-
 void RecordingTrack::update(const QDateTime &clock)
 {
     if (!isOpen() || m_preview)
@@ -149,17 +143,13 @@ void RecordingTrack::update(const QDateTime &clock)
     qint64 played = m_view->player().streamTime() - m_anchorStream;
     // Some devices send no usable time. Then it counts how long the stream has been running.
     const bool usable = m_anchorStream >= 0 && played >= 0 && played < elapsed * 10 + 5000
-        && (elapsed < 3000 || played > elapsed / 20);
+        && ((m_rate == 1 && elapsed < 500) || played > elapsed / 20);
     if (!usable)
         played = elapsed;
-    m_position = std::max(m_position, m_anchor.addMSecs(played));
+    m_position = std::max(m_position, m_anchor.addMSecs(qint64(double(played) * m_rate)));
 
-    const bool slow = m_rate > 1 && elapsed > 5000
-        && double(played) < double(elapsed) * (1 + (m_rate - 1) * 0.3);
     if (m_position >= m_blockEnd)
         finishBlock();
-    if (slow)
-        emit rateRejected();
 }
 
 void RecordingTrack::playerChanged()

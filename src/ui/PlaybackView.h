@@ -32,6 +32,8 @@ public:
     // plays them. The first time it starts with the latest ones, later the time of day is kept.
     void setCamera(const std::optional<Camera> &camera);
     std::optional<Camera> camera() const; // of the selected tile
+    std::optional<Camera> camera(int tile) const;
+    int selected() const;
     // Selects the tile that shows this camera already, or puts it into the selected one.
     void showCamera(const Camera &camera);
     void fill(const QList<Camera> &cameras);
@@ -59,6 +61,7 @@ public:
     void setRange(const QDateTime &from, const QDateTime &to);
     // One file for each recording in the period. Empty: there is none.
     QList<ExportJob> exportJobs(const QString &file) const;
+    static QString fileName(const Camera &camera); // its name, without forbidden characters
     static QString exportName(const Camera &camera, const QDateTime &from, const QDateTime &to);
 
     // Address or login has changed.

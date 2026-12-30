@@ -7,8 +7,18 @@ Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionsnu
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Screenshots der gewählten Kamera mit <kbd>B</kbd> oder aller sichtbaren mit <kbd>Umschalt</kbd>+<kbd>B</kbd>,
+  live und bei der Wiedergabe. Sie landen im Ordner „Bilder\HikView-PC“.
+
 ### Behoben
 
+- Schnelles Abspielen von Aufnahmen (2×, 4× und 8×) funktioniert jetzt, ohne Ton. Bisher wurde das
+  Tempo beim Rekorder nie angefordert.
+- Schneller Export auch bei Rekordern, die nur ganze Dateien herausgeben. Bisher wurde dort in normaler
+  Geschwindigkeit aufgezeichnet.
+- Die Zeit der Wiedergabe bleibt am Anfang nicht mehr für drei Sekunden stehen.
 - Ein maximiertes Fenster springt beim Verlassen des Vollbilds nicht mehr kurz auf die normale Größe.
 
 ## [0.10.0] – 2026-12-30

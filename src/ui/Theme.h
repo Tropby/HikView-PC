@@ -46,6 +46,7 @@ enum class Glyph : char16_t {
     Add = 0xe710,
     Settings = 0xe713,
     Search = 0xe721,
+    Camera = 0xe722,
     Refresh = 0xe72c,
     FullScreen = 0xe740,
     Mute = 0xe74f,

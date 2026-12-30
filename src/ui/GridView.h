@@ -52,6 +52,7 @@ public:
     int selected() const { return m_selected; }
     void select(int tile);
     std::optional<Camera> selectedCamera() const;
+    std::optional<Camera> shownCamera(int tile) const { return m_tiles.at(tile).shown; }
     LiveView *view(int tile) const;
 
     // While a tile is enlarged this only changes what it shows, not the saved assignment.

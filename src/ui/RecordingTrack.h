@@ -37,7 +37,6 @@ public:
     void stop();
     // What has already been played to its end may be played again.
     void rewind() { m_doneUntil = {}; }
-    void setRate(double rate);
 
     bool isOpen() const { return m_blockEnd.isValid(); }
     bool isShowing() const;
@@ -49,14 +48,14 @@ public:
 
 signals:
     void changed();      // connection state
-    void rateRejected(); // the recorder only delivers normal speed
+    void rateRejected(); // the recorder only plays at normal speed
     void loginRejected();
 
 private:
     void playerChanged();
     void setAnchor();
     void finishBlock();
-    StreamSource source() const;
+    StreamSource source();
 
     LiveView *m_view;
     GridView::AccessLookup m_lookup;

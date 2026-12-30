@@ -78,13 +78,6 @@ void VlcPlayer::setMuted(bool muted)
         m_session->setMuted(muted);
 }
 
-void VlcPlayer::setRate(double rate)
-{
-    m_rate = rate;
-    if (m_session && m_state == State::Playing)
-        m_session->setRate(rate);
-}
-
 qint64 VlcPlayer::streamTime() const { return m_session ? m_session->streamTime() : -1; }
 
 std::chrono::milliseconds VlcPlayer::retryDelay(const Timing &timing, int failures)
@@ -111,6 +104,7 @@ void VlcPlayer::startSession()
     ++m_openSessions;
     connect(session, &QObject::destroyed, this, [this] { --m_openSessions; });
     connect(session, &VlcSession::loginRequested, this, [this] { fail(Error::LoginRejected); });
+    connect(session, &VlcSession::speedRefused, this, &VlcPlayer::speedRefused);
     const auto onStopped = [this] {
         fail(m_state == State::Playing ? Error::StreamLost : Error::StreamRejected);
     };
@@ -135,8 +129,6 @@ void VlcPlayer::supervise()
         m_sinceProgress.start();
         if (m_state != State::Playing) {
             m_session->showVideo();
-            if (m_rate != 1)
-                m_session->setRate(m_rate);
             m_sincePlaying.start();
             setState(State::Playing, Error::None);
         }

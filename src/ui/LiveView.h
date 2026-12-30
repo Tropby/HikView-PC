@@ -32,11 +32,16 @@ public:
     void holdPicture() { holdPictures({this}); }
     static void holdPictures(const QList<LiveView *> &views); // of one window, all at once
     void dropPicture();
+    bool hasPicture() const; // a current or a held one
+    // What the views of one window are showing, as large as on the screen. Null: no picture.
+    static QList<QImage> pictures(const QList<LiveView *> &views);
 
 protected:
     void paintEvent(QPaintEvent *event) override;
 
 private:
+    static QList<QImage> copyFromScreen(const QList<LiveView *> &playing);
+
     QString m_idleText;
     QColor m_idleColor = Qt::black;
     QLabel *m_banner;

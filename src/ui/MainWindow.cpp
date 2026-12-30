@@ -8,6 +8,7 @@
 #include "ui/PlaybackView.h"
 #include "ui/PtzPanel.h"
 #include "ui/SceneBar.h"
+#include "ui/Screenshot.h"
 #include "ui/SettingsDialog.h"
 #include "ui/Theme.h"
 
@@ -15,6 +16,8 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QCloseEvent>
+#include <QDesktopServices>
+#include <QDir>
 #include <QEvent>
 #include <QInputDialog>
 #include <QLabel>
@@ -25,6 +28,7 @@
 #include <QSplitter>
 #include <QToolBar>
 #include <QToolButton>
+#include <QUrl>
 #include <QVBoxLayout>
 
 #include <qt_windows.h>
@@ -314,6 +318,16 @@ void MainWindow::createActions()
     m_sound->setCheckable(true);
     connect(m_sound, &QAction::toggled, this, &MainWindow::updateSound);
 
+    m_screenshot = add(tr("Screenshot der gewählten Kamera"), {}, Qt::Key_B);
+    connect(m_screenshot, &QAction::triggered, this, [this] { takeScreenshots(false); });
+    m_screenshotOfAll = add(tr("Screenshot aller sichtbaren Kameras"), {}, Qt::SHIFT | Qt::Key_B);
+    connect(m_screenshotOfAll, &QAction::triggered, this, [this] { takeScreenshots(true); });
+    m_openScreenshots = new QAction(tr("Ordner mit den Screenshots öffnen"), this);
+    connect(m_openScreenshots, &QAction::triggered, this, [] {
+        QDir().mkpath(Screenshot::defaultFolder());
+        QDesktopServices::openUrl(QUrl::fromLocalFile(Screenshot::defaultFolder()));
+    });
+
     m_fullScreen = add(tr("Vollbild"), tr("Vollbild (F), Esc zurück"), {});
     m_fullScreen->setIcon(Theme::icon(Glyph::FullScreen));
     m_fullScreen->setCheckable(true);
@@ -382,11 +396,59 @@ void MainWindow::createToolBar()
     m_bar->addWidget(m_title);
     m_bar->addActions(m_layouts->actions());
     m_bar->addSeparator();
-    m_bar->addActions({m_previous, m_next, m_subStream, m_sound, m_fullScreen, m_editSettings});
+    m_bar->addActions({m_previous, m_next, m_subStream, m_sound});
+    auto *screenshots = new QToolButton(this);
+    screenshots->setObjectName(QStringLiteral("screenshots"));
+    screenshots->setIcon(Theme::icon(Glyph::Camera));
+    screenshots->setToolTip(tr("Screenshot (B), von allen sichtbaren Kameras (Umschalt+B)"));
+    screenshots->setAccessibleName(tr("Screenshot"));
+    screenshots->setFocusPolicy(Qt::NoFocus);
+    screenshots->setPopupMode(QToolButton::InstantPopup);
+    auto *choices = new QMenu(screenshots);
+    choices->addActions({m_screenshot, m_screenshotOfAll});
+    choices->addSeparator();
+    choices->addAction(m_openScreenshots);
+    screenshots->setMenu(choices);
+    m_bar->addWidget(screenshots);
+    m_bar->addActions({m_fullScreen, m_editSettings});
     for (QAction *action : {m_showDevices, m_previous, m_next}) {
         if (auto *button = qobject_cast<QToolButton *>(m_bar->widgetForAction(action)))
             button->setToolButtonStyle(Qt::ToolButtonIconOnly);
     }
+}
+
+void MainWindow::takeScreenshots(bool all)
+{
+    QList<Screenshot::Picture> pictures;
+    const bool playback = isPlayback();
+    const int selected = playback ? m_playback->selected() : m_grid->selected();
+    const int tiles = tileCount(playback ? m_playback->layoutKind() : m_grid->layoutKind());
+    const bool single = !all || (playback ? m_playback->isEnlarged() : m_grid->isEnlarged());
+    for (int i = 0; i < tiles; ++i) {
+        const auto camera = playback ? m_playback->camera(i) : m_grid->shownCamera(i);
+        LiveView *view = playback ? m_playback->view(i) : m_grid->view(i);
+        if ((single && i != selected) || !camera || !view->hasPicture())
+            continue;
+        Screenshot::Picture picture{view, *camera,
+                                    playback ? m_playback->player().position()
+                                             : QDateTime::currentDateTime()};
+        // A running stream proves that the login works.
+        if (!playback && view->player().state() == VlcPlayer::State::Playing)
+            picture.access = accessLookup(m_devices)(camera->device);
+        pictures.append(picture);
+    }
+    if (pictures.isEmpty())
+        return showNotice(tr("Für einen Screenshot fehlt das Bild"));
+    auto *screenshot = new Screenshot(pictures, Screenshot::defaultFolder(), this);
+    connect(screenshot, &Screenshot::finished, this, [this](const QStringList &files, int failed) {
+        if (failed > 0)
+            showNotice(tr("%1 von %2 Screenshots nicht gespeichert").arg(failed).arg(files.size() + failed));
+        else if (files.size() == 1)
+            showNotice(tr("Screenshot gespeichert"));
+        else
+            showNotice(tr("%1 Screenshots gespeichert").arg(files.size()));
+    });
+    screenshot->start();
 }
 
 void MainWindow::showNotice(const QString &text)
@@ -641,6 +703,8 @@ void MainWindow::showTileMenu(const QPoint &globalPosition)
     QMenu *layouts = menu->addMenu(tr("Raster"));
     layouts->addActions(m_layouts->actions());
     menu->addActions({m_subStream, m_sound, m_reconnect, m_fullScreen});
+    menu->addSeparator();
+    menu->addActions({m_screenshot, m_screenshotOfAll});
     menu->addSeparator();
     menu->addAction(m_editSettings);
     menu->popup(globalPosition);

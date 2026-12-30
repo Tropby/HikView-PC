@@ -573,6 +573,18 @@ Still without a picture: %3</translation>
         <translation>Sound of the selected tile (M)</translation>
     </message>
     <message>
+        <source>Screenshot der gewählten Kamera</source>
+        <translation>Screenshot of the selected camera</translation>
+    </message>
+    <message>
+        <source>Screenshot aller sichtbaren Kameras</source>
+        <translation>Screenshot of all visible cameras</translation>
+    </message>
+    <message>
+        <source>Ordner mit den Screenshots öffnen</source>
+        <translation>Open the folder with the screenshots</translation>
+    </message>
+    <message>
         <source>Vollbild</source>
         <translation>Full screen</translation>
     </message>
@@ -623,6 +635,30 @@ Still without a picture: %3</translation>
     <message>
         <source>Feld leeren (Entf)</source>
         <translation>Clear tile (Del)</translation>
+    </message>
+    <message>
+        <source>Screenshot (B), von allen sichtbaren Kameras (Umschalt+B)</source>
+        <translation>Screenshot (B), of all visible cameras (Shift+B)</translation>
+    </message>
+    <message>
+        <source>Screenshot</source>
+        <translation>Screenshot</translation>
+    </message>
+    <message>
+        <source>Für einen Screenshot fehlt das Bild</source>
+        <translation>There is no picture for a screenshot</translation>
+    </message>
+    <message>
+        <source>%1 von %2 Screenshots nicht gespeichert</source>
+        <translation>%1 of %2 screenshots not saved</translation>
+    </message>
+    <message>
+        <source>Screenshot gespeichert</source>
+        <translation>Screenshot saved</translation>
+    </message>
+    <message>
+        <source>%1 Screenshots gespeichert</source>
+        <translation>%1 screenshots saved</translation>
     </message>
     <message>
         <source>Szene umbenennen</source>

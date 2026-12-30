@@ -75,6 +75,8 @@ add_library(hikview_storage STATIC
 target_link_libraries(hikview_storage PUBLIC hikview_core PRIVATE crypt32)
 
 add_library(hikview_player STATIC
+    src/player/SpeedRelay.cpp
+    src/player/SpeedRelay.h
     src/player/VlcPlayer.cpp
     src/player/VlcPlayer.h
     src/player/VlcRecorder.cpp
@@ -127,6 +129,8 @@ add_library(hikview_ui STATIC
     src/ui/RecordingTrack.h
     src/ui/SceneBar.cpp
     src/ui/SceneBar.h
+    src/ui/Screenshot.cpp
+    src/ui/Screenshot.h
     src/ui/SettingsDialog.cpp
     src/ui/SettingsDialog.h
     src/ui/Theme.cpp

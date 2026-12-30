@@ -1,17 +1,21 @@
 #include "FakeCamera.h"
 #include "FakeDevice.h"
+#include "player/SpeedRelay.h"
 #include "isapi/RecordingSearch.h"
 #include "ui/LiveView.h"
 #include "player/VlcRecorder.h"
 #include "ui/PlaybackView.h"
+#include "ui/Screenshot.h"
 #include "ui/Timeline.h"
 
 #include <QComboBox>
 #include <QDateEdit>
+#include <QNetworkProxy>
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QtEndian>
 #include <QTimeZone>
 
 using Error = RecordingSearch::Error;
@@ -170,6 +174,165 @@ private slots:
         m_view->setActive(true);
         QVERIFY(player().isPlaying());
         QCOMPARE(m_web->requests.size(), 1);
+    }
+
+    void playsFaster()
+    {
+        createView();
+        m_web->documents[m_path] =
+            FakeDevice::found({"2026-12-28T08:00:00Z 2026-12-28T09:00:00Z timing"});
+        m_rtsp->silent = false;
+        m_rtsp->password = m_web->password;
+        m_rtsp->plays = true;
+        m_view->setActive(true);
+        m_view->setCamera(Camera{m_device, 2, "Hof"});
+        QTRY_VERIFY(player().isPlaying());
+        emit m_view->findChild<Timeline *>()->timeChosen(at("2026-12-28T08:10:00Z"));
+        QTest::keyClick(m_view.get(), Qt::Key_Plus);
+        QTest::keyClick(m_view.get(), Qt::Key_Plus);
+        QTRY_COMPARE_WITH_TIMEOUT(m_view->view()->player().state(), State::Playing, 10'000);
+        QCOMPARE(m_rtsp->speeds.last(), "4.000");
+        const auto speed = [&] {
+            QTest::qWait(300);
+            [&] { QTRY_COMPARE_WITH_TIMEOUT(m_view->view()->player().state(), State::Playing, 10'000); }();
+            QTest::qWait(500);
+            const QDateTime from = player().position();
+            QElapsedTimer timer;
+            timer.start();
+            QTest::qWait(3000);
+            return double(from.msecsTo(player().position())) / double(timer.elapsed());
+        };
+        const double four = speed();
+        QVERIFY2(four > 3.5 && four < 4.5, qPrintable(QString::number(four)));
+        QTest::keyClick(m_view.get(), Qt::Key_Plus);
+        const double eight = speed();
+        QVERIFY2(eight > 7 && eight < 9, qPrintable(QString::number(eight)));
+        for (int i = 0; i < 3; ++i)
+            QTest::keyClick(m_view.get(), Qt::Key_Minus);
+        const double one = speed();
+        QVERIFY2(one > 0.8 && one < 1.2, qPrintable(QString::number(one)));
+        QCOMPARE(m_view->view()->player().state(), State::Playing);
+        QCOMPARE(m_rtsp->speeds.last(), "8.000"); // nothing special for normal speed
+        QCOMPARE(m_rtsp->badLogins, 0);
+
+        // Pictures of this camera, twice in the same second, and one of a camera without a stream
+        QTemporaryDir folder;
+        LiveView empty;
+        const Camera camera{m_device, 2, "Hof/Tor"};
+        const QDateTime time = at("2026-12-28T08:10:00Z");
+        const auto [files, failed] = screenshots(
+            {{m_view->view(), camera, time}, {m_view->view(), camera, time}, {&empty, camera, time}},
+            folder.path());
+        QCOMPARE(failed, 1);
+        QCOMPARE(QDir(folder.path()).entryList(QDir::Files),
+                 QStringList({"Hof_Tor 2026-12-28T08-10-00 (2).png", "Hof_Tor 2026-12-28T08-10-00.png"}));
+        for (const QString &file : files)
+        {
+            const QImage image(file); // a square one, so there were black bars beside it
+            QVERIFY(image.width() > 100 && qAbs(image.width() - image.height()) <= 2);
+            const QColor middle = image.pixelColor(image.rect().center());
+            QVERIFY(middle.red() > 10 && qAbs(middle.red() - middle.green()) < 5); // grey, not green
+        }
+    }
+
+    void liveScreenshotAsksTheCamera()
+    {
+        QTemporaryDir folder;
+        LiveView view;
+        const Screenshot::Picture picture{&view, camera(2), at("2026-12-28T08:10:00Z"),
+                                          GridView::Access{m_device, *m_login, {}}};
+        const QString path = "/ISAPI/Streaming/channels/201/picture";
+        m_web->documents[path] = "\xFF\xD8 picture";
+        const auto [files, failed] = screenshots({picture}, folder.filePath("neu"));
+        QCOMPARE(failed, 0);
+        QCOMPARE(files, QStringList{folder.filePath("neu/K2 2026-12-28T08-10-00.jpg")});
+        QCOMPARE(m_web->requests, QStringList{"GET " + path});
+
+        // Something else than a picture: what is on the screen is taken, here nothing.
+        m_web->documents[path] = "<html>";
+        QCOMPARE(screenshots({picture}, folder.path()).second, 1);
+        QVERIFY(QDir(folder.path()).entryList(QDir::Files).isEmpty());
+    }
+
+    void relayShortensTimes()
+    {
+        m_rtsp->silent = false;
+        m_rtsp->open = true;
+        SpeedRelay relay("127.0.0.1", m_rtsp->serverPort(), 4);
+        QSignalSpy refused(&relay, &SpeedRelay::refused);
+        QTcpSocket player;
+        player.setProxy(QNetworkProxy::NoProxy);
+        player.connectToHost(QHostAddress::LocalHost, relay.listen());
+        QByteArray received;
+        connect(&player, &QTcpSocket::readyRead, this, [&] { received += player.readAll(); });
+        const auto ask = [&](const QByteArray &request) {
+            received.clear();
+            player.write(request + "\r\n\r\n");
+        };
+        ask("DESCRIBE rtsp://x/a RTSP/1.0\r\nCSeq: 1");
+        QTRY_VERIFY(received.contains("trackID=video\r\n"));
+        QVERIFY(!received.contains("audio"));
+        const qsizetype body = received.indexOf("\r\n\r\n") + 4;
+        QVERIFY(received.contains("Content-Length: " + QByteArray::number(received.size() - body) + "\r\n"));
+        ask("SETUP rtsp://x/a/trackID=video RTSP/1.0\r\nCSeq: 2\r\n"
+            "Transport: RTP/AVP/TCP;unicast;interleaved=0-1");
+        QTRY_VERIFY(received.contains("CSeq: 2"));
+        ask("PLAY rtsp://x/a RTSP/1.0\r\nCSeq: 3\r\nRange: npt=0.000-");
+        QTest::qWait(4000); // longer than it takes to judge the speed
+        QCOMPARE(m_rtsp->speeds, QByteArrayList{"4.000"});
+        QCOMPARE(m_rtsp->methods.count("PLAY"), 2);
+        QCOMPARE(received.count("RTSP/1.0"), 1); // the player knows nothing of the second one
+        QCOMPARE(refused.count(), 0);
+        QList<quint32> times;
+        for (qsizetype i = received.indexOf(char(36)); i >= 0 && i + 16 <= received.size();
+             i += 4 + qFromBigEndian<quint16>(received.constData() + i + 2)) {
+            QCOMPARE(received.at(i), char(36));
+            const auto time = qFromBigEndian<quint32>(received.constData() + i + 8);
+            if (times.isEmpty() || times.last() != time)
+                times << time;
+        }
+        QVERIFY(times.size() > 200);
+        for (qsizetype i = 1; i < times.size(); ++i)
+            QCOMPARE(times.at(i) - times.at(i - 1), 900u); // a quarter of 3600
+    }
+
+    void refusedSpeedGoesOnAtNormalSpeed()
+    {
+        createView();
+        m_web->documents[m_path] =
+            FakeDevice::found({"2026-12-28T08:00:00Z 2026-12-28T09:00:00Z timing"});
+        m_rtsp->silent = false;
+        m_rtsp->password = m_web->password;
+        m_rtsp->plays = m_rtsp->onlyNormalSpeed = true;
+        m_view->setActive(true);
+        m_view->setCamera(Camera{m_device, 2, "Hof"});
+        QTRY_VERIFY(player().isPlaying());
+        QTest::keyClick(m_view.get(), Qt::Key_Plus);
+        QCOMPARE(player().rate(), 2.0);
+        QTRY_COMPARE_WITH_TIMEOUT(player().rate(), 1.0, 10'000);
+        QVERIFY(player().isPlaying());
+        QTRY_COMPARE_WITH_TIMEOUT(m_view->view()->player().state(), State::Playing, 10'000);
+        QCOMPARE(m_rtsp->speeds, QByteArrayList{"2.000"});
+    }
+
+    void wrongLoginIsTriedOnceWhenFast()
+    {
+        createView();
+        m_web->documents[m_path] =
+            FakeDevice::found({"2026-12-28T08:00:00Z 2026-12-28T09:00:00Z timing"});
+        m_rtsp->silent = false;
+        m_rtsp->password = m_web->password;
+        m_rtsp->plays = true;
+        m_view->setActive(true);
+        QSignalSpy rejected(m_view.get(), &PlaybackView::loginRejected);
+        m_view->setCamera(Camera{m_device, 2, "Hof"});
+        QTRY_COMPARE_WITH_TIMEOUT(m_view->view()->player().state(), State::Playing, 10'000);
+        m_login->password = "falsch";
+        QTest::keyClick(m_view.get(), Qt::Key_Plus);
+        QTRY_COMPARE_WITH_TIMEOUT(rejected.count(), 1, 10'000);
+        QTest::qWait(1000);
+        QCOMPARE(m_rtsp->badLogins, 1);
+        QVERIFY(!player().isPlaying());
     }
 
     void otherDaysAndCamerasKeepTheTimeOfDay()
@@ -431,6 +594,15 @@ private slots:
     void cleanup() { m_view.reset(); }
 
 private:
+    std::pair<QStringList, int> screenshots(const QList<Screenshot::Picture> &pictures,
+                                            const QString &folder)
+    {
+        auto *screenshot = new Screenshot(pictures, folder, this);
+        QSignalSpy finished(screenshot, &Screenshot::finished);
+        screenshot->start();
+        [&] { QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 10'000); }();
+        return {finished.value(0).value(0).toStringList(), finished.value(0).value(1).toInt()};
+    }
     std::pair<Error, QList<Recording>> search()
     {
         const QDateTime day = at("2026-12-28T00:00:00Z");

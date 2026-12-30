@@ -89,6 +89,9 @@ channels can then be set by right-clicking the device.
 Small tiles show the substream, large ones the main stream. Next to the camera name you see which one
 is running: **LQ** (substream) or **HQ** (main stream). Only the selected tile can be heard.
 
+Screenshots are saved in “Pictures\HikView-PC”. Live, the camera sends the picture in full resolution;
+during playback it is as large as on the screen.
+
 </details>
 
 <details>
@@ -123,9 +126,10 @@ cameras of the live view; they are placed and swapped in the same way. The timel
 recordings of the selected tile in full colour and those of the others in pale. The pictures can be
 about one second apart.
 
-The account needs the playback permission on the device. Fast playback only works if the recorder
-supports it over RTSP; otherwise the program returns to normal speed. If “Keep the cameras of all
-scenes connected” is off, the live pictures are disconnected meanwhile.
+The account needs the playback permission on the device. For fast playback (2×, 4×, 8×) the
+recorder sends all pictures accordingly faster, which takes more network traffic; there is no sound
+then. If the recorder cannot do that, it stays at normal speed. If “Keep the cameras of all scenes connected”
+is off, the live pictures are disconnected meanwhile.
 
 </details>
 
@@ -142,8 +146,9 @@ the period, each part gets a file of its own.
 
 The program downloads the period as fast as the network and the recorder allow. If the recorder does
 not offer that, it is recorded at normal speed, and the export takes as long as the period. The bottom
-left shows which way is in use. Several exports are done one after the other. During the download about
-twice the disk space is needed temporarily.
+left shows which way is in use. Several exports are done one after the other. Some recorders only hand out whole files. Then everything outside the period is thrown away on
+arrival; if the period is far back in a large file, it takes a while until there is progress. During
+the download about twice the disk space is needed temporarily.
 
 </details>
 
@@ -226,6 +231,8 @@ point at them. As in the Task Manager, CPU and GPU relate to the whole processor
 | Zoom | <kbd>+</kbd> and <kbd>−</kbd> at the bottom left | Hold <kbd>+</kbd> or <kbd>−</kbd> |
 | Focus | <kbd>+</kbd> and <kbd>−</kbd> at the bottom left | Hold <kbd>Ctrl</kbd>+<kbd>+</kbd> or <kbd>Ctrl</kbd>+<kbd>−</kbd> |
 | Call up a preset | Click at the bottom left | <kbd>P</kbd>, arrow keys, <kbd>Enter</kbd> |
+| Screenshot of the selected camera | Button or right-click the tile | <kbd>B</kbd> |
+| Screenshot of all visible cameras | Button or right-click the tile | <kbd>Shift</kbd>+<kbd>B</kbd> |
 | Reconnect | Right-click the tile | <kbd>F5</kbd> |
 
 ### ⏪ Playback

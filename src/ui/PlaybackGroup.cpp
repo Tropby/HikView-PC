@@ -123,9 +123,11 @@ void PlaybackGroup::seek(const QDateTime &time)
 
 void PlaybackGroup::setRate(double rate)
 {
+    if (rate == m_rate)
+        return;
     m_rate = rate;
-    for (RecordingTrack *track : std::as_const(m_tracks))
-        track->setRate(rate);
+    if (m_playing)
+        seek(m_clock); // the recorder is asked for the speed at the beginning
     emit stateChanged();
 }
 

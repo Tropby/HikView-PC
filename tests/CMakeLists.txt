@@ -37,6 +37,7 @@ hikview_test(tst_storage LIBS hikview_storage)
 hikview_test(tst_system LIBS hikview_system)
 hikview_test(tst_devicepanel LIBS hikview_ui)
 hikview_test(tst_gridview LIBS hikview_ui)
-hikview_test(tst_playback LIBS hikview_ui)
+hikview_test(tst_playback LIBS hikview_ui Qt6::Network)
 hikview_test(tst_ptz LIBS hikview_ui Qt6::Network)
 set_tests_properties(tst_mainwindow tst_devicepanel tst_gridview tst_playback tst_ptz PROPERTIES RESOURCE_LOCK window_focus)
+set_tests_properties(tst_playback PROPERTIES TIMEOUT 120) # plays recordings in real time

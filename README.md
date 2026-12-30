@@ -89,6 +89,9 @@ Anzahl der Kanäle lässt sich dann per Rechtsklick auf das Gerät festlegen.
 Kleine Felder zeigen den Substream, große den Hauptstream. Neben dem Kameranamen steht, welcher
 läuft: **LQ** (Substream) oder **HQ** (Hauptstream). Zu hören ist nur das gewählte Feld.
 
+Screenshots landen im Ordner „Bilder\HikView-PC“. Live kommt das Bild in voller Auflösung von der
+Kamera, bei der Wiedergabe ist es so groß wie auf dem Bildschirm.
+
 </details>
 
 <details>
@@ -124,9 +127,9 @@ mit den Kameras des Livebilds gefüllt; belegt und getauscht wird wie dort. Krä
 Zeitleiste die Aufnahmen des gewählten Felds, blass die der übrigen. Die Bilder können um etwa eine
 Sekunde gegeneinander versetzt sein.
 
-Das Benutzerkonto braucht am Gerät das Recht zur Wiedergabe. Schnelles Abspielen klappt nur, wenn der
-Rekorder es über RTSP unterstützt; sonst schaltet das Programm auf normale Geschwindigkeit zurück.
-Ist „Kameras aller Szenen verbunden halten“ aus, werden die Livebilder währenddessen getrennt.
+Das Benutzerkonto braucht am Gerät das Recht zur Wiedergabe. Beim schnellen Abspielen (2×, 4×, 8×)
+schickt der Rekorder alle Bilder entsprechend schneller, das braucht mehr Netzwerk; Ton gibt es dabei
+nicht. Kann der Rekorder das nicht, bleibt es bei normaler Geschwindigkeit. Ist „Kameras aller Szenen verbunden halten“ aus, werden die Livebilder währenddessen getrennt.
 
 </details>
 
@@ -144,6 +147,8 @@ Zeitraum, entsteht für jeden Teil eine Datei.
 Das Programm lädt den Zeitraum so schnell herunter, wie Netz und Rekorder es zulassen. Bietet der
 Rekorder das nicht an, wird in normaler Geschwindigkeit aufgezeichnet; der Export dauert dann so lange
 wie der Zeitraum. Welcher Weg läuft, steht unten links. Mehrere Exporte werden nacheinander erledigt.
+Manche Rekorder geben nur ganze Dateien heraus. Dann wird alles außerhalb des Zeitraums gleich beim
+Empfang verworfen; liegt er weit hinten in einer großen Datei, dauert es bis zum Fortschritt etwas.
 Während des Downloads wird vorübergehend etwa der doppelte Platz auf der Festplatte gebraucht.
 
 </details>
@@ -228,6 +233,8 @@ darauf zeigt. CPU und GPU sind wie im Task-Manager auf den ganzen Prozessor bezo
 | Zoom | <kbd>+</kbd> und <kbd>−</kbd> unten links | <kbd>+</kbd> und <kbd>−</kbd> halten |
 | Fokus | <kbd>+</kbd> und <kbd>−</kbd> unten links | <kbd>Strg</kbd>+<kbd>+</kbd> und <kbd>Strg</kbd>+<kbd>−</kbd> halten |
 | Preset aufrufen | Klick unten links | <kbd>P</kbd>, Pfeiltasten, <kbd>Enter</kbd> |
+| Screenshot der gewählten Kamera | Schaltfläche oder Rechtsklick aufs Feld | <kbd>B</kbd> |
+| Screenshot aller sichtbaren Kameras | Schaltfläche oder Rechtsklick aufs Feld | <kbd>Umschalt</kbd>+<kbd>B</kbd> |
 | Neu verbinden | Rechtsklick aufs Feld | <kbd>F5</kbd> |
 
 ### ⏪ Wiedergabe
