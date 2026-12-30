@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.12.0] – 2026-12-30
+
 ### Added
 
 - View recordings picture by picture, forwards and backwards, with <kbd>,</kbd> and <kbd>.</kbd>. Single

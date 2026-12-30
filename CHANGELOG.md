@@ -7,6 +7,8 @@ Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionsnu
 
 ## [Unveröffentlicht]
 
+## [0.12.0] – 2026-12-30
+
 ### Neu
 
 - Aufnahmen Bild für Bild ansehen, vor und zurück, mit <kbd>,</kbd> und <kbd>.</kbd>. Die Einzelbilder haben
