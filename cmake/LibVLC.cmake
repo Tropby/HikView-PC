@@ -62,6 +62,7 @@ set(LIBVLC_PLUGINS
     video_filter/libscale
     video_output/libdirect3d9
     video_output/libdrawable
+    video_output/libvmem
     video_output/libwingdi
     # Audio output
     audio_filter/libaudio_format

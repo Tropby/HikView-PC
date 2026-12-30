@@ -33,6 +33,7 @@
 - 🎬 **Scenes** saved as tabs and shown one after the other automatically
 - ⏪ **Playback** from the recorder, up to nine cameras on a common clock
 - 🔎 **Enlarge the picture** with the mouse wheel, live and in playback
+- 🎞️ **Single pictures and slow motion** in playback, forwards and backwards
 - 💾 **Export** of a period as MP4, with no loss of picture quality
 - 🎨 **Light or dark** with an accent colour of your choice
 - 🌍 **English and German**
@@ -97,8 +98,8 @@ is running: **LQ** (substream) or **HQ** (main stream). Only the selected tile c
 
 The mouse wheel enlarges a part of the picture up to eight times, dragging moves it. This works in every
 tile, live and in playback, and does not move the camera. The main stream shows more detail. While
-paused, the still picture is enlarged in screen resolution; it is sharper if you enlarge it before
-pausing. Scenes do not change automatically meanwhile.
+paused, the still picture only has the resolution of the screen; <kbd>,</kbd> or <kbd>.</kbd> fetches the
+single picture in full resolution. Scenes do not change automatically meanwhile.
 
 Screenshots are saved in “Pictures\HikView-PC”. Live, the camera sends the picture in full resolution;
 during playback it is as large as on the screen. If the picture is enlarged, the screenshot shows the
@@ -137,6 +138,11 @@ With 2×2 and 3×3 several cameras play side by side on a common clock. New tile
 cameras of the live view; they are placed and swapped in the same way. The timeline shows the
 recordings of the selected tile in full colour and those of the others in pale. The pictures can be
 about one second apart.
+
+<kbd>,</kbd> and <kbd>.</kbd> go back and forward picture by picture. The first time, the program loads
+the pictures around that point; after that there is no waiting. Single pictures have the full resolution,
+also when enlarged and in screenshots. With several cameras this applies to the selected tile, the others
+stand still. Slow motion is available at ½× and ¼×, without sound.
 
 The account needs the playback permission on the device. For fast playback (2×, 4×, 8×) the
 recorder sends all pictures accordingly faster, which takes more network traffic; there is no sound
@@ -255,7 +261,8 @@ point at them. As in the Task Manager, CPU and GPU relate to the whole processor
 | --- | --- | --- |
 | Play and pause | Button | <kbd>Space</kbd> |
 | Forward and back 10 seconds | Buttons | <kbd>←</kbd> <kbd>→</kbd>, one minute with <kbd>Shift</kbd> |
-| Speed | Selection | <kbd>+</kbd> and <kbd>−</kbd> |
+| Back and forward one picture | Buttons | <kbd>,</kbd> and <kbd>.</kbd> |
+| Speed, also slow motion | Selection | <kbd>+</kbd> and <kbd>−</kbd> |
 | Change day | Buttons, calendar | <kbd>Ctrl</kbd>+<kbd>←</kbd>/<kbd>→</kbd> |
 | Select tile | Click | <kbd>Tab</kbd> |
 | Enlarge the picture | Mouse wheel, drag | as in the live view |

@@ -1,6 +1,7 @@
 #include "player/VlcSession.h"
 
 #include "player/SpeedRelay.h"
+#include "player/VlcMedia.h"
 
 #include <vlc/vlc.h>
 
@@ -60,36 +61,22 @@ bool VlcSession::start()
         return false;
     installLoginHandler();
 
-    QUrl url = m_source.url;
-    if (m_source.speed > 1) {
-        auto *relay = new SpeedRelay(url.host(), quint16(url.port(554)), m_source.speed, this);
+    SpeedRelay *relay = nullptr;
+    libvlc_media_t *media = VlcMedia::open(m_vlc, m_source, this, &relay);
+    if (!media)
+        return false;
+    if (relay) {
         connect(relay, &SpeedRelay::refused, this, [this] {
             if (!m_retired)
                 emit speedRefused();
         });
-        const quint16 port = relay->listen();
-        if (port == 0)
-            return false;
-        url.setHost(QStringLiteral("127.0.0.1"));
-        url.setPort(port);
     }
-    libvlc_media_t *media = libvlc_media_new_location(m_vlc, url.toEncoded().constData());
-    if (!media)
-        return false;
-    const auto addOption = [media](const QString &option) {
-        libvlc_media_add_option(media, option.toUtf8().constData());
-    };
-    addOption(QStringLiteral(":rtsp-tcp"));
-    addOption(m_source.recording ? QStringLiteral(":network-caching=1000")
-                                 : QStringLiteral(":network-caching=300"));
+    VlcMedia::addOption(media, m_source.recording ? QStringLiteral(":network-caching=1000")
+                                                  : QStringLiteral(":network-caching=300"));
     // By default every stream gets a thread per processor core, which costs more than twice
     // the computing power when many small pictures are decoded at the same time.
     if (m_source.subStream)
-        addOption(QStringLiteral(":avcodec-threads=1"));
-    if (!m_source.user.isEmpty()) {
-        addOption(QStringLiteral(":rtsp-user=") + m_source.user);
-        addOption(QStringLiteral(":rtsp-pwd=") + m_source.password);
-    }
+        VlcMedia::addOption(media, QStringLiteral(":avcodec-threads=1"));
 
     m_player = libvlc_media_player_new_from_media(media);
     libvlc_media_release(media);

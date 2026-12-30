@@ -33,6 +33,10 @@ public:
     void holdPicture() { holdPictures({this}); }
     static void holdPictures(const QList<LiveView *> &views); // of one window, all at once
     void dropPicture();
+    // Instead of a stream: a single picture in full resolution.
+    void showPicture(const QImage &picture);
+    const QImage &heldPicture() const { return m_picture; }
+    QRectF heldArea() const { return m_pictureArea; } // from 0 to 1 is the picture itself
     bool hasPicture() const; // a current or a held one
 
     // The picture can be enlarged on the screen, with the wheel and the Alt key. The camera

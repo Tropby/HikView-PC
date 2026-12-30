@@ -313,7 +313,9 @@ QList<QImage> LiveView::pictures(const QList<LiveView *> &views)
     QList<QImage> result;
     for (const LiveView *view : views) {
         const qsizetype i = playing.indexOf(view);
-        result.append(withoutBorder(i < 0 ? view->m_picture : images.value(i)));
+        const bool single = i < 0 && view->m_pictureArea == QRectF(0, 0, 1, 1);
+        result.append(single ? view->m_picture
+                             : withoutBorder(i < 0 ? view->m_picture : images.value(i)));
     }
     return result;
 }
@@ -348,6 +350,15 @@ QList<QImage> LiveView::copyFromScreen(const QList<LiveView *> &playing)
     DeleteDC(memory);
     ReleaseDC(nullptr, screen);
     return result;
+}
+
+void LiveView::showPicture(const QImage &picture)
+{
+    m_picture = picture;
+    m_pictureArea = {0, 0, 1, 1};
+    if (m_pictureSize.isEmpty())
+        m_pictureSize = picture.size();
+    update();
 }
 
 void LiveView::dropPicture()

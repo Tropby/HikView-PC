@@ -29,6 +29,8 @@ public:
     // Goes to this moment, or to the next recording after it. While paused it only fetches the
     // pictures.
     void seek(const QDateTime &time);
+    // Pauses and goes one picture forwards or backwards. Only the leader does.
+    void step(int direction);
     void setRate(double rate);
 
     bool isPlaying() const { return m_playing; }

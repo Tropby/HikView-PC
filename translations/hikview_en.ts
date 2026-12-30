@@ -858,6 +858,22 @@ The unfinished file will be deleted.</translation>
         <translation>Save a period as a file (E)</translation>
     </message>
     <message>
+        <source>Pause und ein Bild zurück (,)</source>
+        <translation>Pause and go back one picture (,)</translation>
+    </message>
+    <message>
+        <source>Ein Bild zurück</source>
+        <translation>Back one picture</translation>
+    </message>
+    <message>
+        <source>Pause und ein Bild vor (.)</source>
+        <translation>Pause and go forward one picture (.)</translation>
+    </message>
+    <message>
+        <source>Ein Bild vor</source>
+        <translation>Forward one picture</translation>
+    </message>
+    <message>
         <source>Geschwindigkeit (+ und −)</source>
         <translation>Speed (+ and −)</translation>
     </message>
@@ -1081,6 +1097,25 @@ The “Playback” permission is granted on the device.</translation>
     <message>
         <source>Die Kamera führt das nicht aus.</source>
         <translation>The camera does not carry this out.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingTrack</name>
+    <message>
+        <source>Lädt Einzelbilder …</source>
+        <translation>Loading single pictures …</translation>
+    </message>
+    <message>
+        <source>Die Einzelbilder konnten nicht geladen werden</source>
+        <translation>The single pictures could not be loaded</translation>
+    </message>
+    <message>
+        <source>Hier endet die Aufnahme</source>
+        <translation>The recording ends here</translation>
+    </message>
+    <message>
+        <source>Hier beginnt die Aufnahme</source>
+        <translation>The recording begins here</translation>
     </message>
 </context>
 <context>

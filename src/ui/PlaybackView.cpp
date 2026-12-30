@@ -146,8 +146,19 @@ QWidget *PlaybackView::createControls()
     m_export->setObjectName(QStringLiteral("export"));
     m_export->setCheckable(true);
     m_rate = new QComboBox(this);
-    for (const int rate : {1, 2, 4, 8})
+    m_previousFrame = button({}, tr("Pause und ein Bild zurück (,)"));
+    m_previousFrame->setIcon(Theme::icon(Theme::Glyph::PreviousFrame));
+    m_previousFrame->setAccessibleName(tr("Ein Bild zurück"));
+    m_nextFrame = button({}, tr("Pause und ein Bild vor (.)"));
+    m_nextFrame->setIcon(Theme::icon(Theme::Glyph::NextFrame));
+    m_nextFrame->setAccessibleName(tr("Ein Bild vor"));
+    for (QPushButton *step : {m_previousFrame, m_nextFrame})
+        step->setAutoRepeat(true);
+    m_rate->addItem(QStringLiteral("¼×"), 0.25);
+    m_rate->addItem(QStringLiteral("½×"), 0.5);
+    for (const double rate : {1.0, 2.0, 4.0, 8.0})
         m_rate->addItem(QStringLiteral("%1×").arg(rate), rate);
+    m_rate->setCurrentIndex(m_rate->findData(1.0));
     m_rate->setToolTip(tr("Geschwindigkeit (+ und −)"));
     m_rate->setAccessibleName(tr("Geschwindigkeit"));
     m_rate->setFocusPolicy(Qt::NoFocus);
@@ -162,7 +173,9 @@ QWidget *PlaybackView::createControls()
     connect(m_forward, &QPushButton::clicked, this, [this] { jump(10); });
     connect(m_export, &QPushButton::toggled, this, &PlaybackView::setExporting);
     connect(m_rate, &QComboBox::currentIndexChanged, this,
-            [this] { m_player->setRate(m_rate->currentData().toInt()); });
+            [this] { m_player->setRate(m_rate->currentData().toDouble()); });
+    connect(m_previousFrame, &QPushButton::clicked, this, [this] { m_player->step(-1); });
+    connect(m_nextFrame, &QPushButton::clicked, this, [this] { m_player->step(+1); });
 
     auto *controls = new QWidget(this);
     auto *row = new QHBoxLayout(controls);
@@ -171,7 +184,8 @@ QWidget *PlaybackView::createControls()
     for (QWidget *widget : std::initializer_list<QWidget *>{m_previousDay, m_date, m_nextDay})
         row->addWidget(widget);
     row->addStretch(1);
-    for (QWidget *widget : std::initializer_list<QWidget *>{m_back, m_play, m_forward, m_rate})
+    for (QWidget *widget : std::initializer_list<QWidget *>{m_back, m_previousFrame, m_play, m_nextFrame, m_forward,
+                                                          m_rate})
         row->addWidget(widget);
     row->addStretch(1);
     row->addWidget(m_export);
@@ -684,13 +698,14 @@ void PlaybackView::updateControls()
 {
     const bool any = !m_player->blocks().isEmpty();
     m_play->setIcon(Theme::icon(m_player->isPlaying() ? Theme::Glyph::Pause : Theme::Glyph::Play));
-    for (QWidget *widget : std::initializer_list<QWidget *>{m_play, m_back, m_forward, m_rate, m_export})
+    for (QWidget *widget : std::initializer_list<QWidget *>{m_play, m_back, m_forward, m_previousFrame,
+                                                          m_nextFrame, m_rate, m_export})
         widget->setEnabled(any);
     m_nextDay->setEnabled(day() < m_date->maximumDate());
     m_time->setText(any ? m_player->position().toString(QStringLiteral("HH:mm:ss")) : QString());
     if (m_rate->currentData().toDouble() != m_player->rate()) {
         const QSignalBlocker blocker(m_rate);
-        m_rate->setCurrentIndex(m_rate->findData(int(m_player->rate())));
+        m_rate->setCurrentIndex(m_rate->findData(m_player->rate()));
     }
 }
 
@@ -710,6 +725,8 @@ void PlaybackView::keyPressEvent(QKeyEvent *event)
         break;
     case Qt::Key_Left: byDay ? stepDay(-1) : jump(-step); break;
     case Qt::Key_Right: byDay ? stepDay(+1) : jump(step); break;
+    case Qt::Key_Comma: m_player->step(-1); break;
+    case Qt::Key_Period: m_player->step(+1); break;
     case Qt::Key_Plus: changeRate(+1); break;
     case Qt::Key_Minus: changeRate(-1); break;
     case Qt::Key_E: m_export->isEnabled() ? m_export->toggle() : void(); break;

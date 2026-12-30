@@ -109,6 +109,8 @@ private:
     QPushButton *m_play;
     QPushButton *m_back;
     QPushButton *m_forward;
+    QPushButton *m_previousFrame;
+    QPushButton *m_nextFrame;
     QComboBox *m_rate;
     QLabel *m_time;
     QPushButton *m_export;

@@ -12,6 +12,10 @@ PlaybackGroup::PlaybackGroup(const QList<LiveView *> &views, const GridView::Acc
         auto *track = new RecordingTrack(view, lookup, this);
         m_tracks.append(track);
         connect(track, &RecordingTrack::changed, this, &PlaybackGroup::stateChanged);
+        connect(track, &RecordingTrack::stepped, this, [this, track] {
+            m_clock = track->position();
+            emit positionChanged();
+        });
         connect(track, &RecordingTrack::rateRejected, this, [this] {
             if (m_rate == 1)
                 return; // another one was first
@@ -83,8 +87,18 @@ void PlaybackGroup::play()
     seek(m_clock);
 }
 
+void PlaybackGroup::step(int direction)
+{
+    if (m_playing)
+        pause();
+    if (!m_wantsPreview.at(m_leader))
+        m_tracks.at(m_leader)->step(direction);
+}
+
 void PlaybackGroup::pause()
 {
+    for (RecordingTrack *track : std::as_const(m_tracks))
+        track->forgetFrames();
     m_wantsPreview.fill(false);
     m_timer.stop();
     stopAll();

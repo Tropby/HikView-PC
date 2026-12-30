@@ -116,6 +116,10 @@ private:
                 speeds << scale;
             auto *timer = socket->findChild<QTimer *>();
             if (!timer) {
+                // The same moment has the same picture, no matter where playing begins.
+                const QTime start = QTime::fromString(field(request, "starttime=\\d+T(\\d{6})"), "HHmmss");
+                if (start.isValid())
+                    m_pictures[socket] = start.msecsSinceStartOfDay() / 40;
                 timer = new QTimer(socket);
                 timer->setTimerType(Qt::PreciseTimer);
                 connect(timer, &QTimer::timeout, socket, [this, socket] { send(socket); });

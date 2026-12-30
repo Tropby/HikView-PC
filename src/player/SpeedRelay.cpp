@@ -12,6 +12,8 @@
 namespace {
 
 constexpr int ticks = 90'000; // per second, for all kinds of video
+constexpr int lead = 300;      // ms. With more, libVLC hurries at the beginning.
+constexpr qsizetype maxWaiting = 200'000'000;
 
 QByteArray field(const QByteArray &head, const char *name)
 {
@@ -34,7 +36,7 @@ void removeField(QByteArray &head, const char *name)
     head = lines.join('\n');
 }
 
-// Sound cannot simply be played faster.
+// Sound cannot simply be played at another speed.
 QByteArray onlyVideo(const QByteArray &description)
 {
     QByteArray result;
@@ -54,6 +56,9 @@ SpeedRelay::SpeedRelay(const QString &host, quint16 port, double speed, QObject 
     : QObject(parent), m_host(host), m_port(port), m_speed(speed)
 {
     connect(&m_server, &QTcpServer::newConnection, this, &SpeedRelay::accept);
+    m_sendTimer.setInterval(10);
+    m_sendTimer.setTimerType(Qt::PreciseTimer);
+    connect(&m_sendTimer, &QTimer::timeout, this, &SpeedRelay::sendDue);
 }
 
 quint16 SpeedRelay::listen()
@@ -74,8 +79,9 @@ void SpeedRelay::accept()
     connect(m_player, &QTcpSocket::readyRead, this, &SpeedRelay::fromPlayer);
     connect(m_recorder, &QTcpSocket::readyRead, this, &SpeedRelay::fromRecorder);
     connect(m_player, &QTcpSocket::disconnected, m_recorder, &QTcpSocket::disconnectFromHost);
-    connect(m_recorder, &QTcpSocket::disconnected, m_player, &QTcpSocket::disconnectFromHost);
-    connect(m_recorder, &QTcpSocket::errorOccurred, m_player, &QTcpSocket::disconnectFromHost);
+    connect(m_player, &QTcpSocket::disconnected, &m_sendTimer, &QTimer::stop);
+    connect(m_recorder, &QTcpSocket::disconnected, this, &SpeedRelay::recorderGone);
+    connect(m_recorder, &QTcpSocket::errorOccurred, this, &SpeedRelay::recorderGone);
     m_recorder->connectToHost(m_host, m_port);
     m_recorder->setSocketOption(QAbstractSocket::LowDelayOption, 1);
     m_player->setSocketOption(QAbstractSocket::LowDelayOption, 1);
@@ -122,8 +128,12 @@ void SpeedRelay::fromRecorder()
             const qsizetype size = 4 + qFromBigEndian<quint16>(data + position + 2);
             if (available - position < size)
                 break;
-            if (passOn(data + position, size))
-                m_player->write(data + position, size);
+            if (passOn(data + position, size)) {
+                if (m_speed < 1)
+                    queue(data + position, size);
+                else
+                    m_player->write(data + position, size);
+            }
             position += size;
         } else if (first >= 'A' && first <= 'Z') {
             const qsizetype end = m_answers.indexOf("\r\n\r\n", position);
@@ -156,7 +166,8 @@ void SpeedRelay::answer(QByteArray head, QByteArray body)
             m_sinceAgreed.start();
         } else {
             m_judged = true;
-            emit refused();
+            if (m_speed > 1)
+                emit refused();
         }
         return;
     }
@@ -186,6 +197,11 @@ void SpeedRelay::askForSpeed()
                       + "\r\nScale: " + QByteArray::number(m_speed, 'f', 3) + "\r\n\r\n");
 }
 
+double SpeedRelay::frameRate() const
+{
+    return m_played > 0 ? double(m_pictures) * ticks / double(m_played) : 0;
+}
+
 bool SpeedRelay::passOn(char *packet, qsizetype size)
 {
     // The reports of the recorder contain the original times. They only serve to match the sound.
@@ -196,15 +212,54 @@ bool SpeedRelay::passOn(char *packet, qsizetype size)
     if (!m_firstTime)
         m_firstTime = m_lastTime = time;
     m_played += qint32(time - m_lastTime);
+    if (time != m_lastTime)
+        ++m_pictures;
     m_lastTime = time;
     qToBigEndian(quint32(*m_firstTime + std::llround(double(m_played) / m_speed)), field);
     return true;
 }
 
+void SpeedRelay::queue(const char *packet, qsizetype size)
+{
+    if (!m_sinceFirst.isValid())
+        m_sinceFirst.start();
+    const double time = double(m_played) * 1000 / ticks / m_speed;
+    m_waiting.push_back({qint64(time) - lead, QByteArray(packet, size)});
+    m_waitingBytes += size;
+    sendDue();
+    if (!m_waiting.empty() && !m_sendTimer.isActive() && m_player->isOpen())
+        m_sendTimer.start();
+    // Only if the recorder ignores the speed, after some minutes. What is here is still played;
+    // then the stream ends, and the player connects again where it is.
+    if (m_waitingBytes > maxWaiting)
+        m_recorder->disconnectFromHost();
+}
+
+void SpeedRelay::sendDue()
+{
+    while (!m_waiting.empty() && m_waiting.front().due <= m_sinceFirst.elapsed()) {
+        m_player->write(m_waiting.front().packet);
+        m_waitingBytes -= m_waiting.front().packet.size();
+        m_waiting.pop_front();
+    }
+    if (!m_waiting.empty())
+        return;
+    m_sendTimer.stop();
+    if (m_ending)
+        m_player->disconnectFromHost();
+}
+
+void SpeedRelay::recorderGone()
+{
+    m_ending = true;
+    if (m_waiting.empty())
+        m_player->disconnectFromHost();
+}
+
 // Some recorders may agree and still not go faster.
 void SpeedRelay::judge()
 {
-    if (!m_agreed || m_judged || m_sinceAgreed.elapsed() < 3000)
+    if (m_speed < 1 || !m_agreed || m_judged || m_sinceAgreed.elapsed() < 3000)
         return;
     m_judged = true;
     const double played = double(m_played - m_playedBefore) / ticks;

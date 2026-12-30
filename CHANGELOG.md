@@ -9,6 +9,9 @@ Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionsnu
 
 ### Neu
 
+- Aufnahmen Bild für Bild ansehen, vor und zurück, mit <kbd>,</kbd> und <kbd>.</kbd>. Die Einzelbilder haben
+  die volle Auflösung, auch vergrößert und im Screenshot.
+- Zeitlupe mit ½× und ¼×, ohne Ton.
 - Bild vergrößern mit dem Mausrad oder <kbd>Alt</kbd>+<kbd>+</kbd>, live und bei der Wiedergabe. Ziehen oder
   <kbd>Alt</kbd>+Pfeiltasten verschieben den Ausschnitt. Die Kamera bewegt sich dabei nicht.
 - Geräte, die HTTPS verlangen. Das Zertifikat wird einmal bestätigt; ändert es sich später, warnt das

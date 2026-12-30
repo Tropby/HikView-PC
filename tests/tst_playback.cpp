@@ -311,6 +311,89 @@ private slots:
         QVERIFY(!view->isZoomed());
     }
 
+    void playsSlowly_data()
+    {
+        QTest::addColumn<bool>("obeys");
+        QTest::newRow("recorder is slow as well") << true;
+        QTest::newRow("recorder ignores it") << false;
+    }
+    void playsSlowly()
+    {
+        QFETCH(bool, obeys);
+        startStream();
+        m_rtsp->onlyNormalSpeed = !obeys;
+        QTest::keyClick(m_view.get(), Qt::Key_Minus);
+        QCOMPARE(player().rate(), 0.5);
+        QTRY_VERIFY(m_rtsp->speeds.contains("0.500"));
+        QTRY_COMPARE_WITH_TIMEOUT(m_view->view()->player().state(), State::Playing, 10'000);
+        QTest::qWait(1000);
+        const QDateTime from = player().position();
+        const int grey = middle();
+        QElapsedTimer timer;
+        timer.start();
+        QTest::qWait(3000);
+        const double speed = double(from.msecsTo(player().position())) / double(timer.elapsed());
+        QVERIFY2(speed > 0.4 && speed < 0.6, qPrintable(QString::number(speed)));
+        // The pictures are as slow as the clock: one step of grey each, 25 in a second.
+        const int pictures = int((middle() - grey + 186) % 186 / 1.164);
+        QVERIFY2(qAbs(pictures - 37) < 10, qPrintable(QString::number(pictures)));
+        QCOMPARE(player().rate(), 0.5); // not refused
+        QCOMPARE(m_view->view()->player().state(), State::Playing);
+    }
+
+    void stepsThroughSinglePictures()
+    {
+        startStream();
+        LiveView *view = m_view->view();
+        QTest::qWait(1500);
+        QTest::keyClick(m_view.get(), Qt::Key_Space);
+        const int held = middle();
+        const QDateTime time = player().position();
+        QTest::keyClick(m_view.get(), Qt::Key_Period);
+        QTRY_COMPARE_WITH_TIMEOUT(view->heldPicture().size(), QSize(32, 32), 10'000);
+        const int first = middle();
+        QVERIFY2(first - held >= 0 && first - held <= 3, qPrintable(QString("%1 %2").arg(held).arg(first)));
+        QCOMPARE(time.msecsTo(player().position()), 40);
+        QCOMPARE(view->player().state(), State::Idle);
+
+        // From now on every step is exact, and at once.
+        const auto grey = [](int number) { return qRound((40 + number % 160 - 16) * 1.1644); };
+        int number = 0;
+        while (grey(number) != first && number < 160)
+            ++number;
+        QVERIFY(number < 160);
+        const auto step = [&](int direction) {
+            QTest::keyClick(m_view.get(), direction > 0 ? Qt::Key_Period : Qt::Key_Comma);
+            number += direction;
+        };
+        for (const int direction : {1, 1, 1, -1, -1, -1, -1, -1}) {
+            step(direction);
+            QVERIFY(qAbs(middle() - grey(number)) <= 1);
+        }
+        QCOMPARE(time.msecsTo(player().position()), -40);
+        // Beyond what is in memory more is read, in both directions.
+        const auto far = [&](int direction, int count) {
+            for (int i = 0; i < count; ++i) {
+                const QDateTime before = player().position();
+                step(direction);
+                [&] { QTRY_VERIFY_WITH_TIMEOUT(player().position() != before, 10'000); }();
+                if (qAbs(middle() - grey((number + 1600) % 160)) > 1)
+                    return false;
+            }
+            return true;
+        };
+        QVERIFY(far(-1, 60));
+        QVERIFY(far(+1, 150));
+        QCOMPARE(m_rtsp->badLogins, 0);
+
+        // A screenshot has the full resolution now. Playing goes on from here.
+        QCOMPARE(LiveView::pictures({view}).first().size(), QSize(32, 32));
+        const QDateTime here = player().position();
+        QTest::keyClick(m_view.get(), Qt::Key_Space);
+        QCOMPARE(player().position(), here);
+        QTRY_COMPARE_WITH_TIMEOUT(view->player().state(), State::Playing, 10'000);
+    }
+
     void liveScreenshotAsksTheCamera()
     {
         QTemporaryDir folder;
@@ -701,6 +784,27 @@ private:
         m_view->resize(900, 600);
         m_view->show();
         m_view->showDay(QDate(2026, 12, 28));
+    }
+    // Plays from 08:10 on.
+    void startStream()
+    {
+        createView();
+        m_web->documents[m_path] =
+            FakeDevice::found({"2026-12-28T08:00:00Z 2026-12-28T09:00:00Z timing"});
+        m_rtsp->silent = false;
+        m_rtsp->password = m_web->password;
+        m_rtsp->plays = true;
+        m_view->setActive(true);
+        m_view->setCamera(Camera{m_device, 2, "Hof"});
+        QTRY_VERIFY(player().isPlaying());
+        emit m_view->findChild<Timeline *>()->timeChosen(at("2026-12-28T08:10:00Z"));
+        QTRY_COMPARE_WITH_TIMEOUT(m_view->view()->player().state(), State::Playing, 10'000);
+    }
+    // Grey of the first quarter of the picture
+    int middle() const
+    {
+        const QImage image = LiveView::pictures({m_view->view()}).value(0);
+        return image.isNull() ? -1 : qGray(image.pixel(image.width() / 5, image.height() / 5));
     }
     Camera camera(int channel) const { return {m_device, channel, QString("K%1").arg(channel)}; }
     const PlaybackGroup &player() const { return m_view->player(); }

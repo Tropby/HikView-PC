@@ -33,6 +33,7 @@
 - 🎬 **Szenen** als Reiter speichern und automatisch nacheinander zeigen
 - ⏪ **Wiedergabe** vom Rekorder, bis zu neun Kameras nach einer gemeinsamen Uhr
 - 🔎 **Bild vergrößern** mit dem Mausrad, live und bei der Wiedergabe
+- 🎞️ **Einzelbild und Zeitlupe** bei der Wiedergabe, vor und zurück
 - 💾 **Export** eines Zeitraums als MP4, das Bild ohne Qualitätsverlust
 - 🎨 **Hell oder dunkel** mit eigener Akzentfarbe
 - 🌍 **Deutsch und Englisch**
@@ -97,8 +98,8 @@ läuft: **LQ** (Substream) oder **HQ** (Hauptstream). Zu hören ist nur das gew�
 
 Das Mausrad vergrößert einen Teil des Bildes bis zum Achtfachen, Ziehen verschiebt ihn. Das geht in jedem
 Feld, live und bei der Wiedergabe, und bewegt die Kamera nicht. Mehr Einzelheiten zeigt dabei der
-Hauptstream. In der Pause wird das Standbild in Bildschirmauflösung vergrößert; schärfer ist es, wenn vor
-der Pause vergrößert wurde. Szenen wechseln währenddessen nicht automatisch.
+Hauptstream. In der Pause hat das Standbild nur die Auflösung des Bildschirms; mit <kbd>,</kbd> oder
+<kbd>.</kbd> kommt das Einzelbild in voller Auflösung. Szenen wechseln währenddessen nicht automatisch.
 
 Screenshots landen im Ordner „Bilder\HikView-PC“. Live kommt das Bild in voller Auflösung von der
 Kamera, bei der Wiedergabe ist es so groß wie auf dem Bildschirm. Ist das
@@ -138,6 +139,11 @@ Mit 2×2 und 3×3 laufen mehrere Kameras nebeneinander nach einer gemeinsamen Uh
 mit den Kameras des Livebilds gefüllt; belegt und getauscht wird wie dort. Kräftig zeigt die
 Zeitleiste die Aufnahmen des gewählten Felds, blass die der übrigen. Die Bilder können um etwa eine
 Sekunde gegeneinander versetzt sein.
+
+Mit <kbd>,</kbd> und <kbd>.</kbd> geht es Bild für Bild zurück und vor. Beim ersten Mal lädt das
+Programm die Bilder rund um die Stelle, danach geht es ohne Wartezeit. Die Einzelbilder haben die volle
+Auflösung, auch vergrößert und im Screenshot. Bei mehreren Kameras gilt das für das gewählte Feld, die
+übrigen bleiben stehen. Zeitlupe gibt es mit ½× und ¼×, ohne Ton.
 
 Das Benutzerkonto braucht am Gerät das Recht zur Wiedergabe. Beim schnellen Abspielen (2×, 4×, 8×)
 schickt der Rekorder alle Bilder entsprechend schneller, das braucht mehr Netzwerk; Ton gibt es dabei
@@ -257,7 +263,8 @@ darauf zeigt. CPU und GPU sind wie im Task-Manager auf den ganzen Prozessor bezo
 | --- | --- | --- |
 | Abspielen und Pause | Schaltfläche | <kbd>Leertaste</kbd> |
 | 10 Sekunden vor und zurück | Schaltflächen | <kbd>←</kbd> <kbd>→</kbd>, mit <kbd>Umschalt</kbd> eine Minute |
-| Geschwindigkeit | Auswahl | <kbd>+</kbd> und <kbd>−</kbd> |
+| Ein Bild zurück und vor | Schaltflächen | <kbd>,</kbd> und <kbd>.</kbd> |
+| Geschwindigkeit, auch Zeitlupe | Auswahl | <kbd>+</kbd> und <kbd>−</kbd> |
 | Tag wechseln | Schaltflächen, Kalender | <kbd>Strg</kbd>+<kbd>←</kbd>/<kbd>→</kbd> |
 | Feld wählen | Klick | <kbd>Tab</kbd> |
 | Bild vergrößern | Mausrad, Ziehen | wie beim Livebild |

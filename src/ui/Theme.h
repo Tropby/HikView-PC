@@ -53,6 +53,8 @@ enum class Glyph : char16_t {
     Volume = 0xe767,
     Play = 0xe768,
     Pause = 0xe769,
+    PreviousFrame = 0xe892,
+    NextFrame = 0xe893,
     Left = 0xe76b,
     Right = 0xe76c,
 };
