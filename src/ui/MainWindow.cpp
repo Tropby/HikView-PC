@@ -1,6 +1,7 @@
 #include "ui/MainWindow.h"
 
 #include "system/SingleInstance.h"
+#include "ui/BackupDialog.h"
 #include "ui/DevicePanel.h"
 #include "ui/ExportList.h"
 #include "ui/GridView.h"
@@ -20,6 +21,8 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QEvent>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QInputDialog>
 #include <QLabel>
 #include <QMenu>
@@ -27,6 +30,7 @@
 #include <QPushButton>
 #include <QShortcut>
 #include <QSplitter>
+#include <QStandardPaths>
 #include <QToolBar>
 #include <QToolButton>
 #include <QUrl>
@@ -654,6 +658,44 @@ void MainWindow::editSettings()
     auto *dialog = new SettingsDialog(m_settings, this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     connect(dialog, &QDialog::accepted, this, [this, dialog] { applySettings(dialog->settings()); });
+    connect(dialog, &SettingsDialog::backupRequested, this, [this, dialog] {
+        auto *backup = new BackupDialog(dialog);
+        backup->setAttribute(Qt::WA_DeleteOnClose);
+        connect(backup, &BackupDialog::saved, this, [this](const QString &file) {
+            showNotice(tr("Gesichert: %1").arg(QFileInfo(file).fileName()));
+        });
+        backup->open();
+    });
+    connect(dialog, &SettingsDialog::restoreRequested, this, [this, dialog] { chooseBackup(dialog); });
+    dialog->open();
+}
+
+void MainWindow::chooseBackup(SettingsDialog *settings)
+{
+    const QString file = QFileDialog::getOpenFileName(
+        settings, tr("Sicherung öffnen"),
+        QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation), tr("Sicherung (*.hikview)"));
+    if (!file.isEmpty())
+        askToRestore(file, settings);
+}
+
+void MainWindow::askToRestore(const QString &file, SettingsDialog *settings)
+{
+    const auto refuse = [settings](const QString &text) {
+        auto *message = new QMessageBox(QMessageBox::Warning, tr("Wiederherstellen"), text,
+                                        QMessageBox::Ok, settings);
+        message->setAttribute(Qt::WA_DeleteOnClose);
+        message->open();
+    };
+    if (m_exports->isBusy())
+        return refuse(tr("Es läuft noch ein Export. Bitte warten, bis er fertig ist."));
+    Backup backup;
+    if (backup.open(file) != Backup::Result::Ok)
+        return refuse(tr("Das ist keine lesbare Sicherung von HikView-PC."));
+    auto *dialog = new BackupDialog(backup, settings);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    // Without closing the window, which would save its own settings over the restored ones.
+    connect(dialog, &BackupDialog::restored, this, [] { QApplication::exit(restartCode); });
     dialog->open();
 }
 

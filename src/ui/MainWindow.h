@@ -18,6 +18,7 @@ class LoadPanel;
 class PlaybackView;
 class PtzPanel;
 class SceneBar;
+class SettingsDialog;
 class QActionGroup;
 class QLabel;
 class QSplitter;
@@ -30,6 +31,9 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
+
+    // The program ends with this code if it has to be started again.
+    static constexpr int restartCode = 1000;
 
     // Shows the window, in full screen if the user prefers that.
     void start();
@@ -77,6 +81,8 @@ private:
     void cycleTick();
 
     void editSettings();
+    void chooseBackup(SettingsDialog *settings);
+    void askToRestore(const QString &file, SettingsDialog *settings);
     void applySettings(const Settings &settings);
     void saveSettings();
     void showAgain();

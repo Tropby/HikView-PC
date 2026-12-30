@@ -159,6 +159,22 @@ SettingsDialog::SettingsDialog(const Settings &settings, QWidget *parent)
     layout->addWidget(hint(tr("Die Bilder sind beim Szenenwechsel sofort da. Kostet mehr "
                               "Rechenleistung, Speicher und Netzwerk.")));
     layout->addSpacing(12);
+    auto *backup = new QPushButton(tr("S&ichern …"), this);
+    backup->setObjectName(QStringLiteral("backup"));
+    backup->setToolTip(tr("Geräte, Szenen und Einstellungen in einer Datei speichern"));
+    auto *restore = new QPushButton(tr("&Wiederherstellen …"), this);
+    restore->setObjectName(QStringLiteral("restore"));
+    restore->setToolTip(tr("Eine Sicherung übernehmen, auch von einem anderen PC"));
+    for (QPushButton *button : {backup, restore})
+        button->setAutoDefault(false);
+    connect(backup, &QPushButton::clicked, this, &SettingsDialog::backupRequested);
+    connect(restore, &QPushButton::clicked, this, &SettingsDialog::restoreRequested);
+    auto *files = new QHBoxLayout;
+    files->addWidget(backup);
+    files->addWidget(restore);
+    files->addStretch(1);
+    layout->addLayout(files);
+    layout->addSpacing(4);
     layout->addWidget(about);
     layout->addWidget(update);
     layout->addWidget(buttons);

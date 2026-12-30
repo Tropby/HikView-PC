@@ -2,6 +2,89 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en" sourcelanguage="de">
 <context>
+    <name>BackupDialog</name>
+    <message>
+        <source>Sichern</source>
+        <translation>Back up</translation>
+    </message>
+    <message>
+        <source>Gesichert werden Geräte, Szenen und Einstellungen in einer Datei.
+
+Passwörter kommen nur mit, wenn hier ein Kennwort steht. Sie werden damit verschlüsselt. Ohne das Kennwort lassen sie sich nicht wiederherstellen.</source>
+        <translation>Devices, scenes and settings are saved to a file.
+
+Passwords are only included if you enter a passphrase here. They are encrypted with it. Without the passphrase they cannot be restored.</translation>
+    </message>
+    <message>
+        <source>Sichern …</source>
+        <translation>Back up …</translation>
+    </message>
+    <message>
+        <source>Wiederherstellen</source>
+        <translation>Restore</translation>
+    </message>
+    <message>
+        <source>Inhalt der Sicherung: %1 Gerät(e), %2 Szene(n). Sie ersetzt alle jetzigen Geräte, Szenen und Einstellungen. Danach startet das Programm neu.</source>
+        <translation>Content of the backup: %1 device(s), %2 scene(s). It replaces all present devices, scenes and settings. After that the program starts again.</translation>
+    </message>
+    <message>
+        <source>Für die Passwörter bitte das Kennwort der Sicherung eingeben. Bleibt es leer, fragt das Programm später nach den Anmeldedaten.</source>
+        <translation>Please enter the passphrase of the backup for the passwords. If it is left empty, the program will ask for the login data later.</translation>
+    </message>
+    <message>
+        <source>Passwörter sind nicht enthalten. Das Programm fragt später nach den Anmeldedaten.</source>
+        <translation>It contains no passwords. The program will ask for the login data later.</translation>
+    </message>
+    <message>
+        <source>&amp;Kennwort</source>
+        <translation>&amp;Passphrase</translation>
+    </message>
+    <message>
+        <source>leer: ohne Passwörter</source>
+        <translation>empty: without passwords</translation>
+    </message>
+    <message>
+        <source>&amp;Wiederholen</source>
+        <translation>&amp;Repeat</translation>
+    </message>
+    <message>
+        <source>Abbrechen</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Das Kennwort braucht mindestens %1 Zeichen.</source>
+        <translation>The passphrase needs at least %1 characters.</translation>
+    </message>
+    <message>
+        <source>Die beiden Kennwörter sind verschieden.</source>
+        <translation>The two passphrases are different.</translation>
+    </message>
+    <message>
+        <source>Die gespeicherten Geräte sind nicht lesbar.</source>
+        <translation>The saved devices cannot be read.</translation>
+    </message>
+    <message>
+        <source>Die Datei konnte nicht geschrieben werden.</source>
+        <translation>The file could not be written.</translation>
+    </message>
+    <message>
+        <source>Sicherung speichern</source>
+        <translation>Save backup</translation>
+    </message>
+    <message>
+        <source>Sicherung (*.hikview)</source>
+        <translation>Backup (*.hikview)</translation>
+    </message>
+    <message>
+        <source>Das Kennwort stimmt nicht.</source>
+        <translation>The passphrase is wrong.</translation>
+    </message>
+    <message>
+        <source>Die Sicherung konnte nicht übernommen werden. Es wurde nichts geändert.</source>
+        <translation>The backup could not be restored. Nothing was changed.</translation>
+    </message>
+</context>
+<context>
     <name>DeviceDialog</name>
     <message>
         <source>Anmeldung über &amp;HTTPS</source>
@@ -761,6 +844,30 @@ Still without a picture: %3</translation>
         <translation>paused</translation>
     </message>
     <message>
+        <source>Gesichert: %1</source>
+        <translation>Backed up: %1</translation>
+    </message>
+    <message>
+        <source>Sicherung öffnen</source>
+        <translation>Open backup</translation>
+    </message>
+    <message>
+        <source>Sicherung (*.hikview)</source>
+        <translation>Backup (*.hikview)</translation>
+    </message>
+    <message>
+        <source>Wiederherstellen</source>
+        <translation>Restore</translation>
+    </message>
+    <message>
+        <source>Es läuft noch ein Export. Bitte warten, bis er fertig ist.</source>
+        <translation>An export is still running. Please wait until it is finished.</translation>
+    </message>
+    <message>
+        <source>Das ist keine lesbare Sicherung von HikView-PC.</source>
+        <translation>This is not a readable backup of HikView-PC.</translation>
+    </message>
+    <message>
         <source>Die Einstellungen konnten nicht gespeichert werden: %1</source>
         <translation>The settings could not be saved: %1</translation>
     </message>
@@ -1319,6 +1426,22 @@ Stored in %2</translation>
     <message>
         <source>Die Bilder sind beim Szenenwechsel sofort da. Kostet mehr Rechenleistung, Speicher und Netzwerk.</source>
         <translation>The pictures are there at once when scenes change. Costs more computing power, memory and network traffic.</translation>
+    </message>
+    <message>
+        <source>S&amp;ichern …</source>
+        <translation>&amp;Back up …</translation>
+    </message>
+    <message>
+        <source>Geräte, Szenen und Einstellungen in einer Datei speichern</source>
+        <translation>Save devices, scenes and settings to a file</translation>
+    </message>
+    <message>
+        <source>&amp;Wiederherstellen …</source>
+        <translation>&amp;Restore …</translation>
+    </message>
+    <message>
+        <source>Eine Sicherung übernehmen, auch von einem anderen PC</source>
+        <translation>Take over a backup, also from another PC</translation>
     </message>
     <message>
         <source>Akzentfarbe wählen</source>

@@ -61,6 +61,8 @@ add_library(hikview_isapi STATIC
 target_link_libraries(hikview_isapi PUBLIC hikview_core Qt6::Network)
 
 add_library(hikview_storage STATIC
+    src/storage/Backup.cpp
+    src/storage/Backup.h
     src/storage/DeviceStore.cpp
     src/storage/DeviceStore.h
     src/storage/Json.cpp
@@ -72,7 +74,7 @@ add_library(hikview_storage STATIC
     src/storage/Settings.cpp
     src/storage/Settings.h
 )
-target_link_libraries(hikview_storage PUBLIC hikview_core PRIVATE crypt32)
+target_link_libraries(hikview_storage PUBLIC hikview_core PRIVATE bcrypt crypt32)
 
 add_library(hikview_player STATIC
     src/player/FrameReader.cpp
@@ -105,6 +107,8 @@ target_include_directories(hikview_system PUBLIC src)
 target_link_libraries(hikview_system PUBLIC Qt6::Core PRIVATE pdh psapi)
 
 add_library(hikview_ui STATIC
+    src/ui/BackupDialog.cpp
+    src/ui/BackupDialog.h
     src/ui/CursorHider.cpp
     src/ui/CursorHider.h
     src/ui/DeviceDialog.cpp

@@ -212,6 +212,10 @@ Einstellungen ausblenden.
 Größe und Platz des Fensters und die Breite der Geräteliste merkt sich das Programm beim Beenden. Es läuft
 nur einmal: Ein zweiter Start holt das vorhandene Fenster nach vorne.
 
+**Sichern …** speichert Geräte, Szenen und Einstellungen in einer Datei, **Wiederherstellen …** übernimmt sie,
+auch auf einem anderen PC. Dabei wird alles Bisherige ersetzt und das Programm startet neu. Passwörter sind
+nur enthalten, wenn beim Sichern ein Kennwort vergeben wird.
+
 Unten steht, ob es eine neue Version gibt. Danach sieht das Programm nur, wenn die Einstellungen geöffnet
 werden: Es fragt GitHub nach der neuesten Version und sendet dabei nichts über Geräte oder Einstellungen.
 Heruntergeladen wird nichts, der Link führt zur Seite der Version.
@@ -290,6 +294,10 @@ Alles liegt in `%LOCALAPPDATA%\HikView-PC`:
 
 Das Passwort wird nur gespeichert, wenn „Passwort speichern“ angekreuzt ist. Es ist mit Windows DPAPI
 verschlüsselt und nur mit demselben Windows-Benutzerkonto auf demselben PC lesbar.
+
+In einer Sicherung sind Passwörter mit dem gewählten Kennwort verschlüsselt (AES-256-GCM, Schlüssel aus
+PBKDF2). Adressen, Benutzernamen und Szenen stehen darin im Klartext. Nach dem Wiederherstellen liegen die
+vorherigen Dateien mit der Endung `.previous` daneben.
 
 ## 🛠️ Selbst bauen
 

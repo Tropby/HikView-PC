@@ -210,6 +210,10 @@ settings.
 The program remembers size and place of the window and the width of the device list when it is closed. It
 runs only once: starting it again brings the existing window to the front.
 
+**Back up …** saves devices, scenes and settings to a file, **Restore …** takes them over, also on another
+PC. This replaces everything that was there, and the program starts again. Passwords are only included if
+you give a passphrase for the backup.
+
 At the bottom you see whether there is a new version. The program only looks for it when the settings are
 opened: it asks GitHub for the latest version and sends nothing about devices or settings. Nothing is
 downloaded; the link leads to the page of that version.
@@ -288,6 +292,10 @@ Everything is in `%LOCALAPPDATA%\HikView-PC`:
 
 The password is only saved if “Save password” is ticked. It is encrypted with Windows DPAPI and can
 only be read with the same Windows account on the same PC.
+
+In a backup, passwords are encrypted with the passphrase you chose (AES-256-GCM, key from PBKDF2).
+Addresses, user names and scenes are in it as plain text. After restoring, the previous files are kept
+beside the new ones with the ending `.previous`.
 
 ## 🛠️ Building
 

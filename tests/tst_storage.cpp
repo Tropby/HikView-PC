@@ -1,3 +1,4 @@
+#include "storage/Backup.h"
 #include "storage/DeviceStore.h"
 #include "storage/SceneStore.h"
 #include "storage/Settings.h"
@@ -244,6 +245,99 @@ private slots:
         QVERIFY(!full.isSameAs({.serialNumber = "C12345679", .host = "a"}));
         QVERIFY(!full.isSameAs({.serialNumber = "678", .host = "a"}));
         QVERIFY(full.isSameAs({.host = "A"}));
+    }
+
+    void backupMovesToAnotherComputer()
+    {
+        const auto paths = [this](const QString &computer) {
+            const QString folder = m_dir.filePath("sub/" + computer);
+            QDir().mkpath(folder);
+            return Backup::Paths{folder + "/devices.json", folder + "/grid.json", folder + "/settings.ini"};
+        };
+        const Backup::Paths from = paths("a");
+        const Backup::Paths to = paths("b");
+        const Device first{.serialNumber = "S1", .host = "192.168.1.5", .title = "Hof", .https = true,
+                           .certificate = "ab"};
+        const Device second{.serialNumber = "S2", .host = "192.168.1.6"};
+        DeviceStore store(from.devices);
+        QVERIFY(store.save({first, "viewer", "geheim€", {{1, "Tor"}}}));
+        QVERIFY(store.save({second, "viewer", {}, {}}));
+        SceneList scenes;
+        scenes.scenes.first().name = "Einfahrt";
+        scenes.scenes.first().content.cameras[2] = Camera{first, 1, "Tor"};
+        QVERIFY(SceneStore(from.scenes).save(scenes));
+        Settings settings;
+        settings.accent = "#2f6fde";
+        settings.window = "here";
+        QVERIFY(settings.save(from.settings));
+
+        const QString file = m_dir.filePath("sub/x.hikview");
+        QCOMPARE(Backup::save(file, "langes Kennwort", from), Backup::Result::Ok);
+        QFile saved(file);
+        QVERIFY(saved.open(QIODevice::ReadOnly));
+        QVERIFY(!saved.readAll().contains("geheim"));
+        saved.close();
+
+        settings.window = "there";
+        settings.accent = "#123456";
+        QVERIFY(settings.save(to.settings));
+        Backup backup;
+        QCOMPARE(backup.open(file), Backup::Result::Ok);
+        QCOMPARE(backup.deviceCount(), 2);
+        QCOMPARE(backup.sceneCount(), 1);
+        QVERIFY(backup.hasPasswords());
+        QCOMPARE(backup.restore("falsches Kennwort", to), Backup::Result::WrongPassphrase);
+        QVERIFY(!QFile::exists(to.devices));
+        QCOMPARE(Settings::load(to.settings).accent, "#123456");
+        QCOMPARE(backup.restore("langes Kennwort", to), Backup::Result::Ok);
+        const auto passwordOf = [](const Backup::Paths &where, int index) {
+            DeviceStore result(where.devices);
+            return result.load() == LoadResult::Ok ? result.entries().value(index).password.value_or("none") : "";
+        };
+        QCOMPARE(passwordOf(to, 0), "geheim€");
+        QCOMPARE(passwordOf(to, 1), "none");
+        DeviceStore result(to.devices);
+        result.load();
+        QCOMPARE(result.entries().size(), 2);
+        QVERIFY(result.entries().first().device.https);
+        QCOMPARE(result.entries().first().channels.size(), 1);
+        QCOMPARE(SceneStore(to.scenes).load().scenes.first().name, "Einfahrt");
+        QVERIFY(SceneStore(to.scenes).load().scenes.first().content.cameras[2]);
+        QCOMPARE(Settings::load(to.settings).accent, "#2f6fde");
+        QCOMPARE(Settings::load(to.settings).window, "there");
+        QVERIFY(QFile::exists(to.settings + ".previous"));
+        QVERIFY(!QFile::exists(to.settings + ".new"));
+
+        // Known passwords are kept if there are none in the backup, but not for another address.
+        QCOMPARE(Backup::save(file, {}, from), Backup::Result::Ok);
+        QCOMPARE(backup.open(file), Backup::Result::Ok);
+        QVERIFY(!backup.hasPasswords());
+        QCOMPARE(backup.restore({}, to), Backup::Result::Ok);
+        QCOMPARE(passwordOf(to, 0), "geheim€");
+        Device moved = first;
+        moved.host = "192.168.1.99";
+        DeviceStore changed(to.devices);
+        changed.load();
+        QVERIFY(changed.replace(first, {moved, "viewer", "geheim€", {}}));
+        QCOMPARE(backup.restore({}, to), Backup::Result::Ok);
+        QCOMPARE(passwordOf(to, 0), "none");
+
+        // Nothing changes if a file cannot be replaced.
+        QFile blocked(to.settings);
+        QVERIFY(blocked.open(QIODevice::ReadWrite));
+        const QByteArray before = blocked.readAll();
+        QCOMPARE(backup.restore({}, to), Backup::Result::CannotWrite);
+        blocked.close();
+        QCOMPARE(passwordOf(to, 0), "none");
+        QVERIFY(!before.isEmpty() && QFile::exists(to.scenes));
+
+        for (const QByteArray &garbage : {QByteArray(), QByteArray("{}"), QByteArray("{\"program\":\"HikView-PC\"}")}) {
+            QVERIFY(saved.open(QIODevice::WriteOnly));
+            saved.write(garbage);
+            saved.close();
+            QCOMPARE(backup.open(file), Backup::Result::NotReadable);
+        }
+        QCOMPARE(backup.restore({}, to), Backup::Result::NotReadable);
     }
 
     void buildsStreamAddress()

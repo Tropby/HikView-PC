@@ -17,6 +17,10 @@ public:
 
     Settings settings() const;
 
+signals:
+    void backupRequested();
+    void restoreRequested();
+
 private:
     void chooseAccent(int index);
     void selectAccent(const QString &color);

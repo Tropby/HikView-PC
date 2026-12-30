@@ -1,6 +1,7 @@
 #include "FakeCamera.h"
 #include "storage/DeviceStore.h"
 #include "system/SingleInstance.h"
+#include "ui/BackupDialog.h"
 #include "ui/DeviceDialog.h"
 #include "ui/DevicePanel.h"
 #include "ui/GridView.h"
@@ -35,7 +36,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QToolButton>
-#include <QTcpServer>
+#include <QTemporaryDir>
 #include <QFile>
 #include <QRegularExpression>
 #include <QTest>
@@ -531,6 +532,48 @@ private slots:
         const auto labels = dialog.findChildren<QLabel *>("hint");
         QTRY_VERIFY(std::ranges::any_of(labels, [&](QLabel *label) { return label->text() == text; }));
         QCOMPARE(requests, 1);
+    }
+
+    void backupIsSavedAndRestored()
+    {
+        QTemporaryDir folder;
+        const QString file = folder.filePath("x.hikview");
+        BackupDialog save;
+        const auto edit = [](QDialog &dialog, const char *name) { return dialog.findChild<QLineEdit *>(name); };
+        QPushButton *ok = save.findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+        QVERIFY(ok->isEnabled()); // without passwords
+        edit(save, "passphrase")->setText("kurz");
+        edit(save, "again")->setText("kurz");
+        QVERIFY(!ok->isEnabled());
+        edit(save, "passphrase")->setText("lang genug");
+        QVERIFY(!ok->isEnabled());
+        edit(save, "again")->setText("lang genug");
+        QVERIFY(ok->isEnabled());
+        QCOMPARE(save.saveTo(file), QString());
+
+        DeviceStore store;
+        store.load();
+        QVERIFY(store.remove(m_device));
+        restart();
+        Backup backup;
+        QCOMPARE(backup.open(file), Backup::Result::Ok);
+        BackupDialog restore(backup);
+        int restored = 0;
+        connect(&restore, &BackupDialog::restored, this, [&] { ++restored; });
+        restore.show();
+        ok = restore.findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+        edit(restore, "passphrase")->setText("falsch");
+        ok->click();
+        QCOMPARE(restored, 0);
+        QCOMPARE(restore.findChild<QLabel *>("problem")->text(), "Das Kennwort stimmt nicht.");
+        edit(restore, "passphrase")->setText("lang genug");
+        ok->click();
+        QCOMPARE(restored, 1);
+        QVERIFY(!restore.isVisible());
+        m_window.reset(); // must not write its own state over it
+        store.load();
+        QCOMPARE(store.entries().size(), 1);
+        QCOMPARE(store.entries().first().password.value_or(QString()), "p");
     }
 
     void startsInFullScreenIfWanted()
