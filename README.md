@@ -206,7 +206,11 @@ Einstellungen ausblenden.
 - Geräteliste anzeigen
 - Steuerung für schwenkbare Kameras anzeigen
 - Szenen automatisch wechseln
+- Bildschirm anlassen, solange Video zu sehen ist
 - Kameras aller Szenen verbunden halten
+
+Größe und Platz des Fensters und die Breite der Geräteliste merkt sich das Programm beim Beenden. Es läuft
+nur einmal: Ein zweiter Start holt das vorhandene Fenster nach vorne.
 
 Unten steht, ob es eine neue Version gibt. Danach sieht das Programm nur, wenn die Einstellungen geöffnet
 werden: Es fragt GitHub nach der neuesten Version und sendet dabei nichts über Geräte oder Einstellungen.

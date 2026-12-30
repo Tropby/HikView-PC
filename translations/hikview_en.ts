@@ -1203,6 +1203,10 @@ The “Playback” permission is granted on the device.</translation>
         <translation>Keep the cameras of all scenes c&amp;onnected</translation>
     </message>
     <message>
+        <source>&amp;Bildschirm anlassen, solange Video zu sehen ist</source>
+        <translation>Keep the screen &amp;on while video can be seen</translation>
+    </message>
+    <message>
         <source>Einstellungen</source>
         <translation>Settings</translation>
     </message>

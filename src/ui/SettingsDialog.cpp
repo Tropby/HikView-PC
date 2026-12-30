@@ -44,6 +44,7 @@ SettingsDialog::SettingsDialog(const Settings &settings, QWidget *parent)
     , m_cycle(new QCheckBox(tr("Szenen &automatisch wechseln, alle"), this))
     , m_interval(new QSpinBox(this))
     , m_keepConnected(new QCheckBox(tr("Kameras aller Szenen &verbunden halten"), this))
+    , m_keepAwake(new QCheckBox(tr("&Bildschirm anlassen, solange Video zu sehen ist"), this))
 {
     setWindowTitle(tr("Einstellungen"));
     setMinimumWidth(420);
@@ -83,6 +84,8 @@ SettingsDialog::SettingsDialog(const Settings &settings, QWidget *parent)
     m_interval->setValue(settings.cycleInterval);
     m_keepConnected->setObjectName(QStringLiteral("keepConnected"));
     m_keepConnected->setChecked(settings.keepConnected);
+    m_keepAwake->setObjectName(QStringLiteral("keepAwake"));
+    m_keepAwake->setChecked(settings.keepAwake);
 
     const auto hint = [this](const QString &text) {
         auto *label = new QLabel(text, this);
@@ -151,6 +154,7 @@ SettingsDialog::SettingsDialog(const Settings &settings, QWidget *parent)
     layout->addWidget(m_devices);
     layout->addWidget(m_ptz);
     layout->addLayout(cycle);
+    layout->addWidget(m_keepAwake);
     layout->addWidget(m_keepConnected);
     layout->addWidget(hint(tr("Die Bilder sind beim Szenenwechsel sofort da. Kostet mehr "
                               "Rechenleistung, Speicher und Netzwerk.")));
@@ -172,6 +176,7 @@ Settings SettingsDialog::settings() const
     result.cycleScenes = m_cycle->isChecked();
     result.cycleInterval = m_interval->value();
     result.keepConnected = m_keepConnected->isChecked();
+    result.keepAwake = m_keepAwake->isChecked();
     return result;
 }
 

@@ -1,5 +1,6 @@
 #include "ui/MainWindow.h"
 
+#include "system/SingleInstance.h"
 #include "ui/DevicePanel.h"
 #include "ui/ExportList.h"
 #include "ui/GridView.h"
@@ -69,6 +70,7 @@ MainWindow::MainWindow(QWidget *parent)
     , m_exports(new ExportList(accessLookup(m_devices), this))
     , m_ptz(new PtzPanel(accessLookup(m_devices), this))
     , m_bar(new QToolBar(this))
+    , m_splitter(new QSplitter(this))
     , m_stateDot(new QLabel(this))
     , m_title(new QLabel(this))
 {
@@ -80,7 +82,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_sceneBar = new SceneBar(m_cycle, this);
     m_sceneBar->setInterval(m_settings.cycleInterval);
 
-    auto *load = new LoadPanel([this] {
+    m_load = new LoadPanel([this] {
         GridView::StreamCount count = m_grid->streamCount();
         if (isPlayback()) {
             count.background += count.visible;
@@ -94,13 +96,13 @@ MainWindow::MainWindow(QWidget *parent)
         }
         return count;
     }, m_devices);
-    connect(m_playback, &PlaybackView::stateChanged, load, &LoadPanel::updateStreams);
+    connect(m_playback, &PlaybackView::stateChanged, m_load, &LoadPanel::updateStreams);
     m_devices->layout()->addWidget(m_exports);
     m_devices->layout()->addWidget(m_ptz);
     m_ptz->setSpeed(m_settings.ptzSpeed);
     m_ptz->takeKeysFrom(m_grid);
-    m_devices->layout()->addWidget(load);
-    connect(m_grid, &GridView::streamsChanged, load, &LoadPanel::updateStreams);
+    m_devices->layout()->addWidget(m_load);
+    connect(m_grid, &GridView::streamsChanged, m_load, &LoadPanel::updateStreams);
 
     auto *right = new QWidget(this);
     auto *column = new QVBoxLayout(right);
@@ -111,19 +113,36 @@ MainWindow::MainWindow(QWidget *parent)
     column->addWidget(m_playback, 1);
     m_playback->hide();
     m_sceneBar->setContentsMargins(4, 8, 4, 4);
-    auto *splitter = new QSplitter(this);
-    splitter->addWidget(m_devices);
-    splitter->addWidget(right);
-    splitter->setChildrenCollapsible(false);
-    splitter->setStretchFactor(1, 1);
-    splitter->setSizes({300, 980});
-    setCentralWidget(splitter);
+    m_splitter->addWidget(m_devices);
+    m_splitter->addWidget(right);
+    m_splitter->setSizes({300, 980});
+    m_splitter->restoreState(m_settings.splitter);
+    m_splitter->setChildrenCollapsible(false);
+    m_splitter->setStretchFactor(1, 1);
+    setCentralWidget(m_splitter);
+    restoreGeometry(m_settings.window); // also looks after screens that are gone
 
     connectParts();
     m_devices->setVisible(m_settings.showDevices);
     showScene(m_scenes.current, false);
     setCycling(m_settings.cycleScenes);
+    m_awakeTimer.setInterval(2000);
+    connect(&m_awakeTimer, &QTimer::timeout, this, &MainWindow::updateAwake);
+    m_awakeTimer.start();
     m_grid->setFocus();
+}
+
+// The grids wait for their streams to end and process events meanwhile. Nothing may ask them
+// anything any more.
+MainWindow::~MainWindow()
+{
+    m_awakeTimer.stop();
+    m_cycleTimer.stop();
+    delete m_load;
+    m_grid->disconnect(this);
+    m_playback->disconnect(this);
+    delete m_playback;
+    delete m_grid;
 }
 
 void MainWindow::start()
@@ -647,6 +666,8 @@ void MainWindow::applySettings(const Settings &settings)
     m_settings.language = settings.language;
     m_settings.showPtz = settings.showPtz;
     updatePtz();
+    m_settings.keepAwake = settings.keepAwake;
+    updateAwake();
     m_settings.startFullScreen = settings.startFullScreen;
     setCycleInterval(settings.cycleInterval);
     m_cycle->setChecked(settings.cycleScenes);
@@ -765,7 +786,9 @@ void MainWindow::setFullScreen(bool on)
     m_bar->setVisible(!on);
     m_sceneBar->setVisible(!on && !isPlayback());
     m_grid->setDark(on);
+    m_cursorHider.setActive(on);
     if (on) {
+        m_placeBefore = saveGeometry();
         m_wasMaximized = isMaximized();
         if (m_wasMaximized) {
             const RECT place = placementOf(reinterpret_cast<HWND>(winId())).rcNormalPosition;
@@ -806,9 +829,41 @@ void MainWindow::maximizeFromFullScreen()
     SetWindowPlacement(window, &placement);
 }
 
+bool MainWindow::isVideoVisible() const
+{
+    if (isMinimized() || !isVisible())
+        return false;
+    if (!isPlayback())
+        return m_grid->streamCount().visible > 0;
+    for (int i = 0; i < tileCount(m_playback->layoutKind()); ++i) {
+        if (m_playback->view(i)->player().state() == VlcPlayer::State::Playing)
+            return true;
+    }
+    return false;
+}
+
+void MainWindow::updateAwake() { m_keepAwake.set(m_settings.keepAwake && isVideoVisible()); }
+
+// The program was started again.
+void MainWindow::showAgain()
+{
+    if (isMinimized())
+        ShowWindow(reinterpret_cast<HWND>(winId()), SW_RESTORE); // full screen or maximized as before
+    raise();
+    activateWindow();
+    SingleInstance::answer();
+}
+
 bool MainWindow::nativeEvent(const QByteArray &type, void *message, qintptr *result)
 {
     const auto *msg = static_cast<MSG *>(message);
+    if (msg->message == SingleInstance::request() && isVisible())
+        QMetaObject::invokeMethod(this, &MainWindow::showAgain, Qt::QueuedConnection);
+    // The screen saver does not follow KeepAwake everywhere.
+    if (msg->message == WM_SYSCOMMAND && (msg->wParam & 0xFFF0) == SC_SCREENSAVE && m_keepAwake.isOn()) {
+        *result = 0;
+        return true;
+    }
     if (m_skipNormalSize && msg->message == WM_WINDOWPOSCHANGING && !IsZoomed(msg->hwnd))
         reinterpret_cast<WINDOWPOS *>(msg->lParam)->flags |= SWP_NOMOVE | SWP_NOSIZE;
     return QMainWindow::nativeEvent(type, message, result);
@@ -929,5 +984,9 @@ void MainWindow::closeEvent(QCloseEvent *event)
         event->ignore();
         return;
     }
+    // Full screen has a setting of its own.
+    m_settings.window = m_fullScreen->isChecked() ? m_placeBefore : saveGeometry();
+    m_settings.splitter = m_splitter->saveState();
+    m_settings.save();
     QMainWindow::closeEvent(event);
 }

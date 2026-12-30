@@ -32,4 +32,5 @@ private:
     QCheckBox *m_cycle;
     QSpinBox *m_interval;
     QCheckBox *m_keepConnected;
+    QCheckBox *m_keepAwake;
 };

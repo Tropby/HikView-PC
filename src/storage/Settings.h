@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QByteArray>
 #include <QString>
 
 // The user's preferences, kept in settings.ini.
@@ -21,6 +22,11 @@ struct Settings
     Language language = Language::System;
     bool showPtz = true; // for cameras that can be turned or zoomed
     int ptzSpeed = 50;   // percent
+    bool keepAwake = true; // screen stays on while video can be seen
+
+    // As Qt describes them. Empty: not known yet.
+    QByteArray window;   // place and size
+    QByteArray splitter; // width of the device list
 
     static QString defaultAccent() { return QStringLiteral("#d3202b"); }
     static QString defaultPath();

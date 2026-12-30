@@ -204,7 +204,11 @@ settings.
 - Show device list
 - Show controls for PTZ cameras
 - Cycle through scenes
+- Keep the screen on while video can be seen
 - Keep the cameras of all scenes connected
+
+The program remembers size and place of the window and the width of the device list when it is closed. It
+runs only once: starting it again brings the existing window to the front.
 
 At the bottom you see whether there is a new version. The program only looks for it when the settings are
 opened: it asks GitHub for the latest version and sends nothing about devices or settings. Nothing is

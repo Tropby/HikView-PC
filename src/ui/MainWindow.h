@@ -2,6 +2,8 @@
 
 #include "storage/SceneStore.h"
 #include "storage/Settings.h"
+#include "system/KeepAwake.h"
+#include "ui/CursorHider.h"
 
 #include <QMainWindow>
 #include <QTimer>
@@ -12,11 +14,13 @@ class DevicePanel;
 class ExportList;
 class GridView;
 class LiveView;
+class LoadPanel;
 class PlaybackView;
 class PtzPanel;
 class SceneBar;
 class QActionGroup;
 class QLabel;
+class QSplitter;
 class QToolBar;
 
 class MainWindow : public QMainWindow
@@ -25,6 +29,7 @@ class MainWindow : public QMainWindow
 
 public:
     explicit MainWindow(QWidget *parent = nullptr);
+    ~MainWindow() override;
 
     // Shows the window, in full screen if the user prefers that.
     void start();
@@ -74,20 +79,28 @@ private:
     void editSettings();
     void applySettings(const Settings &settings);
     void saveSettings();
+    void showAgain();
+    void updateAwake();
+    bool isVideoVisible() const;
 
     SceneStore m_store;
     SceneList m_scenes;
     Settings m_settings;
     QTimer m_cycleTimer{this}; // ticks once per second
     int m_secondsLeft = 0;
+    CursorHider m_cursorHider;
+    KeepAwake m_keepAwake;
+    QTimer m_awakeTimer{this};
 
     DevicePanel *m_devices;
     GridView *m_grid;
     PlaybackView *m_playback;
     ExportList *m_exports;
     PtzPanel *m_ptz;
+    LoadPanel *m_load;
     SceneBar *m_sceneBar = nullptr;
     QToolBar *m_bar;
+    QSplitter *m_splitter;
     QLabel *m_stateDot;
     QLabel *m_title;
     QActionGroup *m_layouts = nullptr;
@@ -113,6 +126,7 @@ private:
     QAction *m_editSettings = nullptr;
     bool m_wasMaximized = false;
     bool m_skipNormalSize = false;
+    QByteArray m_placeBefore; // full screen; see Settings::window
     QRect m_normalPlace; // of the maximized window, as Windows counts it
     bool m_fullScreenByEnlarging = false;
 };

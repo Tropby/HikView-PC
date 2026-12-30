@@ -10,7 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 ### Added
 
 - The settings show whether there is a new version. The program does not look for it at start.
+- Size and place of the window and the width of the device list are kept for the next start.
+- Starting the program again brings the existing window to the front instead of opening another one.
+- The screen stays on while video can be seen. This can be switched off in the settings.
+- In full screen the mouse pointer disappears after three seconds without movement.
 - The file properties of `HikViewPC.exe` contain version, product name and copyright.
+
+### Fixed
+
+- The program could crash when it was closed while video was still running.
 
 ## [0.12.0] – 2026-12-30
 

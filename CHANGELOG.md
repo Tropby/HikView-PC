@@ -10,7 +10,15 @@ Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionsnu
 ### Neu
 
 - Die Einstellungen zeigen, ob es eine neue Version gibt. Beim Programmstart wird nicht danach gesucht.
+- Fenstergröße, Platz und Breite der Geräteliste bleiben beim nächsten Start erhalten.
+- Ein zweiter Start öffnet kein weiteres Fenster, sondern holt das vorhandene nach vorne.
+- Der Bildschirm bleibt an, solange Video zu sehen ist. Das lässt sich in den Einstellungen abschalten.
+- Im Vollbild verschwindet der Mauszeiger nach drei Sekunden ohne Bewegung.
 - Die Dateieigenschaften von `HikViewPC.exe` enthalten Version, Produktname und Copyright.
+
+### Behoben
+
+- Das Programm konnte beim Beenden abstürzen, wenn noch Video lief.
 
 ## [0.12.0] – 2026-12-30
 

@@ -1,4 +1,6 @@
+#include "FakeCamera.h"
 #include "storage/DeviceStore.h"
+#include "system/SingleInstance.h"
 #include "ui/DeviceDialog.h"
 #include "ui/DevicePanel.h"
 #include "ui/GridView.h"
@@ -27,6 +29,7 @@
 #include <QPushButton>
 #include <QScopeGuard>
 #include <QSpinBox>
+#include <QSplitter>
 #include <QStandardPaths>
 #include <QTabBar>
 #include <QTcpServer>
@@ -36,6 +39,9 @@
 #include <QFile>
 #include <QRegularExpression>
 #include <QTest>
+
+#include <optional>
+#include <thread>
 #include <QToolButton>
 #include <QTreeWidget>
 
@@ -216,6 +222,112 @@ private slots:
         QTest::keyClick(m_grid, Qt::Key_F);
         QTRY_COMPARE(m_window->geometry(), normal);
         QVERIFY(!m_window->isMaximized());
+    }
+
+    void windowIsRemembered()
+    {
+        const auto panelWidth = [this] { return m_window->findChild<DevicePanel *>()->width(); };
+        const QRect place(m_window->screen()->availableGeometry().topLeft() + QPoint(90, 70), QSize(1130, 700));
+        m_window->setGeometry(place);
+        m_window->findChild<QSplitter *>()->setSizes({350, 780});
+        const int width = panelWidth();
+        QVERIFY(width > 320);
+        m_window->close();
+        restart();
+        QTRY_COMPARE(m_window->geometry(), place);
+        QCOMPARE(panelWidth(), width);
+
+        // Closed in full screen, with a maximized window behind it
+        m_window->showMaximized();
+        QTRY_VERIFY(m_window->isMaximized());
+        for (int round = 0; round < 3; ++round) {
+            QTest::keyClick(m_grid, Qt::Key_F);
+            QTRY_COMPARE(m_window->isFullScreen(), round != 1);
+            QTest::qWait(300);
+        }
+        m_window->close();
+        restart();
+        QTRY_VERIFY(m_window->isMaximized());
+        QVERIFY(!m_window->isFullScreen());
+        m_window->showNormal();
+        QTRY_COMPARE(m_window->geometry(), place);
+        QCOMPARE(panelWidth(), width);
+    }
+
+    void pointerIsHiddenInFullScreen()
+    {
+        QTest::keyClick(m_grid, Qt::Key_F);
+        QTRY_VERIFY(m_window->isFullScreen());
+        QVERIFY(!QApplication::overrideCursor());
+        const QPoint pointer = QCursor::pos();
+        QTest::qWait(4000);
+        if (QCursor::pos() != pointer)
+            QSKIP("Somebody is using the mouse");
+        QTRY_VERIFY_WITH_TIMEOUT(QApplication::overrideCursor(), 4000);
+        QCOMPARE(QApplication::overrideCursor()->shape(), Qt::BlankCursor);
+        QMenu menu;
+        menu.addAction("x");
+        menu.popup(m_window->geometry().center());
+        QTRY_VERIFY(!QApplication::overrideCursor());
+        menu.close();
+        QTRY_VERIFY_WITH_TIMEOUT(QApplication::overrideCursor(), 8000);
+        QTest::keyClick(m_grid, Qt::Key_F);
+        QVERIFY(!QApplication::overrideCursor());
+    }
+
+    void secondStartShowsTheWindow()
+    {
+        const QString name = "HikView-PC test";
+        const auto startAgain = [&](std::optional<bool> &result) {
+            return std::thread([&result, name] { result = SingleInstance(name).start(8000); });
+        };
+        std::optional<bool> result;
+        auto first = std::make_unique<SingleInstance>(name);
+        QVERIFY(first->start());
+        m_window->showMaximized();
+        QTRY_VERIFY(m_window->isMaximized());
+        m_window->showMinimized();
+        QTRY_VERIFY(m_window->isMinimized());
+        std::thread second = startAgain(result);
+        QTest::qWait(1000);
+        second.join();
+        QCOMPARE(result, false);
+        QVERIFY(!m_window->isMinimized() && m_window->isMaximized());
+
+        // One that is just ending does not answer. The new one takes over.
+        m_window->hide();
+        second = startAgain(result);
+        QTest::qWait(300);
+        first.reset();
+        second.join();
+        QCOMPARE(result, true);
+    }
+
+    void screenStaysOnWhileVideoIsVisible()
+    {
+        const auto isKeptOn = [] {
+            // Tells the previous state, which is put back at once.
+            const EXECUTION_STATE before = SetThreadExecutionState(ES_CONTINUOUS);
+            SetThreadExecutionState(before | ES_CONTINUOUS);
+            return bool(before & ES_DISPLAY_REQUIRED);
+        };
+        FakeCamera camera;
+        camera.open = camera.plays = true;
+        DeviceStore store;
+        Device device = m_device;
+        device.rtspPort = camera.serverPort();
+        QVERIFY(store.save({device, "u", "p", {{1, "Tor"}}}));
+        restart();
+        m_grid->setCamera(0, Camera{device, 1, "Tor"});
+        QVERIFY(!isKeptOn());
+        QTRY_VERIFY_WITH_TIMEOUT(isKeptOn(), 15'000);
+        m_window->showMinimized();
+        QTRY_VERIFY(!isKeptOn());
+        m_window->showNormal();
+        QTRY_VERIFY(isKeptOn());
+        m_window.reset();
+        QVERIFY(!isKeptOn());
+        restart();
     }
 
     void emptyTileIsNotEnlarged()

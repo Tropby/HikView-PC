@@ -94,13 +94,19 @@ target_link_libraries(hikview_player
 )
 
 add_library(hikview_system STATIC
+    src/system/KeepAwake.cpp
+    src/system/KeepAwake.h
     src/system/LoadMonitor.cpp
     src/system/LoadMonitor.h
+    src/system/SingleInstance.cpp
+    src/system/SingleInstance.h
 )
 target_include_directories(hikview_system PUBLIC src)
 target_link_libraries(hikview_system PUBLIC Qt6::Core PRIVATE pdh psapi)
 
 add_library(hikview_ui STATIC
+    src/ui/CursorHider.cpp
+    src/ui/CursorHider.h
     src/ui/DeviceDialog.cpp
     src/ui/DeviceDialog.h
     src/ui/DevicePanel.cpp
