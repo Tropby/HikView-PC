@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.14.0] – 2026-12-31
+
 ### Added
 
 - 1+5 layout: one large and five small cameras, also with <kbd>Ctrl</kbd>+<kbd>6</kbd>.
@@ -14,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 ### Fixed
 
 - The preview in the taskbar shows the whole window instead of a single camera.
+- Long camera names no longer push buttons out of the bar at the top.
 
 ## [0.13.0] – 2026-12-31
 
