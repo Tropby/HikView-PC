@@ -1,6 +1,7 @@
 #include "FakeCamera.h"
 #include "storage/DeviceStore.h"
 #include "system/SingleInstance.h"
+#include "system/TaskbarPreview.h"
 #include "ui/BackupDialog.h"
 #include "ui/DeviceDialog.h"
 #include "ui/DevicePanel.h"
@@ -37,6 +38,7 @@
 #include <QTabBar>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QToolBar>
 #include <QToolButton>
 #include <QTemporaryDir>
 #include <QFile>
@@ -788,6 +790,23 @@ private slots:
         QVERIFY(!Settings::load().showMotion);
         QVERIFY(!marked(1));
         QTRY_VERIFY(!web.listeners.first() || web.listeners.first()->state() != QAbstractSocket::ConnectedState);
+    }
+
+    void onePlusFiveIsOfferedAndRestored()
+    {
+        QTest::keyClick(m_grid, Qt::Key_6, Qt::ControlModifier);
+        QCOMPARE(m_grid->layoutKind(), GridLayout::OnePlusFive);
+        for (const QToolButton *button : m_window->findChild<QToolBar *>()->findChildren<QToolButton *>()) {
+            if (button->objectName() == "qt_toolbar_ext_button")
+                QVERIFY(!button->isVisible()); // all buttons have room
+        }
+        restart();
+        QCOMPARE(m_grid->layoutKind(), GridLayout::OnePlusFive);
+    }
+
+    void taskbarShowsTheWholeWindow()
+    {
+        QVERIFY(TaskbarPreview::showWholeWindow(m_window->winId()));
     }
 
     void startsInFullScreenIfWanted()

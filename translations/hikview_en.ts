@@ -811,6 +811,10 @@ Still without a picture: %3</translation>
         <translation>Reconnect</translation>
     </message>
     <message>
+        <source>1+5</source>
+        <translation>1+5</translation>
+    </message>
+    <message>
         <source>Geräte suchen</source>
         <translation>Search for devices</translation>
     </message>

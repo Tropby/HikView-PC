@@ -104,9 +104,11 @@ add_library(hikview_system STATIC
     src/system/LoadMonitor.h
     src/system/SingleInstance.cpp
     src/system/SingleInstance.h
+    src/system/TaskbarPreview.cpp
+    src/system/TaskbarPreview.h
 )
 target_include_directories(hikview_system PUBLIC src)
-target_link_libraries(hikview_system PUBLIC Qt6::Core PRIVATE pdh psapi)
+target_link_libraries(hikview_system PUBLIC Qt6::Core PRIVATE pdh psapi ole32 uuid)
 
 add_library(hikview_ui STATIC
     src/ui/BackupDialog.cpp

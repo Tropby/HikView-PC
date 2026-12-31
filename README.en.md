@@ -276,7 +276,7 @@ point at them. As in the Task Manager, CPU and GPU relate to the whole processor
 
 | Action | Mouse | Keyboard |
 | --- | --- | --- |
-| Grid 1×1, 2×2, 3×3, 4×4, 1+7 | Buttons | <kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>5</kbd> |
+| Grid 1×1, 2×2, 3×3, 4×4, 1+7, 1+5 | Buttons | <kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>6</kbd> |
 | Change scene | Tabs | <kbd>Ctrl</kbd>+<kbd>PgUp</kbd>/<kbd>PgDn</kbd> or <kbd>Ctrl</kbd>+<kbd>Tab</kbd> |
 | Cycle through scenes | Check box | <kbd>A</kbd> |
 | Select tile | Click | Arrow keys |

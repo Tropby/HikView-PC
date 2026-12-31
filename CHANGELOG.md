@@ -7,6 +7,14 @@ Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionsnu
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Ansicht 1+5: eine große und fünf kleine Kameras, auch mit <kbd>Strg</kbd>+<kbd>6</kbd>.
+
+### Behoben
+
+- Die Vorschau in der Taskleiste zeigt das ganze Fenster statt einer einzelnen Kamera.
+
 ## [0.13.0] – 2026-12-31
 
 ### Neu

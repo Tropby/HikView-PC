@@ -126,6 +126,9 @@ private slots:
 
     void showsTheQuality()
     {
+        m_grid->setLayout(GridLayout::OnePlusFive);
+        QCOMPARE(m_grid->qualityText(0), "HQ");
+        QCOMPARE(m_grid->qualityText(5), "LQ");
         m_grid->setLayout(GridLayout::OnePlusSeven);
         QCOMPARE(m_grid->qualityText(0), "HQ");
         QCOMPARE(m_grid->qualityText(1), "LQ");

@@ -2,6 +2,7 @@
 
 #include "isapi/MotionWatch.h"
 #include "system/SingleInstance.h"
+#include "system/TaskbarPreview.h"
 #include "ui/BackupDialog.h"
 #include "ui/DevicePanel.h"
 #include "ui/ExportList.h"
@@ -143,6 +144,11 @@ MainWindow::MainWindow(QWidget *parent)
     setCycling(m_settings.cycleScenes);
     m_awakeTimer.setInterval(2000);
     connect(&m_awakeTimer, &QTimer::timeout, this, &MainWindow::updateAwake);
+    // libVLC does not tell when it has changed the preview.
+    connect(&m_awakeTimer, &QTimer::timeout, this, [this] {
+        if (isVisible())
+            TaskbarPreview::showWholeWindow(winId());
+    });
     m_awakeTimer.start();
     m_grid->setFocus();
 }
@@ -308,7 +314,7 @@ void MainWindow::createActions()
     const std::pair<GridLayout, QString> layouts[] = {
         {GridLayout::Single, tr("1×1")}, {GridLayout::Four, tr("2×2")},
         {GridLayout::Nine, tr("3×3")},   {GridLayout::Sixteen, tr("4×4")},
-        {GridLayout::OnePlusSeven, tr("1+7")},
+        {GridLayout::OnePlusSeven, tr("1+7")}, {GridLayout::OnePlusFive, tr("1+5")},
     };
     int number = 1;
     for (const auto &[layout, title] : layouts) {
@@ -450,6 +456,9 @@ void MainWindow::createToolBar()
         if (auto *button = qobject_cast<QToolButton *>(m_bar->widgetForAction(action)))
             button->setToolButtonStyle(Qt::ToolButtonIconOnly);
     }
+    // Everything has to fit into a window of the usual size.
+    for (QAction *action : m_layouts->actions() + QList<QAction *>{m_previous, m_next})
+        m_bar->widgetForAction(action)->setObjectName(QStringLiteral("narrow"));
 }
 
 void MainWindow::takeScreenshots(bool all)

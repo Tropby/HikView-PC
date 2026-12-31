@@ -278,7 +278,7 @@ darauf zeigt. CPU und GPU sind wie im Task-Manager auf den ganzen Prozessor bezo
 
 | Aktion | Maus | Tastatur |
 | --- | --- | --- |
-| Raster 1×1, 2×2, 3×3, 4×4, 1+7 | Schaltflächen | <kbd>Strg</kbd>+<kbd>1</kbd> bis <kbd>5</kbd> |
+| Raster 1×1, 2×2, 3×3, 4×4, 1+7, 1+5 | Schaltflächen | <kbd>Strg</kbd>+<kbd>1</kbd> bis <kbd>6</kbd> |
 | Szene wechseln | Reiter | <kbd>Strg</kbd>+<kbd>Bild↑</kbd>/<kbd>Bild↓</kbd> oder <kbd>Strg</kbd>+<kbd>Tab</kbd> |
 | Szenen automatisch wechseln | Haken | <kbd>A</kbd> |
 | Feld wählen | Klick | Pfeiltasten |

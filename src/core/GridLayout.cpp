@@ -2,17 +2,20 @@
 
 QList<QRect> tileAreas(GridLayout layout, const QRect &area)
 {
-    int columns = 1;
-    while (columns * columns < tileCount(layout))
-        ++columns;
-    if (layout == GridLayout::OnePlusSeven)
-        columns = 4;
-
     QList<QRect> cells;
-    if (layout == GridLayout::OnePlusSeven) {
-        cells = {{0, 0, 3, 3}, {3, 0, 1, 1}, {3, 1, 1, 1}, {3, 2, 1, 1},
-                 {0, 3, 1, 1}, {1, 3, 1, 1}, {2, 3, 1, 1}, {3, 3, 1, 1}};
+    int columns = 1;
+    if (hasLargeTile(layout)) {
+        // The small ones are to the right of the large one and below it.
+        columns = tileCount(layout) / 2;
+        const int last = columns - 1;
+        cells = {{0, 0, last, last}};
+        for (int row = 0; row < last; ++row)
+            cells.append({last, row, 1, 1});
+        for (int column = 0; column < columns; ++column)
+            cells.append({column, last, 1, 1});
     } else {
+        while (columns * columns < tileCount(layout))
+            ++columns;
         for (int i = 0; i < tileCount(layout); ++i)
             cells.append({i % columns, i / columns, 1, 1});
     }

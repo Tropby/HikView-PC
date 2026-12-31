@@ -222,7 +222,7 @@ private slots:
     void tilesCoverTheArea()
     {
         for (const GridLayout layout : {GridLayout::Single, GridLayout::Four, GridLayout::Nine,
-                                        GridLayout::OnePlusSeven, GridLayout::Sixteen}) {
+                                        GridLayout::OnePlusFive, GridLayout::OnePlusSeven, GridLayout::Sixteen}) {
             const QRect area(3, 5, 1003, 601);
             const auto tiles = tileAreas(layout, area);
             QCOMPARE(tiles.size(), tileCount(layout));
@@ -235,6 +235,10 @@ private slots:
             }
             QCOMPARE(pixels, area.width() * area.height());
         }
+        const auto tiles = tileAreas(GridLayout::OnePlusFive, QRect(0, 0, 900, 600));
+        QCOMPARE(tiles, QList<QRect>({{0, 0, 600, 400}, {600, 0, 300, 200}, {600, 200, 300, 200},
+                                      {0, 400, 300, 200}, {300, 400, 300, 200}, {600, 400, 300, 200}}));
+        QCOMPARE(tileAreas(GridLayout::OnePlusSeven, QRect(0, 0, 800, 400)).at(0), QRect(0, 0, 600, 300));
     }
 
     void comparesDevices()

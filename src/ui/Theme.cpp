@@ -148,6 +148,7 @@ QWidget#ptz QToolButton:hover {
     background: @hover; border-color: @strongBorder; }
 QPushButton:pressed, QToolBar QToolButton:pressed, QWidget#sceneBar QToolButton:pressed {
     background: @pressed; }
+QToolBar QToolButton#narrow { padding: 6px 5px; }
 QWidget#ptz QToolButton#allPresets { padding: 2px 8px; font-size: 9pt; }
 QWidget#ptz QToolButton#allPresets:checked { background: @selected; color: @selectedText;
                                              border-color: @accent; }

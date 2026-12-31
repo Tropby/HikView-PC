@@ -31,7 +31,7 @@ bool isSameAddress(const Device &a, const Device &b)
 
 bool isSmallTile(GridLayout layout, int tile)
 {
-    return tileCount(layout) > 1 && !(layout == GridLayout::OnePlusSeven && tile == 0);
+    return tileCount(layout) > 1 && !(hasLargeTile(layout) && tile == 0);
 }
 
 } // namespace

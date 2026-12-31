@@ -11,7 +11,8 @@ GridContent toContent(const QJsonObject &object)
 {
     GridContent content;
     for (const GridLayout layout : {GridLayout::Single, GridLayout::Four, GridLayout::Nine,
-                                    GridLayout::OnePlusSeven, GridLayout::Sixteen}) {
+                                    GridLayout::OnePlusFive, GridLayout::OnePlusSeven,
+                                    GridLayout::Sixteen}) {
         if (object.value("layout").toInt() == int(layout))
             content.layout = layout;
     }
