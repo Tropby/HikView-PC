@@ -425,7 +425,9 @@ void MainWindow::createToolBar()
     m_title->setObjectName(QStringLiteral("title"));
     m_title->setTextFormat(Qt::PlainText);
     // Takes the free space and is cut off if there is none.
-    m_title->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    constexpr auto freeSpace = QSizePolicy::ExpandFlag | QSizePolicy::GrowFlag | QSizePolicy::ShrinkFlag
+        | QSizePolicy::IgnoreFlag; // whatever the length of the text
+    m_title->setSizePolicy(static_cast<QSizePolicy::Policy>(freeSpace), QSizePolicy::Preferred);
     m_title->setMinimumWidth(80);
     auto *spacer = new QWidget(this);
     spacer->setFixedWidth(4);

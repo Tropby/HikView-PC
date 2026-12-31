@@ -63,6 +63,7 @@ private slots:
     {
         QStandardPaths::setTestModeEnabled(true); // not the real settings
         UpdateCheck::address = QUrl("http://127.0.0.1:9"); // nor the real server
+        Theme::apply(Settings::Design::Light); // sizes as in the program
     }
     void init()
     {
@@ -794,8 +795,12 @@ private slots:
 
     void onePlusFiveIsOfferedAndRestored()
     {
+        m_grid->setCamera(0, Camera{m_device, 1, QString(80, QChar(0x57))});
+        m_grid->select(0);
+        QTest::qWait(50);
         QTest::keyClick(m_grid, Qt::Key_6, Qt::ControlModifier);
         QCOMPARE(m_grid->layoutKind(), GridLayout::OnePlusFive);
+        QCOMPARE(m_window->width(), 1280);
         for (const QToolButton *button : m_window->findChild<QToolBar *>()->findChildren<QToolButton *>()) {
             if (button->objectName() == "qt_toolbar_ext_button")
                 QVERIFY(!button->isVisible()); // all buttons have room
