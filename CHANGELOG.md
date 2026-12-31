@@ -7,6 +7,8 @@ Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionsnu
 
 ## [Unveröffentlicht]
 
+## [0.13.0] – 2026-12-31
+
 ### Neu
 
 - Die Einstellungen zeigen, ob es eine neue Version gibt. Beim Programmstart wird nicht danach gesucht.
@@ -15,7 +17,8 @@ Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionsnu
 - Bei der Wiedergabe eine Uhrzeit eintippen und dorthin springen: Uhrzeit unten rechts anklicken oder
   <kbd>T</kbd> drücken.
 - Programm sperren: Danach lässt sich nur noch zusehen, Änderungen gehen erst nach Eingabe eines Passworts.
-- Kameras, die Bewegung melden, werden im Livebild markiert. Das lässt sich in den Einstellungen abschalten.
+- Kameras, die Bewegung melden, werden im Livebild markiert (noch nicht mit echten Geräten erprobt).
+  Das lässt sich in den Einstellungen abschalten.
 - Fenstergröße, Platz und Breite der Geräteliste bleiben beim nächsten Start erhalten.
 - Ein zweiter Start öffnet kein weiteres Fenster, sondern holt das vorhandene nach vorne.
 - Der Bildschirm bleibt an, solange Video zu sehen ist. Das lässt sich in den Einstellungen abschalten.
